@@ -183,8 +183,10 @@ Profile: safe
 Will remove (2):
   [safe] Microsoft.GetHelp [Store] - Get Help
          Support app; optional.
+         Undo: manual reinstall from the Microsoft Store
   [safe] Microsoft.WindowsFeedbackHub [Store] - Feedback Hub
          Feedback and diagnostics app; optional. Reinstall from the Microsoft Store if needed.
+         Undo: automatic restore available
 
 Won't remove (19):
   [advanced] Microsoft.YourPhone [Store] - Phone Link: advanced rating - use --profile advanced
@@ -194,10 +196,12 @@ Won't remove (19):
   ...
 
 Plan: 2 to remove, 19 skipped. Nothing has been changed.
-Review the list, then run 'debloat windows apply'.
+Review the list, then run: debloat windows apply
 ```
 
 `plan` is **read-only**. It re-inventories installed apps every time, so it reflects the PC right now.
+
+The `Undo` line shows whether `restore` can reinstall the app or you will need the Microsoft Store. A `Warning` line means removing the app can delete data stored on this PC, such as Sticky Notes. Reinstalling does not bring that data back.
 
 - Want to keep something? Add `--exclude <APP_ID>` (repeatable).
 - Want only specific apps? Add `--only <APP_ID>` (repeatable).
@@ -233,7 +237,7 @@ How removals happen:
 
 Before the first removal, Debloat Kit writes a backup to `%USERPROFILE%\.debloat-kit\backups\backup-windows-<YourPCName>-<YYYYMMDDTHHMMSS>.json` (for example `backup-windows-DESKTOP-ABC123-20261225T101500.json`) and updates it after every app. Successful removals are also recorded in `%USERPROFILE%\.debloat-kit\state.json` under this PC's name.
 
-If an app fails, it is printed as `[failed]  <ID>: <message>`, saved in the backup's `failed` list, and the command finishes with exit code 1. Apps after it are still processed.
+If an app fails, it is printed as `[failed]  <ID>: <message>`, saved in the backup's `failed` list, and the command finishes with exit code 1. Apps after it are still processed. If you press Ctrl+C, the remaining apps are saved in the backup's `not_attempted` list. A failure marked `status unknown` means the app could not be checked afterwards; run `scan` to see whether it is still there.
 
 After `apply`:
 
@@ -262,7 +266,7 @@ debloat windows restore --backup "$env:USERPROFILE\.debloat-kit\backups\backup-w
 
 How restore works:
 
-- **Store apps** — if the catalog has a Microsoft Store product ID for the app, restore runs `winget install --id <Store product ID> --source msstore --exact --accept-package-agreements --accept-source-agreements --disable-interactivity`. No admin needed. If winget is missing, the install fails, or the app has no recorded Store ID, the line is printed as `[manual]` with a Microsoft Store search link and the command exits with code 1. The app stays in the recorded-removals list until you install it manually; after installing it, run `restore --all` again and it will be marked `[already installed]` and cleared from the list.
+- **Store apps** — if the catalog has a Microsoft Store product ID for the app, restore runs `winget install --id <Store product ID> --source msstore --exact --accept-package-agreements --accept-source-agreements --disable-interactivity`. No admin needed. If winget is missing, the install fails, or the app has no recorded Store ID, the line is printed as `[manual]` with a Microsoft Store search link and the reason, and the command exits with code 1. The app stays in the recorded-removals list until you install it manually; after installing it, run `restore --all` again and it will be marked `[already installed]` and cleared from the list.
 - **Classic apps** — restore runs `winget install --id <id> --exact --source winget --accept-package-agreements --accept-source-agreements --disable-interactivity`. If that fails, it prints a `[manual]` line with the vendor/winget fallback and exits with code 1.
 - Apps that are already installed are shown as `[already installed]` and cleared from the recorded-removals list.
 - `restore --all` and `restore --backup FILE` only reinstall what is recorded; they never remove anything.

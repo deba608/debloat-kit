@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="dk-mark-title dk-mark-desc">
+  <title id="dk-mark-title">Debloat Kit mark</title>
+  <desc id="dk-mark-desc">Rounded blue-to-green gradient app icon with three white app tiles and a check mark where the fourth tile would be.</desc>
+  <defs>
+    <linearGradient id="dk-bg" x1="22" y1="14" x2="236" y2="246" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3567FF"/>
+      <stop offset="0.52" stop-color="#0E9CDB"/>
+      <stop offset="1" stop-color="#10B981"/>
+    </linearGradient>
+    <linearGradient id="dk-sheen" x1="128" y1="0" x2="128" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.24"/>
+      <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="60" fill="url(#dk-bg)"/>
+  <rect width="256" height="256" rx="60" fill="url(#dk-sheen)"/>
+  <g fill="#FFFFFF">
+    <rect x="50" y="50" width="66" height="66" rx="19"/>
+    <rect x="50" y="140" width="66" height="66" rx="19"/>
+    <rect x="140" y="140" width="66" height="66" rx="19"/>
+  </g>
+  <path d="M143 88 L165 110 L208 62" fill="none" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

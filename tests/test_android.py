@@ -9,9 +9,9 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from debloat import cli
-from debloat.android.adb import Adb, Device, parse_devices, parse_package_list
+from debloat.android.adb import Adb, AdbError, Device, parse_devices, parse_package_list
 from debloat.android.catalog import AndroidPackage
-from debloat.android.planner import build_plan, is_protected
+from debloat.android.planner import build_plan, is_protected, undo_status
 
 
 def make_entry(package, rating="safe", oems=("any",)):
@@ -76,7 +76,12 @@ class AdbParsingTests(unittest.TestCase):
         self.assertTrue(ok)
         self.assertEqual(message, "Success")
         self.assertEqual(adb.calls[0], ("pm", "uninstall", "-k", "--user", "0", "com.facebook.katana"))
-        self.assertEqual(adb.calls[1], ("cmd", "package", "uninstall", "--user", "0", "com.facebook.katana"))
+        self.assertEqual(adb.calls[1], ("cmd", "package", "uninstall", "-k", "--user", "0", "com.facebook.katana"))
+
+    def test_system_packages_queries_user_0(self):
+        adb = RecordingShellAdb([proc("package:com.facebook.katana")])
+        self.assertEqual(adb.system_packages("SERIAL"), {"com.facebook.katana"})
+        self.assertEqual(adb.calls[0], ("pm", "list", "packages", "-s", "--user", "0"))
 
     def test_uninstall_success_first_try(self):
         adb = RecordingShellAdb([proc("Success")])
@@ -169,15 +174,42 @@ class AndroidPlannerTests(unittest.TestCase):
         self.assertEqual(plan[0].skip_reason, "protected core package")
 
 
+    def test_user_installed_app_needs_explicit_selection(self):
+        entries = [make_entry("com.test.a")]
+        plan = build_plan(entries, {"com.test.a"}, system=set())
+        self.assertFalse(plan[0].planned)
+        self.assertEqual(plan[0].skip_reason, "not preinstalled - select it with --only")
+        plan = build_plan(entries, {"com.test.a"}, system=set(), only={"com.test.a"})
+        self.assertTrue(plan[0].planned)
+
+    def test_only_does_not_upgrade_rating_of_user_installed_app(self):
+        plan = build_plan([make_entry("com.test.a", "advanced")], {"com.test.a"}, system=set(), only={"com.test.a"})
+        self.assertFalse(plan[0].planned)
+        self.assertIn("advanced rating", plan[0].skip_reason)
+
+    def test_undo_status(self):
+        self.assertEqual(undo_status("com.test.a", set()), "uncertain")
+        self.assertEqual(undo_status("com.test.a", {"com.test.a"}), "automatic")
+
+
+SAFE_THREE = {"com.facebook.katana", "com.facebook.appmanager", "com.netflix.mediaclient"}
+
+
 class FakeAdb:
     available = True
     executable = "fake-adb"
 
-    def __init__(self, installed=(), devices=None, uninstall_fail=(), install_fail=()):
+    def __init__(self, installed=(), devices=None, uninstall_fail=(), install_fail=(), system=None,
+                 uninstall_raise=None, install_raise=None, disconnect_on=None, rescan_fails=False):
         self.installed = set(installed)
+        self.system = set(installed) if system is None else set(system)
         self.device_list = devices or [Device("SERIAL1", "device", "samsung", "SM-G991B", "14")]
         self.fail_uninstall = set(uninstall_fail)
         self.fail_install = set(install_fail)
+        self.uninstall_raise = dict(uninstall_raise or {})
+        self.install_raise = dict(install_raise or {})
+        self.disconnect_on = disconnect_on
+        self.rescan_fails = rescan_fails
         self.uninstall_calls = []
         self.install_calls = []
 
@@ -191,10 +223,20 @@ class FakeAdb:
         return device
 
     def installed_packages(self, serial):
+        if self.rescan_fails and self.uninstall_calls:
+            raise AdbError("ADB command timed out: rescan")
         return set(self.installed)
+
+    def system_packages(self, serial):
+        return set(self.system)
 
     def uninstall_user(self, serial, package):
         self.uninstall_calls.append(package)
+        if package == self.disconnect_on:
+            self.device_list = []
+            return False, "error: device not found"
+        if package in self.uninstall_raise:
+            raise self.uninstall_raise[package]
         if package in self.fail_uninstall:
             return False, "Failure [DELETE_FAILED_INTERNAL_ERROR]"
         self.installed.discard(package)
@@ -202,6 +244,11 @@ class FakeAdb:
 
     def install_existing(self, serial, package):
         self.install_calls.append(package)
+        if package == self.disconnect_on:
+            self.device_list = []
+            return False, "error: device not found"
+        if package in self.install_raise:
+            raise self.install_raise[package]
         if package in self.fail_install:
             return False, "Failure [not installed for 0]"
         self.installed.add(package)
@@ -279,6 +326,23 @@ class AndroidCliTests(unittest.TestCase):
             sorted(row["package"] for row in payload["planned"]),
             ["com.facebook.katana", "com.google.android.apps.photos"],
         )
+
+    def test_plan_skips_user_installed_apps_unless_selected(self):
+        fake = FakeAdb(installed={"com.facebook.katana"}, system=set())
+        self.assertEqual(self.plan_json(fake)["planned"], [])
+        selected = ["--only", "com.facebook.katana"]
+        self.assertEqual(self.plan_json(fake, selected)["planned"][0]["undo"], "uncertain")
+        _, plan_out, _ = self.run_with(fake, ["android", "plan", *selected])
+        with patch("builtins.input", side_effect=EOFError):
+            _, apply_out, _ = self.run_with(fake, ["android", "apply", *selected])
+        self.assertIn("Undo: may not be restorable", plan_out)
+        self.assertIn("Undo: may not be restorable", apply_out)
+
+    def test_plan_suggestion_keeps_exclude(self):
+        fake = FakeAdb(installed={"com.facebook.katana", "com.facebook.appmanager"})
+        code, out, err = self.run_with(fake, ["android", "plan", "--exclude", "com.facebook.appmanager"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("apply --exclude com.facebook.appmanager", out)
 
     def test_plan_only_exclude_and_unknown(self):
         fake = FakeAdb(installed={"com.facebook.katana", "com.google.android.apps.photos"})
@@ -358,6 +422,84 @@ class AndroidCliTests(unittest.TestCase):
         backup = json.loads(backups[0].read_text(encoding="utf-8"))
         self.assertEqual(backup["failed"][0]["package"], "com.facebook.katana")
 
+    def read_backup(self):
+        path = next((Path(self.tmp.name) / "backups").glob("*.json"))
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    def recorded(self):
+        state = json.loads((Path(self.tmp.name) / "state.json").read_text(encoding="utf-8"))
+        return [row["package"] for row in state["devices"]["android:SERIAL1"]["removed"]]
+
+    def planned_order(self, fake):
+        return [row["package"] for row in self.plan_json(fake)["planned"]]
+
+    def test_apply_continues_after_timeout(self):
+        fake = FakeAdb(installed=SAFE_THREE)
+        first, *rest = self.planned_order(fake)
+        fake.uninstall_raise = {first: AdbError("ADB command timed out")}
+        code, _, _ = self.run_with(fake, ["android", "apply", "--yes"])
+        self.assertEqual(code, 1)
+        backup = self.read_backup()
+        self.assertEqual([row["package"] for row in backup["failed"]], [first])
+        self.assertEqual([row["package"] for row in backup["removed"]], rest)
+        self.assertEqual(backup["not_attempted"], [])
+        self.assertEqual(self.recorded(), rest)
+
+    def test_timeout_but_app_gone_is_removed(self):
+        class GoneAdb(FakeAdb):
+            def uninstall_user(self, serial, package):
+                self.installed.discard(package)
+                raise AdbError("ADB command timed out")
+
+        fake = GoneAdb(installed={"com.facebook.katana", "com.example.other"})
+        code, out, err = self.run_with(fake, ["android", "apply", "--yes"])
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(self.recorded(), ["com.facebook.katana"])
+
+    def test_timeout_and_rescan_fails(self):
+        fake = FakeAdb(
+            installed={"com.facebook.katana"},
+            uninstall_raise={"com.facebook.katana": AdbError("ADB command timed out")},
+            rescan_fails=True,
+        )
+        code, _, _ = self.run_with(fake, ["android", "apply", "--yes"])
+        self.assertEqual(code, 1)
+        self.assertIn("status unknown", self.read_backup()["failed"][0]["error"])
+        self.assertEqual(self.recorded(), [])
+
+    def test_empty_rescan_is_not_proof_of_removal(self):
+        class EmptyAdb(FakeAdb):
+            def uninstall_user(self, serial, package):
+                self.installed.clear()
+                raise AdbError("ADB command timed out")
+
+        code, _, _ = self.run_with(EmptyAdb(installed={"com.facebook.katana"}), ["android", "apply", "--yes"])
+        self.assertEqual(code, 1)
+        self.assertIn("status unknown", self.read_backup()["failed"][0]["error"])
+
+    def test_disconnect_stops_apply(self):
+        fake = FakeAdb(installed=SAFE_THREE)
+        first, *rest = self.planned_order(fake)
+        fake.disconnect_on = first
+        code, out, _ = self.run_with(fake, ["android", "apply", "--yes"])
+        self.assertEqual(code, 1)
+        self.assertEqual(fake.uninstall_calls, [first])
+        backup = self.read_backup()
+        self.assertEqual([row["package"] for row in backup["failed"]], [first])
+        self.assertEqual([row["package"] for row in backup["not_attempted"]], rest)
+        self.assertIn("Phone disconnected", out)
+        self.assertIn("2 package(s) not attempted", out)
+
+    def test_ctrl_c_records_status(self):
+        fake = FakeAdb(installed=SAFE_THREE)
+        first, *rest = self.planned_order(fake)
+        fake.uninstall_raise = {first: KeyboardInterrupt()}
+        code, _, _ = self.run_with(fake, ["android", "apply", "--yes"])
+        self.assertEqual(code, 130)
+        backup = self.read_backup()
+        self.assertEqual([row["package"] for row in backup["failed"]], [first])
+        self.assertEqual([row["package"] for row in backup["not_attempted"]], rest)
+
     def test_restore_named_package_and_backup_file(self):
         fake = FakeAdb(installed={"com.facebook.katana"})
         code, out, err = self.run_with(fake, ["android", "apply", "--yes"])
@@ -374,6 +516,36 @@ class AndroidCliTests(unittest.TestCase):
         code, out, _ = self.run_with(fake3, ["android", "restore", "com.facebook.katana"])
         self.assertEqual(code, 1)
         self.assertIn("[failed]", out)
+
+    def removed_three(self):
+        """Remove three packages, then return their recorded order."""
+        code, _, err = self.run_with(FakeAdb(installed=SAFE_THREE), ["android", "apply", "--yes"])
+        self.assertEqual(code, 0, err)
+        return self.recorded()
+
+    def test_restore_continues_after_timeout(self):
+        first, second, third = self.removed_three()
+        fake = FakeAdb(install_raise={first: AdbError("ADB command timed out")})
+        code, _, _ = self.run_with(fake, ["android", "restore", "--all"])
+        self.assertEqual(code, 1)
+        self.assertEqual(fake.installed, {second, third})
+        self.assertEqual(self.recorded(), [first])
+
+    def test_restore_saves_after_each_app(self):
+        first, second, third = self.removed_three()
+        fake = FakeAdb(install_raise={second: KeyboardInterrupt()})
+        code, _, _ = self.run_with(fake, ["android", "restore", "--all"])
+        self.assertEqual(code, 130)
+        self.assertEqual(self.recorded(), [second, third])
+
+    def test_restore_stops_on_disconnect(self):
+        order = self.removed_three()
+        fake = FakeAdb(disconnect_on=order[0])
+        code, out, _ = self.run_with(fake, ["android", "restore", "--all"])
+        self.assertEqual(code, 1)
+        self.assertEqual(fake.install_calls, order[:1])
+        self.assertEqual(self.recorded(), order)
+        self.assertIn("Phone disconnected", out)
 
     def test_restore_usage_errors(self):
         fake = FakeAdb(installed=set())

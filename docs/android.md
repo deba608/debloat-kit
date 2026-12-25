@@ -253,6 +253,7 @@ Profile: safe
 Will remove (12):
   [safe] com.facebook.katana - Facebook
          Preinstalled social app; OS features do not depend on it.
+         Undo: automatic restore available
   ...
 
 Won't remove (9):
@@ -261,10 +262,12 @@ Won't remove (9):
   ...
 
 Plan: 12 to remove, 9 skipped. Nothing has been changed.
-Review the list, then run 'debloat android apply'.
+Review the list, then run: debloat android apply
 ```
 
 `plan` is **read-only**. It re-reads the installed package list every time, so it always reflects the phone right now.
+
+Apps that did not come with the phone are skipped as `not preinstalled`. To remove one, name it with `--only <package>`. Its plan line then says `Undo: may not be restorable`, because the phone keeps no factory copy to reinstall.
 
 If you want something kept, add `--exclude <package>`. If you want only a couple of specific packages, add `--only <package>`. See [Profiles, `--only`, and `--exclude`](#profiles---only-and---exclude).
 
@@ -295,6 +298,8 @@ Then, for each package:
 Before the first removal, Debloat Kit writes a backup to `~/.debloat-kit/backups/backup-android-<serial>-<YYYYMMDDTHHMMSS>.json` (for example `backup-android-R58M123ABC-20261225T101500.json`) and updates it after every package. Successful removals are also recorded in `~/.debloat-kit/state.json` under this phone's serial.
 
 If a package cannot be removed, it is printed as `[failed] <package>: <message>`, recorded in the backup's `failed` list, and `apply` finishes with exit code 1. The rest of the list still runs.
+
+If the phone disconnects or you press Ctrl+C, `apply` stops and saves the remaining packages in the backup's `not_attempted` list. A failure marked `status unknown` means the phone could not be checked afterwards; run `scan` to see whether the app is still there.
 
 After `apply`:
 
@@ -431,7 +436,7 @@ adb shell pm list packages --user 0 | grep -E "facebook|samsung"
 adb shell pm uninstall -k --user 0 com.facebook.katana
 
 # If that fails, try:
-adb shell cmd package uninstall --user 0 com.facebook.katana
+adb shell cmd package uninstall -k --user 0 com.facebook.katana
 
 # 4. Restore it
 adb shell cmd package install-existing --user 0 com.facebook.katana

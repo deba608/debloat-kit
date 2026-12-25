@@ -31,6 +31,7 @@ class WindowsApp:
     reason: str
     match: tuple[str, ...] = ()
     store_id: str | None = None
+    data_warning: str = ""
 
     def matches_display_name(self, display_names) -> bool:
         """For Win32 apps: True if any match token appears in an installed program's DisplayName."""
@@ -100,6 +101,7 @@ def load_catalog(path: Path | None = None) -> list[WindowsApp]:
                 reason=str(item["reason"]),
                 match=match,
                 store_id=str(store_id) if store_id else None,
+                data_warning=str(item.get("data_warning") or ""),
             )
         )
     return entries

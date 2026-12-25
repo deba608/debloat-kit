@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .. import undo
 from ..catalog import PROFILES
 from .catalog import AndroidPackage
 
@@ -49,6 +50,11 @@ def is_protected(package: str) -> bool:
     return any(pkg.startswith(prefix) for prefix in PROTECTED_PREFIXES)
 
 
+def undo_status(package: str, system: set[str]) -> str:
+    """Only preinstalled packages keep an APK that install-existing can use."""
+    return undo.AUTOMATIC if package in system else undo.UNCERTAIN
+
+
 @dataclass
 class Candidate:
     entry: AndroidPackage
@@ -63,8 +69,13 @@ def build_plan(
     oem: str = "",
     only: set[str] | None = None,
     exclude: set[str] | None = None,
+    system: set[str] | None = None,
 ) -> list[Candidate]:
-    """Return one Candidate per installed catalog package that is relevant to this device."""
+    """Return one Candidate per installed catalog package that is relevant to this device.
+
+    Pass the preinstalled packages as ``system`` to skip user-installed apps that
+    were not named in ``only``. ``None`` disables that check.
+    """
     if profile not in PROFILES:
         raise ValueError(f"Unknown profile: {profile}")
     allowed = PROFILES[profile]
@@ -92,6 +103,9 @@ def build_plan(
             else:
                 reason = f"{entry.rating} rating - never removed by this tool"
             plan.append(Candidate(entry, False, reason))
+            continue
+        if system is not None and entry.package not in system and only_set is None:
+            plan.append(Candidate(entry, False, "not preinstalled - select it with --only"))
             continue
         plan.append(Candidate(entry, True))
     return plan

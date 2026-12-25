@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .. import undo
 from ..catalog import PROFILES
 from .catalog import WindowsApp
 
@@ -48,6 +49,13 @@ class Candidate:
     entry: WindowsApp
     planned: bool
     skip_reason: str = ""
+
+
+def undo_status(entry: WindowsApp) -> str:
+    """Classic apps restore through winget; Store apps need a recorded Store ID."""
+    if entry.kind == "win32" or entry.store_id:
+        return undo.AUTOMATIC
+    return undo.MANUAL
 
 
 def match_win32_app(entry: WindowsApp, win32_apps) -> object | None:

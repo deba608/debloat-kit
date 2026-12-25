@@ -1,4 +1,6 @@
 import unittest
+from collections import Counter
+from pathlib import Path
 
 from debloat.android.catalog import load_catalog as load_android, by_package
 from debloat.android.planner import is_protected as android_protected
@@ -107,6 +109,25 @@ class WindowsCatalogTests(unittest.TestCase):
             self.assertIn(app_id, lookup)
             self.assertEqual(lookup[app_id].kind, "appx")
             self.assertEqual(lookup[app_id].store_id, store_id)
+
+
+class ReadmeTests(unittest.TestCase):
+    def test_readme_counts_match_catalogs(self):
+        readme = (Path(__file__).parent.parent / "README.md").read_text(encoding="utf-8")
+        android, windows = load_android(), load_windows()
+        ratings = Counter(entry.rating for entry in android)
+        self.assertIn(
+            f"{len(android)} catalog packages: {ratings['safe']} `safe`, {ratings['advanced']} `advanced`, "
+            f"{ratings['unsafe']} `unsafe`, {ratings['never']} `never`",
+            readme,
+        )
+        ratings = Counter(entry.rating for entry in windows)
+        kinds = Counter(entry.kind for entry in windows)
+        self.assertIn(
+            f"{len(windows)} catalog apps: {kinds['appx']} Store (Appx) packages + {kinds['win32']} classic Win32 apps; "
+            f"{ratings['safe']} `safe`, {ratings['advanced']} `advanced`, {ratings['never']} `never`",
+            readme,
+        )
 
 
 if __name__ == "__main__":

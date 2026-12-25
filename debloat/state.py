@@ -110,6 +110,12 @@ def record_restored(bucket: dict, match: dict) -> bool:
     return len(removed) != before
 
 
+def save_restored(state: dict, bucket: dict | None, match: dict) -> None:
+    """Drop a restored app from the recorded removals and save straight away."""
+    if bucket is not None and record_restored(bucket, match):
+        save_state(state)
+
+
 def create_backup(
     platform: str,
     device_id: str,
@@ -127,6 +133,7 @@ def create_backup(
         "planned": planned,
         "removed": [],
         "failed": [],
+        "not_attempted": [],
     }
 
 

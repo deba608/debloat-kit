@@ -7,10 +7,12 @@ from urllib.parse import quote_plus
 
 from .. import __version__
 from .. import state as state_store
+from .. import undo
 from ..catalog import RATING_ORDER
 from ..errors import DebloatError
+from ..hints import apply_command
 from .catalog import WindowsApp, by_id, load_catalog
-from .planner import Candidate, build_plan, find_installed, match_win32_app
+from .planner import Candidate, build_plan, find_installed, match_win32_app, undo_status
 from .system import WinHostError, WindowsHost
 
 
@@ -194,9 +196,17 @@ def _candidate_dict(candidate: Candidate) -> dict:
         "rating": entry.rating,
         "reason": entry.reason,
         "store_id": entry.store_id,
+        "undo": undo_status(entry),
+        "data_warning": entry.data_warning or None,
         "planned": candidate.planned,
         "skip_reason": candidate.skip_reason or None,
     }
+
+
+def _print_undo(entry: WindowsApp) -> None:
+    print(f"         Undo: {undo.LABELS[undo_status(entry)]}")
+    if entry.data_warning:
+        print(f"         Warning: {entry.data_warning}")
 
 
 def _print_plan(planned: list[Candidate], candidates: list[Candidate]) -> None:
@@ -207,6 +217,7 @@ def _print_plan(planned: list[Candidate], candidates: list[Candidate]) -> None:
         entry = candidate.entry
         print(f"  [{entry.rating}] {entry.id} [{KIND_LABEL.get(entry.kind, entry.kind)}] - {entry.name}")
         print(f"         {entry.reason}")
+        _print_undo(entry)
 
     skipped = [item for item in candidates if not item.planned and item.skip_reason != "not selected"]
     not_selected = sum(1 for item in candidates if not item.planned and item.skip_reason == "not selected")
@@ -250,9 +261,26 @@ def cmd_plan(args) -> int:
     _print_plan(planned, candidates)
     print(f"\nPlan: {len(planned)} to remove, {len(skipped)} skipped. Nothing has been changed.")
     if planned:
-        suffix = " --profile advanced" if args.profile == "advanced" else ""
-        print(f"Review the list, then run 'debloat windows apply{suffix}'.")
+        print(f"Review the list, then run: {apply_command('windows', args)}")
     return 0
+
+
+def _status_after_error(host: WindowsHost, entry: WindowsApp, error: str) -> tuple[bool, str]:
+    """Check whether an app is really gone after its removal was cut short."""
+    try:
+        if entry.kind == "appx":
+            inventory = host.installed_appx()
+            present = entry.id.lower() in {name.lower() for name in inventory}
+        else:
+            inventory = host.installed_win32()
+            present = match_win32_app(entry, inventory) is not None
+    except WinHostError:
+        inventory = None
+    if not inventory:
+        return False, f"{error}; status unknown"
+    if present:
+        return False, error
+    return True, "Removed"
 
 
 def cmd_apply(args) -> int:
@@ -271,6 +299,7 @@ def cmd_apply(args) -> int:
     for candidate in planned:
         entry = candidate.entry
         print(f"  - {entry.id} ({entry.name}, {KIND_LABEL.get(entry.kind, entry.kind)}, {entry.rating})")
+        _print_undo(entry)
     print("\nStore apps are removed for your Windows user only. Classic apps are uninstalled with winget and may show a UAC prompt.")
     print("Restore later with 'debloat windows restore --all'.")
 
@@ -296,12 +325,19 @@ def cmd_apply(args) -> int:
     removed = 0
     failures = 0
     print()
-    for candidate in planned:
+    for index, candidate in enumerate(planned):
         entry = candidate.entry
-        if entry.kind == "appx":
-            ok, message = host.remove_appx(entry.id)
-        else:
-            ok, message = host.uninstall_win32(entry.id)
+        interrupt = None
+        try:
+            if entry.kind == "appx":
+                ok, message = host.remove_appx(entry.id)
+            else:
+                ok, message = host.uninstall_win32(entry.id)
+        except WinHostError as exc:
+            ok, message = _status_after_error(host, entry, str(exc))
+        except KeyboardInterrupt as exc:
+            interrupt = exc
+            ok, message = _status_after_error(host, entry, "interrupted")
         timestamp = state_store.utc_now()
         if ok:
             removed += 1
@@ -321,8 +357,13 @@ def cmd_apply(args) -> int:
                 {"kind": entry.kind, "id": entry.id, "error": message, "failed_at": timestamp}
             )
             print(f"[failed]  {entry.id}: {message}")
+        if interrupt is not None:
+            backup["not_attempted"] = planned_records[index + 1:]
         state_store.save_backup(backup, backup_path)
         state_store.save_state(state)
+        if interrupt is not None:
+            print(f"\nStopped. {len(backup['not_attempted'])} app(s) not attempted. Backup: {backup_path}")
+            raise interrupt
 
     print(f"\nRemoved {removed} of {len(planned)} app(s).")
     print(f"Backup: {backup_path}")
@@ -401,7 +442,6 @@ def cmd_restore(args) -> int:
     restored = 0
     manual = 0
     failures = 0
-    changed = False
 
     for record in records:
         kind = record.get("kind")
@@ -412,47 +452,49 @@ def cmd_restore(args) -> int:
         if kind == "appx":
             if str(app_id).lower() in appx_now_lower:
                 print(f"[already installed] {app_id}")
-                if bucket is not None and state_store.record_restored(bucket, {"kind": "appx", "id": app_id}):
-                    changed = True
+                state_store.save_restored(state, bucket, {"kind": "appx", "id": app_id})
                 continue
             store_id = entry.store_id if entry else None
             if store_id:
-                ok, message = host.install_appx(store_id)
+                try:
+                    ok, message = host.install_appx(store_id)
+                except WinHostError as exc:
+                    ok, message = False, str(exc)
             else:
                 ok, message = False, "No Microsoft Store product ID is recorded for this app."
             if ok:
                 restored += 1
                 print(f"[restored] {app_id} ({name})")
-                if bucket is not None and state_store.record_restored(bucket, {"kind": "appx", "id": app_id}):
-                    changed = True
+                state_store.save_restored(state, bucket, {"kind": "appx", "id": app_id})
             else:
                 manual += 1
                 link = "https://apps.microsoft.com/search?query=" + quote_plus(name)
                 print(f"[manual]   {app_id} ({name}): reinstall it from the Microsoft Store - {link}")
+                print(f"           Reason: {message}")
         elif kind == "win32":
             if entry is not None and entry.matches_display_name(win32_display):
                 print(f"[already installed] {app_id}")
-                if bucket is not None and state_store.record_restored(bucket, {"kind": "win32", "id": app_id}):
-                    changed = True
+                state_store.save_restored(state, bucket, {"kind": "win32", "id": app_id})
                 continue
-            ok, message = host.install_win32(app_id)
+            try:
+                ok, message = host.install_win32(app_id)
+            except WinHostError as exc:
+                ok, message = False, str(exc)
             if ok:
                 restored += 1
                 print(f"[restored] {app_id} ({name})")
-                if bucket is not None and state_store.record_restored(bucket, {"kind": "win32", "id": app_id}):
-                    changed = True
+                state_store.save_restored(state, bucket, {"kind": "win32", "id": app_id})
             else:
                 manual += 1
                 print(
                     f"[manual]   {app_id} ({name}): reinstall it from the vendor's website, or run "
                     f"'winget install --id {app_id} --exact --source winget'."
                 )
+                print(f"           Reason: {message}")
         else:
             failures += 1
             print(f"[failed]   {app_id}: unknown app kind '{kind}'.")
 
-    if changed:
-        state_store.save_state(state)
     print(f"\nRestored {restored} of {len(records)} app(s).")
     if manual:
         print(f"{manual} app(s) still need a manual reinstall (see [manual] lines above).")

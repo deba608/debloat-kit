@@ -143,14 +143,14 @@ class Adb:
         return parse_package_list(self.shell(serial, "pm", "list", "packages", "--user", "0").stdout)
 
     def system_packages(self, serial: str) -> set[str]:
-        return parse_package_list(self.shell(serial, "pm", "list", "packages", "-s").stdout)
+        return parse_package_list(self.shell(serial, "pm", "list", "packages", "-s", "--user", "0").stdout)
 
     def uninstall_user(self, serial: str, package: str) -> tuple[bool, str]:
         proc = self.shell(serial, "pm", "uninstall", "-k", "--user", "0", package, check=False)
         message = _combined(proc)
         if proc.returncode == 0 and "success" in message.lower():
             return True, message
-        fallback = self.shell(serial, "cmd", "package", "uninstall", "--user", "0", package, check=False)
+        fallback = self.shell(serial, "cmd", "package", "uninstall", "-k", "--user", "0", package, check=False)
         fallback_message = _combined(fallback)
         if fallback.returncode == 0 and "success" in fallback_message.lower():
             return True, fallback_message
