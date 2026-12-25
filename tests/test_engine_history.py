@@ -1,0 +1,59 @@
+import json
+from unittest.mock import patch
+
+from debloat import state as state_store
+from debloat.engine import AndroidBackend, list_history, run_apply, run_restore
+from tests.fakes import SAFE_THREE, FakeAdb
+from tests.test_engine_run import EngineTestCase
+
+KATANA, APPMANAGER = "com.facebook.katana", "com.facebook.appmanager"
+
+
+class HistoryTests(EngineTestCase):
+    def remove(self, packages, when):
+        adb = FakeAdb(installed=SAFE_THREE)
+        backend = AndroidBackend(adb, adb.device_list[0])
+        with patch("debloat.state.utc_now", return_value=when):
+            run_apply(backend, backend.review(packages), "safe")
+        return backend
+
+    def test_newest_first_and_restorable(self):
+        backend = self.remove([KATANA, APPMANAGER], "2026-01-01T10:00:00+00:00")
+        self.remove([KATANA], "2026-01-02T10:00:00+00:00")
+        runs = list_history(backend.target)
+        self.assertEqual([run.created_at[:10] for run in runs], ["2026-01-02", "2026-01-01"])
+        self.assertEqual([(row["package"], row["restorable"]) for row in runs[0].removed], [(KATANA, True)])
+        self.assertEqual({row["package"]: row["restorable"] for row in runs[1].removed}, {KATANA: False, APPMANAGER: True})
+
+    def test_restored_app_is_not_restorable(self):
+        self.remove([KATANA], "2026-01-01T10:00:00+00:00")
+        adb = FakeAdb()
+        backend = AndroidBackend(adb, adb.device_list[0])
+        run_restore(backend, [{"package": KATANA}])
+        self.assertFalse(list_history(backend.target)[0].removed[0]["restorable"])
+
+    def test_skips_other_devices_and_damaged_files(self):
+        backend = self.remove([KATANA], "2026-01-01T10:00:00+00:00")
+        folder = state_store.backup_dir()
+        other = state_store.create_backup("android", "OTHER", {}, "safe", [])
+        # A misleading filename: only the contents decide which device a backup belongs to.
+        (folder / "backup-android-SERIAL1-copy.json").write_text(json.dumps(other), encoding="utf-8")
+        (folder / "broken.json").write_text("{not json", encoding="utf-8")
+        (folder / "binary.json").write_bytes(b"\xff\xfe\x00")
+        (folder / "list.json").write_text("[]", encoding="utf-8")
+        mine = {"platform": "android", "device_id": "SERIAL1"}
+        (folder / "wrong-types.json").write_text(json.dumps({**mine, "removed": "oops"}), encoding="utf-8")
+        (folder / "wrong-rows.json").write_text(json.dumps({**mine, "removed": ["oops"]}), encoding="utf-8")
+        self.assertEqual(len(list_history(backend.target)), 1)
+
+    def test_old_backup_without_not_attempted(self):
+        backend = self.remove([KATANA], "2026-01-01T10:00:00+00:00")
+        path = next(state_store.backup_dir().glob("*.json"))
+        data = json.loads(path.read_text(encoding="utf-8"))
+        del data["not_attempted"]
+        path.write_text(json.dumps(data), encoding="utf-8")
+        self.assertEqual(list_history(backend.target)[0].not_attempted, [])
+
+    def test_no_history(self):
+        adb = FakeAdb()
+        self.assertEqual(list_history(AndroidBackend(adb, adb.device_list[0]).target), [])
