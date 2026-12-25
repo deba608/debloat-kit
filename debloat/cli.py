@@ -7,17 +7,23 @@ import sys
 
 from . import __version__
 from .android import commands as android_commands
+from .android.planner import ANDROID_PROFILES
 from .catalog import PROFILES
 from .errors import DebloatError
 from .windows import commands as windows_commands
 
 
-def _add_plan_options(parser: argparse.ArgumentParser) -> None:
+def _add_plan_options(parser: argparse.ArgumentParser, *, android: bool = False) -> None:
+    profile_help = "safe (default) only removes safe-rated apps; advanced also allows optional apps"
+    if android:
+        profile_help += "; minimal only selects safe preinstalled ads and analytics"
+        parser.add_argument("--category", action="append", type=str.lower, metavar="NAME",
+                            help="limit selection to these catalog categories (repeatable, e.g. media or social)")
     parser.add_argument(
         "--profile",
-        choices=sorted(PROFILES),
+        choices=sorted(ANDROID_PROFILES if android else PROFILES),
         default="safe",
-        help="safe (default) only removes safe-rated apps; advanced also allows optional apps",
+        help=profile_help,
     )
     parser.add_argument(
         "--only",
@@ -70,13 +76,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = android_cmds.add_parser("plan", help="preview removals without changing the phone")
     p.add_argument("--device", metavar="SERIAL", help="target device serial")
-    _add_plan_options(p)
+    _add_plan_options(p, android=True)
     p.add_argument("--json", action="store_true", help="print machine-readable JSON")
     p.set_defaults(func=android_commands.cmd_plan)
 
     p = android_cmds.add_parser("apply", help="remove the planned packages for user 0")
     p.add_argument("--device", metavar="SERIAL", help="target device serial")
-    _add_plan_options(p)
+    _add_plan_options(p, android=True)
     p.add_argument("--yes", action="store_true", help="skip the confirmation prompt")
     p.set_defaults(func=android_commands.cmd_apply)
 

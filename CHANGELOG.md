@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Android `plan` and `apply` now support `--profile minimal` for preinstalled ads and analytics and repeatable `--category` filters.
+
 ## [1.3.0] - 2026-12-26
 
 ### Changed

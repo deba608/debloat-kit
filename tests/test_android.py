@@ -246,6 +246,58 @@ class AndroidCliTests(unittest.TestCase):
         self.assertEqual(payload["platform"], "android")
         self.assertTrue(all("com.example" not in row["package"] for row in payload["packages"]))
 
+    def test_minimal_only_selects_preinstalled_ads_even_with_only(self):
+        msa, analytics = "com.miui.msa.global", "com.miui.analytics"
+        social = "com.facebook.katana"
+        fake = FakeAdb(installed={msa, analytics, social}, devices=[Device("X", "device", "Xiaomi")])
+        flags = ["--profile", "minimal"]
+        plan = self.plan_json(fake, flags)
+        self.assertEqual({row["package"] for row in plan["planned"]}, {msa, analytics})
+        self.assertEqual(self.plan_json(fake, flags + ["--category", "social"])["planned"], [])
+        fake.system.remove(analytics)
+        flags += ["--only", msa, "--only", analytics, "--only", social]
+        self.assertEqual([row["package"] for row in self.plan_json(fake, flags)["planned"]], [msa])
+        code, _, err = self.run_with(fake, ["android", "apply", "--yes", *flags])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(fake.uninstall_calls, [msa])
+
+    def test_minimal_rechecks_preinstalled_status_after_confirmation(self):
+        msa = "com.miui.msa.global"
+        fake = FakeAdb(installed={msa}, devices=[Device("X", "device", "Xiaomi")])
+
+        def confirm(prompt):
+            fake.system.clear()
+            return "apply"
+
+        with patch("builtins.input", side_effect=confirm):
+            code, _, _ = self.run_with(fake, ["android", "apply", "--profile", "minimal"])
+        self.assertNotEqual(code, 0)
+        self.assertFalse(fake.uninstall_calls)
+
+    def test_category_union_preserves_exclusions_ratings_and_apply_hint(self):
+        fake = FakeAdb(installed={"com.facebook.katana", "com.netflix.mediaclient",
+                                  "com.instagram.android", "com.google.android.apps.photos", "com.google.android.gm"})
+        flags = ["--category", "social", "--category", "media", "--exclude", "com.instagram.android"]
+        expected = {"com.facebook.katana", "com.netflix.mediaclient"}
+        plan = self.plan_json(fake, flags)
+        self.assertEqual({row["package"] for row in plan["planned"]}, expected)
+        code, out, err = self.run_with(fake, ["android", "plan", *flags])
+        self.assertEqual(code, 0, err)
+        self.assertIn("debloat android apply " + " ".join(flags), out)
+        code, _, err = self.run_with(fake, ["android", "apply", "--yes", *flags])
+        self.assertEqual(code, 0, err)
+        self.assertCountEqual(fake.uninstall_calls, expected)
+
+    def test_unknown_category_rejects_entire_apply_before_device_access(self):
+        fake = FakeAdb(installed={"com.facebook.katana"})
+        with patch.object(fake, "devices") as devices:
+            code, _, err = self.run_with(fake, ["android", "apply", "--yes", "--category", "social",
+                                                "--category", "typo"])
+        self.assertEqual(code, 1)
+        self.assertIn("typo", err)
+        devices.assert_not_called()
+        self.assertFalse(fake.uninstall_calls)
+
     def test_plan_profiles(self):
         installed = {"com.facebook.katana", "com.google.android.apps.photos", "com.google.android.gms"}
         fake = FakeAdb(installed=installed)

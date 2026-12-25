@@ -19,6 +19,8 @@ def apply_command(platform: str, args) -> str:
         parts += ["--device", _quote(device)]
     if args.profile != "safe":
         parts += ["--profile", args.profile]
+    for category in getattr(args, "category", None) or []:
+        parts += ["--category", _quote(category)]
     for app_id in args.only or []:
         parts += ["--only", _quote(app_id)]
     for app_id in args.exclude or []:

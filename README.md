@@ -128,6 +128,7 @@ Full walkthrough (manual PowerShell, OEM trials like McAfee/Norton, all-users re
 
 - **Android**
   - 68 catalog packages: 32 `safe`, 25 `advanced`, 2 `unsafe`, 9 `never` (AOSP/Google, Samsung, Xiaomi, plus common preloads from Meta, Microsoft, Google, Amazon, Netflix, Spotify, LinkedIn).
+  - Preview preinstalled ads and analytics with `debloat android plan --profile minimal`. Filter by category with `debloat android plan --category media --category social`.
   - ADB wrapper with fallbacks (`pm uninstall` → `cmd package uninstall`; `cmd package install-existing` → `pm install-existing`).
   - Works over USB or wireless debugging (Android 11+).
 - **Windows**
@@ -281,7 +282,7 @@ Everything is stored under `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` on W
 - [x] Android phones in the browser UI
 - [x] [Windows executable build](docs/packaging.md) that opens the UI without installing Python
 - [ ] Validate real removal and restore on test devices
-- [ ] Android `--profile minimal` and per-category filters
+- [x] Android `--profile minimal` and per-category filters
 - [ ] Windows deprovisioning option (`--all-users`) with an explicit admin warning
 - [ ] Optional `--dry-run` alias and shell completion
 - [x] Tagged release and changelog ([v1.3.0](https://github.com/deba608/debloat-kit/releases/tag/v1.3.0))

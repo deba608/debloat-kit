@@ -149,10 +149,16 @@ def cmd_scan(args) -> int:
 
 
 def _load_plan_data(adb: Adb, args) -> tuple[Device, list[Candidate], set[str]]:
+    entries = load_catalog()
+    categories = set(args.category or [])
+    available = {entry.category for entry in entries}
+    unknown_categories = categories - available
+    if unknown_categories:
+        raise CliError(f"Unknown --category: {', '.join(sorted(unknown_categories))}. "
+                       f"Available categories: {', '.join(sorted(available))}")
     device = resolve_device(adb, args.device)
     installed = adb.installed_packages(device.serial)
     system = adb.system_packages(device.serial)
-    entries = load_catalog()
     catalog = by_package(entries)
     only = list(dict.fromkeys(args.only or []))
     unknown = sorted(pkg for pkg in only if pkg not in catalog)
@@ -170,6 +176,7 @@ def _load_plan_data(adb: Adb, args) -> tuple[Device, list[Candidate], set[str]]:
         only=set(only) if only else None,
         exclude=set(args.exclude or []),
         system=system,
+        categories=categories,
     )
     return device, candidates, system
 
@@ -228,6 +235,7 @@ def cmd_plan(args) -> int:
                     "platform": "android",
                     "device": device.to_dict(),
                     "profile": args.profile,
+                    **({"categories": sorted(set(args.category))} if args.category else {}),
                     "planned": [_candidate_dict(item, system) for item in planned],
                     "skipped": [_candidate_dict(item, system) for item in skipped],
                 },
@@ -238,6 +246,8 @@ def cmd_plan(args) -> int:
 
     print(f"Device: {device.label} [{device.serial}]")
     print(f"Profile: {args.profile}")
+    if args.category:
+        print("Categories: " + ", ".join(sorted(set(args.category))))
     _print_plan(planned, candidates, system)
     print(f"\nPlan: {len(planned)} to remove, {len(skipped)} skipped. Nothing has been changed.")
     if planned:
@@ -252,6 +262,8 @@ def cmd_apply(args) -> int:
 
     print(f"Device: {device.label} [{device.serial}]")
     print(f"Profile: {args.profile}")
+    if args.category:
+        print("Categories: " + ", ".join(sorted(set(args.category))))
     if not planned:
         print("Nothing to remove. No installed catalog packages match this profile.")
         return 0
@@ -283,7 +295,8 @@ def cmd_apply(args) -> int:
 
     ids = [item.entry.package for item in planned]
     try:
-        result = run_apply(AndroidBackend(adb, device), ids, args.profile, show)
+        backend = AndroidBackend(adb, device, profile=args.profile, categories=set(args.category or []))
+        result = run_apply(backend, ids, args.profile, show)
     except RunInterrupted as exc:
         stopped = exc.result
         print(f"\nStopped. {len(stopped.not_attempted)} package(s) not attempted. Backup: {stopped.backup_path}")

@@ -10,9 +10,12 @@ from .model import AppItem, Target, require_selection
 
 
 class AndroidBackend:
-    def __init__(self, adb: Adb, device: Device):
+    def __init__(self, adb: Adb, device: Device, *, profile: str = "advanced",
+                 categories: set[str] | None = None):
         self.adb = adb
         self.device = device
+        self._profile = profile
+        self._categories = categories
         self.target = Target("android", device.serial, device.label, device.to_dict())
         self._entries = load_catalog()
         self._system: set[str] = set()
@@ -23,7 +26,8 @@ class AndroidBackend:
         return self.adb.installed_packages(self.device.serial)
 
     def _plan(self, installed: set[str], only: set[str] | None = None):
-        return build_plan(self._entries, installed, profile="advanced", oem=self.device.oem, only=only)
+        return build_plan(self._entries, installed, profile=self._profile, oem=self.device.oem,
+                          only=only, categories=self._categories, system=self._system)
 
     def _item(self, entry: AndroidPackage) -> AppItem:
         candidate = build_plan([entry], {entry.package}, profile="advanced")[0]

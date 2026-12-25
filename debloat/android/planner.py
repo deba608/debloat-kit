@@ -8,6 +8,8 @@ from .. import undo
 from ..catalog import PROFILES
 from .catalog import AndroidPackage
 
+ANDROID_PROFILES = {**PROFILES, "minimal": PROFILES["safe"]}
+
 # Hard safety net. These are never removed even if a catalog entry or --only asks for it.
 PROTECTED_EXACT = {
     "com.android.systemui",
@@ -70,15 +72,16 @@ def build_plan(
     only: set[str] | None = None,
     exclude: set[str] | None = None,
     system: set[str] | None = None,
+    categories: set[str] | None = None,
 ) -> list[Candidate]:
     """Return one Candidate per installed catalog package that is relevant to this device.
 
     Pass the preinstalled packages as ``system`` to skip user-installed apps that
     were not named in ``only``. ``None`` disables that check.
     """
-    if profile not in PROFILES:
+    if profile not in ANDROID_PROFILES:
         raise ValueError(f"Unknown profile: {profile}")
-    allowed = PROFILES[profile]
+    allowed = ANDROID_PROFILES[profile]
     only_set = set(only) if only else None
     exclude_set = set(exclude or ())
 
@@ -103,6 +106,15 @@ def build_plan(
             else:
                 reason = f"{entry.rating} rating - never removed by this tool"
             plan.append(Candidate(entry, False, reason))
+            continue
+        if profile == "minimal" and entry.category != "ads":
+            plan.append(Candidate(entry, False, "outside minimal profile"))
+            continue
+        if categories and entry.category not in categories:
+            plan.append(Candidate(entry, False, "category not selected"))
+            continue
+        if profile == "minimal" and (system is None or entry.package not in system):
+            plan.append(Candidate(entry, False, "minimal requires a preinstalled package"))
             continue
         if system is not None and entry.package not in system and only_set is None:
             plan.append(Candidate(entry, False, "not preinstalled - select it with --only"))

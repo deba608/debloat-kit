@@ -350,12 +350,23 @@ debloat android restore --backup ~/.debloat-kit/backups/backup-android-R58M123AB
 
 | Profile | What it selects |
 | --- | --- |
+| `--profile minimal` | Only preinstalled, safe-rated ads and analytics. The current catalog covers Xiaomi MSA and MIUI Analytics. |
 | `--profile safe` (default) | Only packages rated `safe`. |
 | `--profile advanced` | Packages rated `safe` and `advanced`. |
+
+On Android, both `plan` and `apply` accept `--category NAME`. Repeat the flag to include any of the named categories. A package must also match the profile and any `--only` list. Exclusions always win. An unknown category stops the command and lists valid names. Use `debloat android scan --json` to see the category of each installed catalog app.
+
+The minimal profile uses the `ads` category. It can return an empty plan, especially on other manufacturers’ phones. Even with `--only`, minimal skips user-installed apps. Review the plan and use the suggested apply command to keep the same filters.
 
 `unsafe` and `never` packages are never selected. On top of that, a hard-coded guard refuses core packages (System UI, Settings, Phone, Play services, Play Store, WebView, providers, Wi-Fi/network stack, firmware prefixes, and more) even if a catalog entry were wrong or you passed `--only`.
 
 ```bash
+# Preview only preinstalled ads and analytics
+debloat android plan --profile minimal
+
+# Preview safe social or media apps, keeping Netflix
+debloat android plan --category social --category media --exclude com.netflix.mediaclient
+
 # Just one optional package, preview then apply
 debloat android plan --profile advanced --only com.samsung.android.game.gamehome
 debloat android apply --profile advanced --only com.samsung.android.game.gamehome
