@@ -263,7 +263,8 @@
       "category": "productivity",
       "rating": "advanced",
       "store_id": "9NBLGGH4QGHW",
-      "reason": "Sticky notes app; keep if you have existing notes."
+      "reason": "Sticky notes app; keep if you have existing notes.",
+      "data_warning": "Back up or sync your notes first. Removing the app can delete notes stored on this PC."
     },
     {
       "id": "Clipchamp.Clipchamp",

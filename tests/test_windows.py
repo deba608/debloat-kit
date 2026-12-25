@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from debloat import cli
 from debloat.windows.catalog import WindowsApp, load_catalog
-from debloat.windows.planner import build_plan, find_installed, is_protected
+from debloat.windows.planner import build_plan, find_installed, is_protected, undo_status
 from debloat.windows.system import AppxPackage, Win32App
 
 
@@ -18,6 +18,11 @@ class WindowsPlannerTests(unittest.TestCase):
     def setUpClass(cls):
         cls.entries = load_catalog()
         cls.catalog = {entry.id: entry for entry in cls.entries}
+
+    def test_undo_status(self):
+        self.assertEqual(undo_status(self.catalog["Microsoft.BingNews"]), "automatic")
+        self.assertEqual(undo_status(self.catalog["Microsoft.GetHelp"]), "manual")
+        self.assertEqual(undo_status(self.catalog["Dropbox.Dropbox"]), "automatic")
 
     def test_protected_apps_and_frameworks(self):
         for app_id in (
@@ -242,6 +247,20 @@ class WindowsCliTests(unittest.TestCase):
         code, _, err = self.run_with(host, ["windows", "plan", "--only", "Vendor.UnknownApp"])
         self.assertEqual(code, 1)
         self.assertIn("Unknown app id", err)
+
+    def test_plan_shows_undo_and_data_warning(self):
+        host = FakeHost(appx=["Microsoft.GetHelp", "Microsoft.MicrosoftStickyNotes"])
+        payload = self.plan_json(host, ["--profile", "advanced"])
+        rows = {row["id"]: row for row in payload["planned"]}
+        self.assertEqual(rows["Microsoft.GetHelp"]["undo"], "manual")
+        self.assertIn("Back up", rows["Microsoft.MicrosoftStickyNotes"]["data_warning"])
+        _, plan_out, _ = self.run_with(host, ["windows", "plan", "--profile", "advanced"])
+        with patch("builtins.input", side_effect=EOFError):
+            _, apply_out, _ = self.run_with(host, ["windows", "apply", "--profile", "advanced"])
+        for out in (plan_out, apply_out):
+            self.assertIn("Undo: manual reinstall from the Microsoft Store", out)
+            self.assertIn("Undo: automatic restore available", out)
+            self.assertIn("Warning: Back up", out)
 
     def test_plan_suggestion_keeps_exclude(self):
         host = FakeHost(appx=["Microsoft.BingNews", "Microsoft.GetHelp"])

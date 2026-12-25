@@ -7,11 +7,12 @@ from urllib.parse import quote_plus
 
 from .. import __version__
 from .. import state as state_store
+from .. import undo
 from ..catalog import RATING_ORDER
 from ..errors import DebloatError
 from ..hints import apply_command
 from .catalog import WindowsApp, by_id, load_catalog
-from .planner import Candidate, build_plan, find_installed, match_win32_app
+from .planner import Candidate, build_plan, find_installed, match_win32_app, undo_status
 from .system import WinHostError, WindowsHost
 
 
@@ -195,9 +196,17 @@ def _candidate_dict(candidate: Candidate) -> dict:
         "rating": entry.rating,
         "reason": entry.reason,
         "store_id": entry.store_id,
+        "undo": undo_status(entry),
+        "data_warning": entry.data_warning or None,
         "planned": candidate.planned,
         "skip_reason": candidate.skip_reason or None,
     }
+
+
+def _print_undo(entry: WindowsApp) -> None:
+    print(f"         Undo: {undo.LABELS[undo_status(entry)]}")
+    if entry.data_warning:
+        print(f"         Warning: {entry.data_warning}")
 
 
 def _print_plan(planned: list[Candidate], candidates: list[Candidate]) -> None:
@@ -208,6 +217,7 @@ def _print_plan(planned: list[Candidate], candidates: list[Candidate]) -> None:
         entry = candidate.entry
         print(f"  [{entry.rating}] {entry.id} [{KIND_LABEL.get(entry.kind, entry.kind)}] - {entry.name}")
         print(f"         {entry.reason}")
+        _print_undo(entry)
 
     skipped = [item for item in candidates if not item.planned and item.skip_reason != "not selected"]
     not_selected = sum(1 for item in candidates if not item.planned and item.skip_reason == "not selected")
@@ -271,6 +281,7 @@ def cmd_apply(args) -> int:
     for candidate in planned:
         entry = candidate.entry
         print(f"  - {entry.id} ({entry.name}, {KIND_LABEL.get(entry.kind, entry.kind)}, {entry.rating})")
+        _print_undo(entry)
     print("\nStore apps are removed for your Windows user only. Classic apps are uninstalled with winget and may show a UAC prompt.")
     print("Restore later with 'debloat windows restore --all'.")
 
