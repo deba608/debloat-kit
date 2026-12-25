@@ -1,0 +1,22 @@
+$ android plan
+exit 0
+--- stdout
+Device: Samsung SM-G991B (Android 14) [SERIAL1]
+Profile: safe
+
+Will remove (2):
+  [safe] com.facebook.katana - Facebook
+         Preinstalled social app; OS features do not depend on it.
+         Undo: automatic restore available
+  [safe] com.facebook.appmanager - Facebook App Manager
+         Background updater/installer for preinstalled Facebook apps; safe to remove with them.
+         Undo: automatic restore available
+
+Won't remove (3):
+  [safe] com.netflix.mediaclient - Netflix: not preinstalled - select it with --only
+  [advanced] com.google.android.apps.photos - Google Photos: advanced rating - use --profile advanced
+  [never] com.google.android.gms - Google Play services: protected core package
+
+Plan: 2 to remove, 3 skipped. Nothing has been changed.
+Review the list, then run: debloat android apply
+--- stderr

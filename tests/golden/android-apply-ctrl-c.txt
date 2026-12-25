@@ -1,0 +1,83 @@
+$ android apply --yes
+exit 130
+--- stdout
+Device: Samsung SM-G991B (Android 14) [SERIAL1]
+Profile: safe
+
+Planned removals (2):
+  - com.facebook.katana (Facebook, safe)
+         Undo: automatic restore available
+  - com.facebook.appmanager (Facebook App Manager, safe)
+         Undo: automatic restore available
+
+These packages will be uninstalled for user 0 only. The system partition is not touched.
+Restore later with 'debloat android restore --all'.
+
+[failed]  com.facebook.katana: interrupted
+
+Stopped. 1 package(s) not attempted. Backup: <HOME>/backups/backup-android-SERIAL1-<TIME>.json
+--- stderr
+
+aborted
+
+=== backups/backup-android-SERIAL1-<TIME>.json
+{
+  "version": 1,
+  "platform": "android",
+  "device_id": "SERIAL1",
+  "device": {
+    "serial": "SERIAL1",
+    "manufacturer": "samsung",
+    "model": "SM-G991B",
+    "android": "14",
+    "oem": "samsung"
+  },
+  "profile": "safe",
+  "created_at": "<TIME>",
+  "planned": [
+    {
+      "package": "com.facebook.katana",
+      "name": "Facebook",
+      "rating": "safe"
+    },
+    {
+      "package": "com.facebook.appmanager",
+      "name": "Facebook App Manager",
+      "rating": "safe"
+    }
+  ],
+  "removed": [],
+  "failed": [
+    {
+      "package": "com.facebook.katana",
+      "error": "interrupted",
+      "failed_at": "<TIME>"
+    }
+  ],
+  "not_attempted": [
+    {
+      "package": "com.facebook.appmanager",
+      "name": "Facebook App Manager",
+      "rating": "safe"
+    }
+  ]
+}
+
+=== state.json
+{
+  "version": 1,
+  "devices": {
+    "android:SERIAL1": {
+      "platform": "android",
+      "device_id": "SERIAL1",
+      "device": {
+        "serial": "SERIAL1",
+        "manufacturer": "samsung",
+        "model": "SM-G991B",
+        "android": "14",
+        "oem": "samsung"
+      },
+      "removed": []
+    }
+  }
+}

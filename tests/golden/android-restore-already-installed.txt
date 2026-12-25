@@ -1,0 +1,95 @@
+$ android apply --yes
+exit 0
+--- stdout
+Device: Samsung SM-G991B (Android 14) [SERIAL1]
+Profile: safe
+
+Planned removals (2):
+  - com.facebook.katana (Facebook, safe)
+         Undo: automatic restore available
+  - com.facebook.appmanager (Facebook App Manager, safe)
+         Undo: automatic restore available
+
+These packages will be uninstalled for user 0 only. The system partition is not touched.
+Restore later with 'debloat android restore --all'.
+
+[removed] com.facebook.katana (Facebook)
+[removed] com.facebook.appmanager (Facebook App Manager)
+
+Removed 2 of 2 package(s).
+Backup: <HOME>/backups/backup-android-SERIAL1-<TIME>.json
+Reboot the phone and test calls, SMS, camera, Wi-Fi, mobile data, Bluetooth, and notifications.
+--- stderr
+
+$ android restore --all
+exit 0
+--- stdout
+Device: Samsung SM-G991B (Android 14) [SERIAL1]
+[already installed] com.facebook.katana
+[already installed] com.facebook.appmanager
+
+Restored 0 of 2 package(s).
+--- stderr
+
+=== backups/backup-android-SERIAL1-<TIME>.json
+{
+  "version": 1,
+  "platform": "android",
+  "device_id": "SERIAL1",
+  "device": {
+    "serial": "SERIAL1",
+    "manufacturer": "samsung",
+    "model": "SM-G991B",
+    "android": "14",
+    "oem": "samsung"
+  },
+  "profile": "safe",
+  "created_at": "<TIME>",
+  "planned": [
+    {
+      "package": "com.facebook.katana",
+      "name": "Facebook",
+      "rating": "safe"
+    },
+    {
+      "package": "com.facebook.appmanager",
+      "name": "Facebook App Manager",
+      "rating": "safe"
+    }
+  ],
+  "removed": [
+    {
+      "package": "com.facebook.katana",
+      "name": "Facebook",
+      "rating": "safe",
+      "removed_at": "<TIME>"
+    },
+    {
+      "package": "com.facebook.appmanager",
+      "name": "Facebook App Manager",
+      "rating": "safe",
+      "removed_at": "<TIME>"
+    }
+  ],
+  "failed": [],
+  "not_attempted": []
+}
+
+=== state.json
+{
+  "version": 1,
+  "devices": {
+    "android:SERIAL1": {
+      "platform": "android",
+      "device_id": "SERIAL1",
+      "device": {
+        "serial": "SERIAL1",
+        "manufacturer": "samsung",
+        "model": "SM-G991B",
+        "android": "14",
+        "oem": "samsung"
+      },
+      "removed": []
+    }
+  }
+}

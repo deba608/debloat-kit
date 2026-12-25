@@ -1,0 +1,18 @@
+$ windows apply
+exit 1
+--- stdout
+Computer: TEST-PC (Windows 11)
+Profile: safe
+
+Planned removals (3):
+  - Microsoft.BingNews (Microsoft News, Store, safe)
+         Undo: automatic restore available
+  - Microsoft.GetHelp (Get Help, Store, safe)
+         Undo: manual reinstall from the Microsoft Store
+  - Dropbox.Dropbox (Dropbox, Win32, safe)
+         Undo: automatic restore available
+
+Store apps are removed for your Windows user only. Classic apps are uninstalled with winget and may show a UAC prompt.
+Restore later with 'debloat windows restore --all'.
+Aborted. Nothing was changed.
+--- stderr

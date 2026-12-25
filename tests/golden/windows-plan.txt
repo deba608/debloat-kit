@@ -1,0 +1,24 @@
+$ windows plan
+exit 0
+--- stdout
+Computer: TEST-PC (Windows 11)
+Profile: safe
+
+Will remove (3):
+  [safe] Microsoft.BingNews [Store] - Microsoft News
+         Preinstalled news feed app; optional. Reinstall from the Microsoft Store if needed.
+         Undo: automatic restore available
+  [safe] Microsoft.GetHelp [Store] - Get Help
+         Support app; optional.
+         Undo: manual reinstall from the Microsoft Store
+  [safe] Dropbox.Dropbox [Win32] - Dropbox
+         Cloud sync client sometimes preloaded by OEMs; optional. Reinstall with 'winget install --id Dropbox.Dropbox' if needed.
+         Undo: automatic restore available
+
+Won't remove (2):
+  [advanced] Microsoft.MicrosoftStickyNotes [Store] - Microsoft Sticky Notes: advanced rating - use --profile advanced
+  [never] Microsoft.WindowsStore [Store] - Microsoft Store: protected core app
+
+Plan: 3 to remove, 2 skipped. Nothing has been changed.
+Review the list, then run: debloat windows apply
+--- stderr

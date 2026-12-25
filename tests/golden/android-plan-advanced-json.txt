@@ -1,0 +1,74 @@
+$ android plan --profile advanced --json
+exit 0
+--- stdout
+{
+  "platform": "android",
+  "device": {
+    "serial": "SERIAL1",
+    "manufacturer": "samsung",
+    "model": "SM-G991B",
+    "android": "14",
+    "oem": "samsung"
+  },
+  "profile": "advanced",
+  "planned": [
+    {
+      "package": "com.facebook.katana",
+      "name": "Facebook",
+      "vendor": "Meta",
+      "category": "social",
+      "rating": "safe",
+      "reason": "Preinstalled social app; OS features do not depend on it.",
+      "undo": "automatic",
+      "planned": true,
+      "skip_reason": null
+    },
+    {
+      "package": "com.facebook.appmanager",
+      "name": "Facebook App Manager",
+      "vendor": "Meta",
+      "category": "social",
+      "rating": "safe",
+      "reason": "Background updater/installer for preinstalled Facebook apps; safe to remove with them.",
+      "undo": "automatic",
+      "planned": true,
+      "skip_reason": null
+    },
+    {
+      "package": "com.google.android.apps.photos",
+      "name": "Google Photos",
+      "vendor": "Google",
+      "category": "media",
+      "rating": "advanced",
+      "reason": "Gallery and cloud backup app; on Pixel it is the default gallery, so install another gallery first.",
+      "undo": "automatic",
+      "planned": true,
+      "skip_reason": null
+    }
+  ],
+  "skipped": [
+    {
+      "package": "com.netflix.mediaclient",
+      "name": "Netflix",
+      "vendor": "Netflix",
+      "category": "media",
+      "rating": "safe",
+      "reason": "Preinstalled streaming app; optional.",
+      "undo": "uncertain",
+      "planned": false,
+      "skip_reason": "not preinstalled - select it with --only"
+    },
+    {
+      "package": "com.google.android.gms",
+      "name": "Google Play services",
+      "vendor": "Google",
+      "category": "system",
+      "rating": "never",
+      "reason": "Core Google services used by Play Store, sign-in, notifications and many apps.",
+      "undo": "automatic",
+      "planned": false,
+      "skip_reason": "protected core package"
+    }
+  ]
+}
+--- stderr

@@ -1,0 +1,92 @@
+$ android apply --yes
+exit 1
+--- stdout
+Device: Samsung SM-G991B (Android 14) [SERIAL1]
+Profile: safe
+
+Planned removals (2):
+  - com.facebook.katana (Facebook, safe)
+         Undo: automatic restore available
+  - com.facebook.appmanager (Facebook App Manager, safe)
+         Undo: automatic restore available
+
+These packages will be uninstalled for user 0 only. The system partition is not touched.
+Restore later with 'debloat android restore --all'.
+
+[failed]  com.facebook.katana: Failure [DELETE_FAILED_INTERNAL_ERROR]
+[removed] com.facebook.appmanager (Facebook App Manager)
+
+Removed 1 of 2 package(s).
+Backup: <HOME>/backups/backup-android-SERIAL1-<TIME>.json
+1 removal(s) failed. Review the messages above.
+--- stderr
+
+=== backups/backup-android-SERIAL1-<TIME>.json
+{
+  "version": 1,
+  "platform": "android",
+  "device_id": "SERIAL1",
+  "device": {
+    "serial": "SERIAL1",
+    "manufacturer": "samsung",
+    "model": "SM-G991B",
+    "android": "14",
+    "oem": "samsung"
+  },
+  "profile": "safe",
+  "created_at": "<TIME>",
+  "planned": [
+    {
+      "package": "com.facebook.katana",
+      "name": "Facebook",
+      "rating": "safe"
+    },
+    {
+      "package": "com.facebook.appmanager",
+      "name": "Facebook App Manager",
+      "rating": "safe"
+    }
+  ],
+  "removed": [
+    {
+      "package": "com.facebook.appmanager",
+      "name": "Facebook App Manager",
+      "rating": "safe",
+      "removed_at": "<TIME>"
+    }
+  ],
+  "failed": [
+    {
+      "package": "com.facebook.katana",
+      "error": "Failure [DELETE_FAILED_INTERNAL_ERROR]",
+      "failed_at": "<TIME>"
+    }
+  ],
+  "not_attempted": []
+}
+
+=== state.json
+{
+  "version": 1,
+  "devices": {
+    "android:SERIAL1": {
+      "platform": "android",
+      "device_id": "SERIAL1",
+      "device": {
+        "serial": "SERIAL1",
+        "manufacturer": "samsung",
+        "model": "SM-G991B",
+        "android": "14",
+        "oem": "samsung"
+      },
+      "removed": [
+        {
+          "package": "com.facebook.appmanager",
+          "name": "Facebook App Manager",
+          "rating": "safe",
+          "removed_at": "<TIME>"
+        }
+      ]
+    }
+  }
+}

@@ -8,6 +8,7 @@ from .. import __version__
 from .. import state as state_store
 from .. import undo
 from ..catalog import RATING_ORDER
+from ..engine import AndroidBackend, Event, RunInterrupted, run_apply, run_restore
 from ..errors import DebloatError
 from ..hints import apply_command
 from .adb import Adb, AdbError, Device
@@ -244,43 +245,6 @@ def cmd_plan(args) -> int:
     return 0
 
 
-def _status_after_error(adb: Adb, serial: str, package: str, error: str) -> tuple[bool, str]:
-    """Check whether a package is really gone after its removal was cut short."""
-    try:
-        installed = adb.installed_packages(serial)
-    except AdbError:
-        installed = set()
-    if not installed:
-        return False, f"{error}; status unknown"
-    if package in installed:
-        return False, error
-    return True, "Removed"
-
-
-def _remove(adb: Adb, serial: str, package: str) -> tuple[bool, str, KeyboardInterrupt | None]:
-    """Remove a package. After any failure, check whether it is really still there."""
-    interrupt = None
-    try:
-        ok, message = adb.uninstall_user(serial, package)
-    except AdbError as exc:
-        ok, message = False, str(exc)
-    except KeyboardInterrupt as exc:
-        ok, message, interrupt = False, "interrupted", exc
-    if not ok:
-        try:
-            ok, message = _status_after_error(adb, serial, package, message)
-        except KeyboardInterrupt as exc:
-            message, interrupt = f"{message}; status unknown", exc
-    return ok, message, interrupt
-
-
-def _still_connected(adb: Adb, serial: str) -> bool:
-    try:
-        return any(item.serial == serial and item.state == "device" for item in adb.devices())
-    except AdbError:
-        return False
-
-
 def cmd_apply(args) -> int:
     adb = get_adb()
     device, candidates, system = _load_plan_data(adb, args)
@@ -309,65 +273,30 @@ def cmd_apply(args) -> int:
             print("Aborted. Nothing was changed.")
             return 1
 
-    device_info = device.to_dict()
-    planned_records = [
-        {"package": item.entry.package, "name": item.entry.name, "rating": item.entry.rating}
-        for item in planned
-    ]
-    state = state_store.load_state()
-    backup = state_store.create_backup("android", device.serial, device_info, args.profile, planned_records)
-    backup_path = state_store.save_backup(backup)
-    bucket = state_store.ensure_bucket(state, "android", device.serial, device_info)
+    def show(event: Event) -> None:
+        if event.type == "started":
+            print()
+        elif event.status == "removed":
+            print(f"[removed] {event.app_id} ({event.name})")
+        elif event.status == "failed":
+            print(f"[failed]  {event.app_id}: {event.message}")
 
-    removed = 0
-    failures = 0
-    print()
-    for index, candidate in enumerate(planned):
-        entry = candidate.entry
-        ok, message, interrupt = _remove(adb, device.serial, entry.package)
-        timestamp = state_store.utc_now()
-        if ok:
-            removed += 1
-            record = {
-                "package": entry.package,
-                "name": entry.name,
-                "rating": entry.rating,
-                "removed_at": timestamp,
-            }
-            backup["removed"].append(record)
-            state_store.record_removed(bucket, record)
-            print(f"[removed] {entry.package} ({entry.name})")
-        else:
-            failures += 1
-            backup["failed"].append(
-                {"package": entry.package, "error": message, "failed_at": timestamp}
-            )
-            print(f"[failed]  {entry.package}: {message}")
-        disconnected = False
-        if not ok and interrupt is None:
-            try:
-                disconnected = not _still_connected(adb, device.serial)
-            except KeyboardInterrupt as exc:
-                interrupt = exc
-        if interrupt is not None or disconnected:
-            backup["not_attempted"] = planned_records[index + 1:]
-        try:
-            state_store.save_state(state)
-        finally:
-            state_store.save_backup(backup, backup_path)
-        if interrupt is not None:
-            print(f"\nStopped. {len(backup['not_attempted'])} package(s) not attempted. Backup: {backup_path}")
-            raise interrupt
-        if disconnected:
-            print("\nPhone disconnected. Reconnect it, then run the command again.")
-            break
+    ids = [item.entry.package for item in planned]
+    try:
+        result = run_apply(AndroidBackend(adb, device), ids, args.profile, show)
+    except RunInterrupted as exc:
+        stopped = exc.result
+        print(f"\nStopped. {len(stopped.not_attempted)} package(s) not attempted. Backup: {stopped.backup_path}")
+        raise
+    if result.stopped == "disconnected":
+        print("\nPhone disconnected. Reconnect it, then run the command again.")
 
-    print(f"\nRemoved {removed} of {len(planned)} package(s).")
-    if backup["not_attempted"]:
-        print(f"{len(backup['not_attempted'])} package(s) not attempted.")
-    print(f"Backup: {backup_path}")
-    if failures:
-        print(f"{failures} removal(s) failed. Review the messages above.")
+    print(f"\nRemoved {len(result.done)} of {len(planned)} package(s).")
+    if result.not_attempted:
+        print(f"{len(result.not_attempted)} package(s) not attempted.")
+    print(f"Backup: {result.backup_path}")
+    if result.failed:
+        print(f"{len(result.failed)} removal(s) failed. Review the messages above.")
         return 1
     print("Reboot the phone and test calls, SMS, camera, Wi-Fi, mobile data, Bluetooth, and notifications.")
     return 0
@@ -407,32 +336,23 @@ def cmd_restore(args) -> int:
         print("Nothing to restore.")
         return 0
 
-    installed = adb.installed_packages(device.serial)
-    restored = 0
-    failures = 0
-    print(f"Device: {device.label} [{device.serial}]")
-    for package in targets:
-        if package in installed:
-            print(f"[already installed] {package}")
-            state_store.save_restored(state, bucket, {"package": package})
-            continue
-        try:
-            ok, message = adb.install_existing(device.serial, package)
-        except AdbError as exc:
-            ok, message = False, str(exc)
-        if ok:
-            restored += 1
-            print(f"[restored] {package}")
-            state_store.save_restored(state, bucket, {"package": package})
-        else:
-            failures += 1
-            print(f"[failed]   {package}: {message}")
-            if not _still_connected(adb, device.serial):
-                print("\nPhone disconnected. Reconnect it, then run the command again.")
-                break
+    def show(event: Event) -> None:
+        if event.type == "started":
+            print(f"Device: {device.label} [{device.serial}]")
+        elif event.status == "already_installed":
+            print(f"[already installed] {event.app_id}")
+        elif event.status == "restored":
+            print(f"[restored] {event.app_id}")
+        elif event.status == "failed":
+            print(f"[failed]   {event.app_id}: {event.message}")
 
+    result = run_restore(AndroidBackend(adb, device), [{"package": package} for package in targets], show)
+    if result.stopped == "disconnected":
+        print("\nPhone disconnected. Reconnect it, then run the command again.")
+
+    restored = sum(1 for row in result.done if row["status"] == "restored")
     print(f"\nRestored {restored} of {len(targets)} package(s).")
-    if failures:
-        print(f"{failures} package(s) could not be restored automatically.")
+    if result.failed:
+        print(f"{len(result.failed)} package(s) could not be restored automatically.")
         return 1
     return 0

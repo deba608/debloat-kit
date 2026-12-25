@@ -1,6 +1,7 @@
 import json
 import os
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -17,6 +18,52 @@ class StateTests(unittest.TestCase):
     def tearDown(self):
         self.env.stop()
         self.tmp.cleanup()
+
+    def test_save_retries_while_file_is_open(self):
+        """Windows refuses to replace a file that another program is reading."""
+        real, calls = os.replace, []
+
+        def busy_twice(source, target):
+            calls.append(target)
+            if len(calls) < 3:
+                raise PermissionError("in use")
+            real(source, target)
+
+        with patch("debloat.state.os.replace", busy_twice), patch("debloat.state.time.sleep"):
+            state_store.save_state({"version": 1, "devices": {}})
+        self.assertEqual((len(calls), state_store.load_state()["version"]), (3, 1))
+
+    def test_save_gives_up_after_bounded_retries(self):
+        with patch("debloat.state.os.replace", side_effect=PermissionError("denied")) as replace, patch(
+            "debloat.state.time.sleep"
+        ):
+            with self.assertRaises(state_store.StateError):
+                state_store.save_state({"version": 1, "devices": {}})
+        self.assertEqual(replace.call_count, 10)
+
+    def test_read_retries_while_file_is_replaced(self):
+        state_store.save_state({"version": 1, "devices": {}})
+        real, calls = Path.read_text, []
+
+        def busy_once(path, **kwargs):
+            calls.append(path)
+            if len(calls) == 1:
+                raise PermissionError("in use")
+            return real(path, **kwargs)
+
+        with patch.object(Path, "read_text", busy_once), patch("debloat.state.time.sleep"):
+            self.assertEqual(state_store.load_state()["devices"], {})
+
+    def test_save_survives_a_real_open_reader(self):
+        state_store.save_state({"version": 1, "devices": {}})
+        handle = open(state_store.state_path(), encoding="utf-8")
+        timer = threading.Timer(0.25, handle.close)
+        timer.start()
+        try:
+            state_store.save_state({"version": 1, "devices": {"new": {}}})
+        finally:
+            timer.join()
+        self.assertIn("new", state_store.load_state()["devices"])
 
     def test_empty_state(self):
         self.assertEqual(state_store.load_state(), {"version": 1, "devices": {}})

@@ -1,16 +1,15 @@
-import io
 import json
 import os
 import tempfile
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from debloat import cli
 from debloat.windows.catalog import WindowsApp, load_catalog
 from debloat.windows.planner import build_plan, find_installed, is_protected, undo_status
-from debloat.windows.system import AppxPackage, Win32App, WindowsHost, WinHostError
+from debloat.windows.system import Win32App, WindowsHost, WinHostError
+from debloat.engine import RunLock
+from tests.fakes import FakeHost, run_cli
 
 
 class WindowsPlannerTests(unittest.TestCase):
@@ -94,97 +93,6 @@ class WindowsPlannerTests(unittest.TestCase):
         plan = build_plan([fake_core], {"Microsoft.WindowsStore"}, only={"Microsoft.WindowsStore"})
         self.assertFalse(plan[0].planned)
         self.assertEqual(plan[0].skip_reason, "protected core app")
-
-
-class FakeHost:
-    is_windows = True
-    powershell = "fake-powershell"
-    winget = "fake-winget"
-    ps_available = True
-    winget_available = True
-
-    def __init__(self, appx=(), win32=(), remove_fail=(), uninstall_fail=(), install_fail=(),
-                 uninstall_raise=None, install_raise=None, rescan_fails=False):
-        self.appx = {
-            name: AppxPackage(name=name, version="1.0.0.0", full_name=f"{name}_1.0.0.0_x64__test")
-            for name in appx
-        }
-        self.win32 = list(win32)
-        self.remove_fail = set(remove_fail)
-        self.uninstall_fail = set(uninstall_fail)
-        self.install_fail = set(install_fail)
-        self.uninstall_raise = dict(uninstall_raise or {})
-        self.install_raise = dict(install_raise or {})
-        self.rescan_fails = rescan_fails
-        self.remove_calls = []
-        self.uninstall_calls = []
-        self.install_appx_calls = []
-        self.install_win32_calls = []
-
-    def host_info(self):
-        return {"machine": "TEST-PC", "os": "Windows 11", "os_version": "10.0", "user": "tester"}
-
-    def powershell_version(self):
-        return "5.1"
-
-    def winget_version(self):
-        return "v1.30"
-
-    def _check_rescan(self):
-        if self.rescan_fails and (self.remove_calls or self.uninstall_calls):
-            raise WinHostError("Command timed out: rescan")
-
-    def installed_appx(self):
-        self._check_rescan()
-        return dict(self.appx)
-
-    def installed_win32(self):
-        self._check_rescan()
-        return list(self.win32)
-
-    def remove_appx(self, package):
-        self.remove_calls.append(package)
-        if package in self.uninstall_raise:
-            raise self.uninstall_raise[package]
-        if package in self.remove_fail:
-            return False, "Removal failed"
-        self.appx.pop(package, None)
-        return True, "Removed"
-
-    def uninstall_win32(self, winget_id):
-        self.uninstall_calls.append(winget_id)
-        if winget_id in self.uninstall_raise:
-            raise self.uninstall_raise[winget_id]
-        if winget_id in self.uninstall_fail:
-            return False, "winget failed"
-        if winget_id == "Dropbox.Dropbox":
-            self.win32 = [app for app in self.win32 if "dropbox" not in app.display_name.lower()]
-        return True, "Uninstalled"
-
-    def install_appx(self, store_id):
-        self.install_appx_calls.append(store_id)
-        if store_id in self.install_raise:
-            raise self.install_raise[store_id]
-        if store_id in self.install_fail:
-            return False, "Store install failed"
-        return True, "Installed"
-
-    def install_win32(self, winget_id):
-        self.install_win32_calls.append(winget_id)
-        if winget_id in self.install_raise:
-            raise self.install_raise[winget_id]
-        if winget_id in self.install_fail:
-            return False, "winget install failed"
-        if winget_id == "Dropbox.Dropbox":
-            self.win32.append(Win32App("Dropbox", "1.0"))
-        return True, "Installed"
-
-
-def run_cli(argv):
-    out, err = io.StringIO(), io.StringIO()
-    with redirect_stdout(out), redirect_stderr(err):
-        code = cli.main(argv)
-    return code, out.getvalue(), err.getvalue()
 
 
 class WindowsCliTests(unittest.TestCase):
@@ -538,6 +446,14 @@ class WindowsCliTests(unittest.TestCase):
         _, out, _ = self.run_with(host, ["windows", "restore", "--all"])
         self.assertIn("Reason: Store install failed", out)
         self.assertIn("Reason: winget install failed", out)
+
+    def test_apply_refuses_while_another_run_is_active(self):
+        fake = FakeHost(appx=["Microsoft.BingNews"])
+        with RunLock():
+            code, _, err = self.run_with(fake, ["windows", "apply", "--yes"])
+        self.assertEqual(code, 1)
+        self.assertIn("Another Debloat Kit removal or restore is running", err)
+        self.assertEqual(fake.remove_calls, [])
 
     def test_restore_usage_errors(self):
         host = FakeHost()

@@ -1,0 +1,15 @@
+$ android scan
+exit 0
+--- stdout
+Device: Samsung SM-G991B (Android 14) [SERIAL1]
+Installed catalog packages: 5 (of 5 packages installed)
+
+RATING     PACKAGE                                    NAME
+safe       com.facebook.appmanager                    Facebook App Manager
+safe       com.facebook.katana                        Facebook
+safe       com.netflix.mediaclient                    Netflix
+advanced   com.google.android.apps.photos             Google Photos
+never      com.google.android.gms                     Google Play services
+
+Run 'debloat android plan --profile safe' to preview removals. Nothing has been changed.
+--- stderr
