@@ -26,7 +26,7 @@ def _id_list(value: object) -> list[str]:
 
 
 class Api:
-    def __init__(self, quit_event: threading.Event, make_host=WindowsHost):
+    def __init__(self, quit_event: threading.Event, make_host=lambda: WindowsHost(shield=True)):
         self._quit = quit_event
         self._make_host = make_host
         self.jobs = Jobs()
@@ -143,7 +143,8 @@ class Api:
         return {}
 
     def _history(self, body: dict) -> dict:
-        runs = [asdict(run) for run in list_history(self._backend(body).target)]
+        backend = self._backend(body)
+        runs = [asdict(run) for run in list_history(backend.target, backend.installed_ids())]
         try:
             state_store.load_state()
             warning = ""
@@ -155,8 +156,12 @@ class Api:
         ids = _id_list(body.get("ids"))
         backend = self._backend(body)
         target = backend.target
-        bucket = state_store.get_bucket(state_store.load_state(), target.platform, target.device_id) or {}
-        recorded = {row.get("package") or row.get("id"): row for row in bucket.get("removed", [])}
+        # Backups count too: the state file can miss an app that was removed.
+        recorded: dict = {}
+        for run in list_history(target):
+            for row in run.removed:
+                record = {key: value for key, value in row.items() if key not in ("restorable", "installed")}
+                recorded.setdefault(row.get("package") or row.get("id"), record)
         if any(app_id not in recorded for app_id in ids):
             raise ApiError(400, "Only apps removed by Debloat Kit can be restored here.")
         records = [recorded[app_id] for app_id in dict.fromkeys(ids)]

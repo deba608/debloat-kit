@@ -1,6 +1,8 @@
 import json
 import os
+import subprocess
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -9,7 +11,11 @@ from debloat.windows.catalog import WindowsApp, load_catalog
 from debloat.windows.planner import build_plan, find_installed, is_protected, undo_status
 from debloat.windows.system import Win32App, WindowsHost, WinHostError
 from debloat.engine import RunLock
+from debloat.ui.api import Api
 from tests.fakes import FakeHost, run_cli
+
+
+NEW_GROUP = 0x200  # subprocess.CREATE_NEW_PROCESS_GROUP, which only exists on Windows
 
 
 class WindowsPlannerTests(unittest.TestCase):
@@ -370,6 +376,15 @@ class WindowsCliTests(unittest.TestCase):
             code, _, _ = self.run_with(FakeHost(appx=["Microsoft.BingNews"]), ["windows", "apply", "--yes"])
         self.assertEqual(code, 1)
         self.assertEqual(self.recorded(), ["Microsoft.BingNews"])
+
+    def test_ui_shields_tools_from_ctrl_c(self):
+        """Windows sends Ctrl+C to every program in the console, unless it has its own group."""
+        done = subprocess.CompletedProcess([], 0, "", "")
+        for host, shielded in ((WindowsHost("ps", "winget"), False), (WindowsHost("ps", "winget", shield=True), True)):
+            with patch("debloat.windows.system.subprocess.run", return_value=done) as run:
+                host._run(["tool"])
+            self.assertEqual(run.call_args.kwargs["creationflags"], NEW_GROUP if shielded else 0)
+        self.assertEqual(Api(threading.Event())._make_host().creationflags, NEW_GROUP)
 
     def test_remove_appx_raises_on_timeout(self):
         class TimeoutHost(WindowsHost):

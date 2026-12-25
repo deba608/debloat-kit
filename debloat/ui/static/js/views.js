@@ -60,11 +60,16 @@ export function loading(state) {
 }
 
 export function closed(state) {
+  if (state.quit) return { view: [intro("Debloat Kit has closed.", "You can close this tab.")] };
+  if (state.denied) {
+    return { view: [intro("This tab is not connected", "Debloat Kit may be open in another tab. Use that one, or quit Debloat Kit and open it again.")] };
+  }
   return {
     view: [
-      state.quit
-        ? intro("Debloat Kit has closed.", "You can close this tab.")
-        : intro("Debloat Kit has closed. Open it again to continue.", "If a removal was running, it finishes on its own. Check History next time."),
+      intro(
+        "Debloat Kit has closed. Open it again to continue.",
+        "If it is still running, this page reconnects by itself. A removal that was running finishes the current app. Check History next time.",
+      ),
     ],
   };
 }
@@ -180,6 +185,7 @@ export function apps(state, actions) {
     nothing.textContent = `No installed app matches "${state.query.trim()}".`;
     count.replaceChildren(`${selected.size} selected`, hidden ? h("span", {}, ` (${hidden} hidden by search)`) : "");
     review.disabled = clear.disabled = selected.size === 0;
+    actions.remember();
   }
   update();
 
@@ -315,10 +321,16 @@ export function results(state, actions) {
 
 export function history(state, actions) {
   const { runs, warning } = state.history;
+  if (warning) for (const run of runs) for (const record of run.removed) record.restorable = false;
   const gone = new Set(runs.flatMap((run) => run.removed.filter((record) => record.restorable).map(recordId)));
+  const status = (record) => {
+    if (gone.has(recordId(record))) return "Removed again later";
+    if (record.installed) return "Installed now";
+    return record.installed === false ? "Removed" : "Not known if installed";
+  };
   const removedLine = (record) => {
     const id = recordId(record);
-    if (!record.restorable) return line("", "", recordName(record), id, gone.has(id) ? "Removed again later" : "Restored");
+    if (!record.restorable) return line("", "", recordName(record), id, status(record));
     const restore = button("Restore", () => actions.restore([id]), "", { "aria-label": `Restore ${recordName(record)}` });
     return line("gone", "-", recordName(record), id, restore);
   };
@@ -327,14 +339,14 @@ export function history(state, actions) {
     const date = new Date(run.created_at);
     const title = Number.isNaN(date.getTime()) ? "Other recorded removals" : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
     const rows = [
-      ...run.removed.map(warning ? plain("Removed") : removedLine),
+      ...run.removed.map(removedLine),
       ...run.failed.map(plain("Failed", "bad", "!")),
       ...run.unknown.map(plain("Not known: the run was cut off", "hand", "?")),
       ...run.not_attempted.map(plain("Not attempted")),
     ];
     return rows.length ? group(title, `${run.removed.length} removed`, rows) : "";
   });
-  const restorable = warning ? [] : [...gone];
+  const restorable = [...gone];
   const view = [
     runs.length
       ? intro("History", "Apps that Debloat Kit removed from this device.")
