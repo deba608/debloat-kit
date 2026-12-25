@@ -1,0 +1,152 @@
+name: Release
+run-name: "Release • ${{ inputs.bump || 'patch' }} • ${{ (github.event_name == 'pull_request' || inputs.dry_run) && 'preview' || 'publish' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version increment
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+        required: true
+      dry_run:
+        description: Preview only (build and verify without publishing)
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - tools/release.py
+      - tools/publish.sh
+      - tools/build.ps1
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.pull_request.number || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      latest: ${{ steps.version.outputs.latest }}
+      tag: ${{ steps.version.outputs.tag }}
+      day: ${{ steps.version.outputs.day }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUMP: ${{ inputs.bump || 'patch' }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::Run Release from main only."
+            exit 1
+          fi
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          day=$(date -u +%F)
+          tag=$(python3 tools/release.py "$BUMP" "$day" "$latest")
+          printf 'tag=%s\nlatest=%s\nday=%s\n' "$tag" "$latest" "$day" >> "$GITHUB_OUTPUT"
+          echo "Preparing $latest → $tag from $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          git diff --check
+          git diff --stat
+
+  verify:
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+        python: ["3.9", "3.14"]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Prepare release sources
+        env:
+          BUMP: ${{ inputs.bump || 'patch' }}
+          DAY: ${{ needs.prepare.outputs.day }}
+          LATEST: ${{ needs.prepare.outputs.latest }}
+        run: python tools/release.py "$env:BUMP" "$env:DAY" "$env:LATEST"
+        shell: pwsh
+      - name: Unit tests
+        if: matrix.os != 'windows-latest' || matrix.python != '3.14'
+        run: python -m unittest discover -s tests -t .
+      - name: Chrome checks with simulated devices
+        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.14'
+        run: |
+          python -m pip install playwright
+          python -m tests.browser_smoke
+      - name: Unit tests, Windows x64 build and executable self-test
+        if: matrix.os == 'windows-latest' && matrix.python == '3.14'
+        shell: pwsh
+        run: |
+          python -m pip install PyInstaller==6.22.1
+          if ($LASTEXITCODE) { exit 1 }
+          ./tools/build.ps1
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: matrix.os == 'windows-latest' && matrix.python == '3.14'
+        with:
+          name: Windows-${{ needs.prepare.outputs.tag }}
+          path: |
+            dist/DebloatKit.exe
+            dist/DebloatKit.exe.sha256
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
+
+  preview:
+    needs: [prepare, verify]
+    if: github.event_name == 'pull_request' || inputs.dry_run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: Windows-${{ needs.prepare.outputs.tag }}
+          path: dist
+      - name: Rehearse release locally
+        env:
+          BUMP: ${{ inputs.bump || 'patch' }}
+          DAY: ${{ needs.prepare.outputs.day }}
+          LATEST: ${{ needs.prepare.outputs.latest }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: bash tools/publish.sh preview
+
+  publish:
+    needs: [prepare, verify]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.dry_run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: Windows-${{ needs.prepare.outputs.tag }}
+          path: dist
+      - name: Commit, tag, publish and verify downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUMP: ${{ inputs.bump }}
+          DAY: ${{ needs.prepare.outputs.day }}
+          LATEST: ${{ needs.prepare.outputs.latest }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: bash tools/publish.sh publish
