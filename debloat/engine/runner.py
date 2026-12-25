@@ -22,6 +22,7 @@ class Event:
     name: str = ""
     status: str = ""
     message: str = ""
+    link: str = ""
 
 
 @dataclass
@@ -130,6 +131,52 @@ def run_apply(
             if interrupted:
                 raise RunInterrupted(result)
             if result.stopped:
+                break
+
+        on_event(Event("finished", -1, total))
+        return result
+
+
+def run_restore(
+    backend: Backend,
+    records: list[dict],
+    on_event: Callable[[Event], None] = _ignore,
+    should_stop: Callable[[], bool] = _never,
+) -> RunResult:
+    """Reinstall recorded apps. State is saved after each one."""
+    total = len(records)
+    with RunLock():
+        state = state_store.load_state()
+        bucket = state_store.get_bucket(state, backend.target.platform, backend.target.device_id)
+        records = backend.prepare_restore(records)
+        result = RunResult()
+        on_event(Event("started", -1, total))
+
+        for index, record in enumerate(records):
+            app_id, name = record.get("package") or record["id"], record.get("name", "")
+            on_event(Event("app_started", index, total, app_id, name))
+            try:
+                status, message, link = backend.restore(record)
+                ok = status in ("restored", "already_installed")
+                disconnected = not ok and not backend.connected()
+            except KeyboardInterrupt as exc:
+                result.failed.append({**record, "status": "failed", "error": "interrupted; status unknown", "link": ""})
+                result.not_attempted = records[index + 1:]
+                result.stopped = "interrupted"
+                raise RunInterrupted(result) from exc
+
+            if ok:
+                result.done.append({**record, "status": status})
+                state_store.save_restored(state, bucket, record_key(record))
+            else:
+                result.failed.append({**record, "status": status, "error": message, "link": link})
+            if disconnected:
+                result.stopped = "disconnected"
+            elif index + 1 < total and should_stop():
+                result.stopped = "user"
+            on_event(Event("app_done", index, total, app_id, name, status, message, link))
+            if result.stopped:
+                result.not_attempted = records[index + 1:]
                 break
 
         on_event(Event("finished", -1, total))

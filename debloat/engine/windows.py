@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from urllib.parse import quote_plus
+
 from ..windows.catalog import WindowsApp, load_catalog
 from ..windows.planner import build_plan, find_installed, match_win32_app, undo_status
 from ..windows.system import WindowsHost, WinHostError
@@ -79,6 +81,40 @@ class WindowsBackend:
             return match_win32_app(self._by_id[item.id.lower()], apps) is not None if apps else None
         except WinHostError:
             return None
+
+    def prepare_restore(self, records: list[dict]) -> list[dict]:
+        self._appx = self.host.installed_appx()
+        needs_win32 = any(record.get("kind") == "win32" for record in records)
+        self._win32 = self.host.installed_win32() if needs_win32 else []
+        prepared = []
+        for record in records:
+            entry = self._by_id.get(str(record["id"]).lower())
+            name = record.get("name") or (entry.name if entry else "") or record["id"]
+            prepared.append({**record, "name": name})
+        return prepared
+
+    def restore(self, record: dict) -> tuple[str, str, str]:
+        kind, app_id = record.get("kind"), str(record["id"])
+        entry = self._by_id.get(app_id.lower())
+        if kind == "appx":
+            if app_id.lower() in {name.lower() for name in self._appx}:
+                return "already_installed", "", ""
+            link = "https://apps.microsoft.com/search?query=" + quote_plus(record["name"])
+            if entry is None or not entry.store_id:
+                return "manual", "No Microsoft Store product ID is recorded for this app.", link
+            install, install_id = self.host.install_appx, entry.store_id
+        elif kind == "win32":
+            if entry is not None and match_win32_app(entry, self._win32) is not None:
+                return "already_installed", "", ""
+            link = ""
+            install, install_id = self.host.install_win32, app_id
+        else:
+            return "failed", f"unknown app kind '{kind}'.", ""
+        try:
+            ok, message = install(install_id)
+        except WinHostError as exc:
+            ok, message = False, str(exc)
+        return ("restored", message, "") if ok else ("manual", message, link)
 
     def connected(self) -> bool:
         return True

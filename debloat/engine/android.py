@@ -16,6 +16,7 @@ class AndroidBackend:
         self.target = Target("android", device.serial, device.label, device.to_dict())
         self._entries = load_catalog()
         self._system: set[str] | None = None
+        self._installed: set[str] = set()
 
     def _read_inventory(self) -> set[str]:
         self._system = self.adb.system_packages(self.device.serial)
@@ -70,6 +71,23 @@ class AndroidBackend:
         except AdbError:
             return None
         return item.id in installed if installed else None
+
+    def prepare_restore(self, records: list[dict]) -> list[dict]:
+        self._installed = self.adb.installed_packages(self.device.serial)
+        names = {entry.package: entry.name for entry in self._entries}
+        return [
+            {**record, "name": record.get("name") or names.get(record["package"]) or record["package"]}
+            for record in records
+        ]
+
+    def restore(self, record: dict) -> tuple[str, str, str]:
+        if record["package"] in self._installed:
+            return "already_installed", "", ""
+        try:
+            ok, message = self.adb.install_existing(self.device.serial, record["package"])
+        except AdbError as exc:
+            ok, message = False, str(exc)
+        return ("restored" if ok else "failed"), message, ""
 
     def connected(self) -> bool:
         try:

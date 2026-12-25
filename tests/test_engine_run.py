@@ -8,8 +8,17 @@ from pathlib import Path
 from unittest.mock import patch
 
 from debloat import state as state_store
-from debloat.engine import AndroidBackend, BusyError, RunInterrupted, RunLock, WindowsBackend, run_apply
-from debloat.windows.system import Win32App
+from debloat.android.adb import AdbError
+from debloat.engine import (
+    AndroidBackend,
+    BusyError,
+    RunInterrupted,
+    RunLock,
+    WindowsBackend,
+    run_apply,
+    run_restore,
+)
+from debloat.windows.system import Win32App, WinHostError
 from tests.fakes import SAFE_THREE, FakeAdb, FakeHost
 
 ROOT = Path(__file__).parent.parent
@@ -137,6 +146,82 @@ class ApplyTests(EngineTestCase):
                 run_apply(backend, items, "safe")
         self.assertEqual(len(adb.uninstall_calls), 1)
         self.assertEqual(len(self.backup()["removed"]), 1)
+
+
+class RestoreTests(EngineTestCase):
+    def removed_phone(self, **kwargs):
+        """Remove three packages, then return (adb, backend, records) for an empty phone."""
+        _, backend, items = self.phone()
+        records = run_apply(backend, items, "safe").done
+        adb = FakeAdb(**kwargs)
+        return adb, AndroidBackend(adb, adb.device_list[0]), records
+
+    def removed_pc(self, host):
+        before = WindowsBackend(FakeHost(appx=["Microsoft.BingNews", "Microsoft.GetHelp"], win32=[Win32App("Dropbox")]))
+        records = run_apply(before, before.items(), "safe").done
+        return WindowsBackend(host), records
+
+    def test_restored(self):
+        adb, backend, records = self.removed_phone()
+        result = run_restore(backend, records, self.events.append)
+        self.assertEqual([row["status"] for row in result.done], ["restored"] * 3)
+        self.assertEqual((adb.installed, self.recorded()), (SAFE_THREE, []))
+        self.assertEqual([event.type for event in self.events], ["started"] + ["app_started", "app_done"] * 3 + ["finished"])
+
+    def test_already_installed(self):
+        adb, backend, records = self.removed_phone(installed=SAFE_THREE)
+        result = run_restore(backend, records)
+        self.assertEqual([row["status"] for row in result.done], ["already_installed"] * 3)
+        self.assertEqual((adb.install_calls, self.recorded()), ([], []))
+
+    def test_windows_statuses(self):
+        backend, records = self.removed_pc(FakeHost(install_fail={"Dropbox.Dropbox"}))
+        result = run_restore(backend, [*records, {"kind": "other", "id": "X"}], self.events.append)
+        self.assertEqual([(row["id"], row["status"]) for row in result.done], [("Microsoft.BingNews", "restored")])
+        failed = {row["id"]: row for row in result.failed}
+        self.assertEqual(failed["Microsoft.GetHelp"]["status"], "manual")
+        self.assertEqual(failed["Microsoft.GetHelp"]["link"], "https://apps.microsoft.com/search?query=Get+Help")
+        self.assertIn("No Microsoft Store product ID", failed["Microsoft.GetHelp"]["error"])
+        self.assertEqual((failed["Dropbox.Dropbox"]["status"], failed["Dropbox.Dropbox"]["link"]), ("manual", ""))
+        self.assertEqual(failed["X"]["status"], "failed")
+        links = [event.link for event in self.events if event.app_id == "Microsoft.GetHelp" and event.type == "app_done"]
+        self.assertEqual(links, ["https://apps.microsoft.com/search?query=Get+Help"])
+        self.assertCountEqual(self.recorded("windows:TEST-PC"), ["Microsoft.GetHelp", "Dropbox.Dropbox"])
+
+    def test_timeout_then_continue(self):
+        adb, backend, records = self.removed_phone()
+        adb.install_raise = {records[0]["package"]: AdbError("ADB command timed out")}
+        result = run_restore(backend, records)
+        self.assertEqual((len(result.done), result.failed[0]["error"]), (2, "ADB command timed out"))
+        self.assertEqual(self.recorded(), [records[0]["package"]])
+
+        backend, records = self.removed_pc(FakeHost(install_raise={"9WZDNCRFHVFW": WinHostError("Command timed out")}))
+        result = run_restore(backend, records)
+        self.assertIn("Dropbox.Dropbox", [row["id"] for row in result.done])
+
+    def test_disconnect_and_stop(self):
+        adb, backend, records = self.removed_phone()
+        adb.disconnect_on = records[0]["package"]
+        result = run_restore(backend, records)
+        self.assertEqual((len(result.failed), len(result.not_attempted), result.stopped), (1, 2, "disconnected"))
+
+        adb, backend, records = self.removed_phone()
+        result = run_restore(backend, records, should_stop=lambda: True)
+        self.assertEqual((len(result.done), len(result.not_attempted), result.stopped), (1, 2, "user"))
+
+    def test_interrupt_keeps_earlier_restores(self):
+        adb, backend, records = self.removed_phone()
+        adb.install_raise = {records[1]["package"]: KeyboardInterrupt()}
+        with self.assertRaises(RunInterrupted) as caught:
+            run_restore(backend, records)
+        self.assertEqual(self.recorded(), [row["package"] for row in records[1:]])
+        self.assertEqual(len(caught.exception.result.not_attempted), 1)
+
+    def test_restore_is_busy(self):
+        adb, backend, records = self.removed_phone()
+        with RunLock(), self.assertRaises(BusyError):
+            run_restore(backend, records)
+        self.assertEqual(adb.install_calls, [])
 
 
 class LockTests(EngineTestCase):
