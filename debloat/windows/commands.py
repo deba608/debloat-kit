@@ -283,6 +283,26 @@ def _status_after_error(host: WindowsHost, entry: WindowsApp, error: str) -> tup
     return True, "Removed"
 
 
+def _remove(host: WindowsHost, entry: WindowsApp) -> tuple[bool, str, KeyboardInterrupt | None]:
+    """Remove an app. After any failure, check whether it is really still there."""
+    interrupt = None
+    try:
+        if entry.kind == "appx":
+            ok, message = host.remove_appx(entry.id)
+        else:
+            ok, message = host.uninstall_win32(entry.id)
+    except WinHostError as exc:
+        ok, message = False, str(exc)
+    except KeyboardInterrupt as exc:
+        ok, message, interrupt = False, "interrupted", exc
+    if not ok:
+        try:
+            ok, message = _status_after_error(host, entry, message)
+        except KeyboardInterrupt as exc:
+            message, interrupt = f"{message}; status unknown", exc
+    return ok, message, interrupt
+
+
 def cmd_apply(args) -> int:
     host = _host_for_command()
     info = host.host_info()
@@ -327,17 +347,7 @@ def cmd_apply(args) -> int:
     print()
     for index, candidate in enumerate(planned):
         entry = candidate.entry
-        interrupt = None
-        try:
-            if entry.kind == "appx":
-                ok, message = host.remove_appx(entry.id)
-            else:
-                ok, message = host.uninstall_win32(entry.id)
-        except WinHostError as exc:
-            ok, message = _status_after_error(host, entry, str(exc))
-        except KeyboardInterrupt as exc:
-            interrupt = exc
-            ok, message = _status_after_error(host, entry, "interrupted")
+        ok, message, interrupt = _remove(host, entry)
         timestamp = state_store.utc_now()
         if ok:
             removed += 1
@@ -359,8 +369,10 @@ def cmd_apply(args) -> int:
             print(f"[failed]  {entry.id}: {message}")
         if interrupt is not None:
             backup["not_attempted"] = planned_records[index + 1:]
-        state_store.save_backup(backup, backup_path)
-        state_store.save_state(state)
+        try:
+            state_store.save_state(state)
+        finally:
+            state_store.save_backup(backup, backup_path)
         if interrupt is not None:
             print(f"\nStopped. {len(backup['not_attempted'])} app(s) not attempted. Backup: {backup_path}")
             raise interrupt

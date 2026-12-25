@@ -405,6 +405,64 @@ class WindowsCliTests(unittest.TestCase):
         self.assertEqual([row["id"] for row in backup["failed"]], ["Microsoft.BingNews"])
         self.assertEqual([row["id"] for row in backup["not_attempted"]], ["Dropbox.Dropbox"])
 
+    def test_returned_failure_but_app_gone_is_removed(self):
+        class GoneHost(FakeHost):
+            def remove_appx(self, package):
+                self.appx.pop(package)
+                return False, "Not installed for this user."
+
+        host = GoneHost(appx=["Microsoft.BingNews", "Vendor.Other"])
+        code, out, err = self.run_with(host, ["windows", "apply", "--yes"])
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(self.recorded(), ["Microsoft.BingNews"])
+
+    def test_ctrl_c_with_app_gone_records_removal(self):
+        class GoneHost(FakeHost):
+            def remove_appx(self, package):
+                self.appx.pop(package)
+                raise KeyboardInterrupt
+
+        host = GoneHost(appx=["Microsoft.BingNews", "Vendor.Other"], win32=[Win32App("Dropbox")])
+        code, _, _ = self.run_with(host, ["windows", "apply", "--yes"])
+        self.assertEqual(code, 130)
+        self.assertEqual(self.recorded(), ["Microsoft.BingNews"])
+        self.assertEqual([row["id"] for row in self.read_backup()["not_attempted"]], ["Dropbox.Dropbox"])
+
+    def test_ctrl_c_during_status_check_is_recorded(self):
+        class InterruptedCheckHost(FakeHost):
+            def installed_appx(self):
+                if self.remove_calls:
+                    raise KeyboardInterrupt
+                return super().installed_appx()
+
+        for error in (KeyboardInterrupt(), WinHostError("Command timed out")):
+            with self.subTest(error=error), tempfile.TemporaryDirectory() as home:
+                with patch.dict(os.environ, {"DEBLOAT_HOME": home}):
+                    host = InterruptedCheckHost(
+                        appx=["Microsoft.BingNews"],
+                        win32=[Win32App("Dropbox")],
+                        uninstall_raise={"Microsoft.BingNews": error},
+                    )
+                    code, _, _ = self.run_with(host, ["windows", "apply", "--yes"])
+                    backup = json.loads(next((Path(home) / "backups").glob("*.json")).read_text(encoding="utf-8"))
+                self.assertEqual(code, 130)
+                self.assertIn("status unknown", backup["failed"][0]["error"])
+                self.assertEqual([row["id"] for row in backup["not_attempted"]], ["Dropbox.Dropbox"])
+
+    def test_backup_write_failure_keeps_state_record(self):
+        from debloat import state as state_store
+        real = state_store.save_backup
+
+        def fail_update(backup, path=None):
+            if path is not None:
+                raise state_store.StateError("Could not write backup")
+            return real(backup, path)
+
+        with patch("debloat.state.save_backup", fail_update):
+            code, _, _ = self.run_with(FakeHost(appx=["Microsoft.BingNews"]), ["windows", "apply", "--yes"])
+        self.assertEqual(code, 1)
+        self.assertEqual(self.recorded(), ["Microsoft.BingNews"])
+
     def test_remove_appx_raises_on_timeout(self):
         class TimeoutHost(WindowsHost):
             def _run_ps_raw(self, script, timeout=None):

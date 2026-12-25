@@ -52,9 +52,10 @@ def parse_devices(output: str) -> list[Device]:
         line = raw.strip()
         if not line or line.startswith("*") or line.lower().startswith("list of devices"):
             continue
-        parts = line.split()
-        if len(parts) >= 2:
-            devices.append(Device(serial=parts[0], state=parts[1]))
+        # Wireless serials can contain spaces; adb separates the state with a tab.
+        parts = line.rsplit("\t", 1) if "\t" in line else line.rsplit(None, 1)
+        if len(parts) == 2:
+            devices.append(Device(serial=parts[0].strip(), state=parts[1].strip()))
     return devices
 
 
