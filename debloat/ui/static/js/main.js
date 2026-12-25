@@ -84,23 +84,31 @@ async function attempt(step, onError) {
 
 const target = () => ({ platform: state.device.platform, device_id: state.device.device_id });
 
+const savedChoices = () => {
+  const saved = sessionStorage.getItem(ticks());
+  return saved ? new Map(JSON.parse(saved)) : null;
+};
+
 async function loadApps(error = "") {
   wait("Reading your apps");
   const mine = visit;
   const { apps } = await post("/api/apps", target());
   if (mine !== visit) return;
   const open = apps.filter((app) => app.selectable);
-  const saved = state.selected || (sessionStorage.getItem(ticks()) ? new Set(JSON.parse(sessionStorage.getItem(ticks()))) : null);
-  const ticked = open.filter((app) => (saved ? saved.has(app.id) : app.preselected));
+  const saved = savedChoices();
+  const ticked = open.filter((app) => (saved ? saved.get(app.id) === app.undo : app.preselected));
   show("apps", { apps, selected: new Set(ticked.map((app) => app.id)), error });
 }
 
 /** Show results. Removed apps lose their tick, so bringing one back does not select it again. */
 function finish(job) {
-  for (const event of job.events) {
-    if (event.type === "app_done" && event.status === "removed" && state.selected) state.selected.delete(event.app_id);
+  const saved = savedChoices();
+  if (saved) {
+    for (const event of job.events) {
+      if (event.type === "app_done" && event.status === "removed") saved.delete(event.app_id);
+    }
+    sessionStorage.setItem(ticks(), JSON.stringify([...saved]));
   }
-  if (state.selected) actions.remember();
   show("results", { job });
 }
 
@@ -110,8 +118,7 @@ async function follow(job) {
   if (state.device?.platform !== t.platform || state.device?.device_id !== t.device_id) {
     state.device = state.devices.find((d) => d.ready && d.platform === t.platform && d.device_id === t.device_id)
       || { ...t, detail: t.device_id };
-    state.selected = JSON.parse(sessionStorage.getItem(ticks()) || "null");
-    if (state.selected) state.selected = new Set(state.selected);
+    state.selected = null;
   }
   const mine = (following += 1);
   if (job.running) show("progress", { job });
@@ -162,7 +169,7 @@ async function start(folder) {
       if (job && (job.running || job.job_id !== sessionStorage.getItem(DONE))) return follow(job);
       return show("device");
     },
-    (error) => show("device", { error }),
+    (error) => show("device", { device: null, error }),
   );
 }
 
@@ -180,12 +187,20 @@ const actions = {
         wait("Checking your selection");
         const mine = visit;
         const review = await post("/api/review", { ...target(), ids });
-        if (mine === visit) show("review", { review });
+        if (mine !== visit) return;
+        const shown = new Map(state.apps.map((app) => [app.id, app.undo]));
+        if (review.apps.some((app) => app.undo !== shown.get(app.id))) {
+          return loadApps("Restore options changed. Check your choices again before removing apps.");
+        }
+        show("review", { review });
       },
-      (error) => loadApps(error),
+      (error) => attempt(() => loadApps(error), (message) => show("device", { device: null, error: message })),
     ),
 
-  remember: () => sessionStorage.setItem(ticks(), JSON.stringify([...state.selected])),
+  remember: () => {
+    const choices = state.apps.filter((app) => state.selected.has(app.id)).map((app) => [app.id, app.undo]);
+    sessionStorage.setItem(ticks(), JSON.stringify(choices));
+  },
 
   backToApps: () => show("apps"),
 
@@ -196,7 +211,7 @@ const actions = {
         wait("Starting the removal");
         return startJob("/api/apply", { review_id: state.review.review_id }, (error) => loadApps(error));
       },
-      (error) => show("device", { error }),
+      (error) => show("device", { device: null, error }),
     ),
 
   stop: () =>
@@ -218,12 +233,12 @@ const actions = {
         wait("Starting the restore");
         return startJob("/api/restore", { ...target(), ids }, (error) => openHistory(error));
       },
-      (error) => show("device", { error }),
+      (error) => show("device", { device: null, error }),
     ),
 
   done: () => {
     sessionStorage.setItem(DONE, state.job.job_id);
-    return attempt(() => loadApps(), (error) => show("device", { error }));
+    return attempt(() => loadApps(), (error) => show("device", { device: null, error }));
   },
 };
 
@@ -246,12 +261,12 @@ find("nav-device").addEventListener("click", () => {
 find("nav-apps").addEventListener("click", () => {
   if (state.screen === "apps") return;
   leaveResults();
-  attempt(() => loadApps(), (error) => show("device", { error }));
+  attempt(() => loadApps(), (error) => show("device", { device: null, error }));
 });
 
 find("nav-history").addEventListener("click", () => {
   leaveResults();
-  attempt(() => openHistory(), (error) => show("device", { error }));
+  attempt(() => openHistory(), (error) => show("device", { device: null, error }));
 });
 
 find("theme").addEventListener("click", () => {

@@ -387,7 +387,7 @@ export function history(state, actions) {
   return {
     view,
     bar: [
-      h("p", { class: "count" }, `${plural(restorable.length)} available to try restoring`),
+      h("p", { class: "count" }, `${plural(restorable.length)} available for restore`),
       h("div", { class: "actions" }, button(`Restore all ${restorable.length}`, () => actions.restore(restorable), "main")),
     ],
   };

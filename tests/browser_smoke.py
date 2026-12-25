@@ -37,6 +37,24 @@ def check(browser, mode, expected):
                 page.locator("#adb-folder").fill(home)
                 click("Save folder and check")
                 see("Enter the full path to the Platform-Tools")
+            if mode in ("before", "stale", "unplug"):
+                click("Use phone SERIAL1")
+                see("2 selected")
+                if mode == "before":
+                    phone.system.clear()
+                    click("Review removal")
+                    see("0 selected")
+                elif mode == "stale":
+                    click("Review removal")
+                    see("Remove 2 apps")
+                    phone.system.clear()
+                    click("Remove 2 apps")
+                    see("0 selected")
+                else:
+                    phone.device_list = []
+                    click("Review removal")
+                    see("Reconnect and unlock")
+                assert not phone.uninstall_calls
             if mode in ("two", "disconnect"):
                 click("Use phone SERIAL1")
                 see("You may have installed this yourself")
@@ -68,7 +86,8 @@ def check(browser, mode, expected):
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome")
-        for mode, expected in [("missing", "ADB was not found"), ("empty", "No phone detected"),
+        for mode, expected in [("before", "Use phone"), ("stale", "Use phone"), ("unplug", "Use phone"),
+                               ("missing", "ADB was not found"), ("empty", "No phone detected"),
                                ("unauthorized", "Phone unauthorized"), ("offline", "Phone is offline"),
                                ("two", "Multiple phones"), ("disconnect", "Use phone SERIAL1")]:
             check(browser, mode, expected)
