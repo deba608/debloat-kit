@@ -14,7 +14,7 @@ class HistoryTests(EngineTestCase):
         adb = FakeAdb(installed=SAFE_THREE)
         backend = AndroidBackend(adb, adb.device_list[0])
         with patch("debloat.state.utc_now", return_value=when):
-            run_apply(backend, backend.review(packages), "safe")
+            run_apply(backend, packages, "safe")
         return backend
 
     def test_newest_first_and_restorable(self):

@@ -3,6 +3,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -14,6 +15,7 @@ from debloat.engine import (
     BusyError,
     RunInterrupted,
     RunLock,
+    SelectionError,
     WindowsBackend,
     run_apply,
     run_restore,
@@ -22,6 +24,10 @@ from debloat.windows.system import Win32App, WinHostError
 from tests.fakes import SAFE_THREE, FakeAdb, FakeHost
 
 ROOT = Path(__file__).parent.parent
+
+
+def ids(items):
+    return [item.id for item in items]
 
 
 class EngineTestCase(unittest.TestCase):
@@ -51,7 +57,7 @@ class EngineTestCase(unittest.TestCase):
 class ApplyTests(EngineTestCase):
     def test_event_order(self):
         _, backend, items = self.phone()
-        result = run_apply(backend, items[:2], "safe", self.events.append)
+        result = run_apply(backend, ids(items[:2]), "safe", self.events.append)
         first, second = items[0].id, items[1].id
         self.assertEqual(
             [(event.type, event.index, event.app_id, event.status) for event in self.events],
@@ -71,25 +77,25 @@ class ApplyTests(EngineTestCase):
 
     def test_windows_records(self):
         backend = WindowsBackend(FakeHost(appx=["Microsoft.BingNews"], win32=[Win32App("Dropbox")]))
-        run_apply(backend, backend.items(), "advanced")
+        run_apply(backend, ids(backend.items()), "advanced")
         self.assertCountEqual(self.recorded("windows:TEST-PC"), ["Microsoft.BingNews", "Dropbox.Dropbox"])
         self.assertEqual(self.backup()["profile"], "advanced")
 
     def test_stop_after_current_app(self):
         adb, backend, items = self.phone()
-        result = run_apply(backend, items, "safe", should_stop=lambda: bool(adb.uninstall_calls))
+        result = run_apply(backend, ids(items), "safe", should_stop=lambda: bool(adb.uninstall_calls))
         self.assertEqual((len(result.done), len(result.not_attempted), result.stopped), (1, 2, "user"))
         self.assertEqual(self.backup()["not_attempted"], result.not_attempted)
 
     def test_stop_during_last_app_is_a_normal_finish(self):
         _, backend, items = self.phone()
-        result = run_apply(backend, items[:1], "safe", should_stop=lambda: True)
+        result = run_apply(backend, ids(items[:1]), "safe", should_stop=lambda: True)
         self.assertEqual((len(result.done), result.not_attempted, result.stopped), (1, [], ""))
 
     def test_disconnect_stops(self):
         adb, backend, items = self.phone()
         adb.disconnect_on = items[0].id
-        result = run_apply(backend, items, "safe")
+        result = run_apply(backend, ids(items), "safe")
         self.assertEqual(
             (len(result.failed), len(result.not_attempted), result.stopped, len(adb.uninstall_calls)),
             (1, 2, "disconnected", 1),
@@ -100,7 +106,7 @@ class ApplyTests(EngineTestCase):
         adb, backend, items = self.phone()
         adb.uninstall_raise = {items[0].id: KeyboardInterrupt()}
         with self.assertRaises(KeyboardInterrupt) as caught:
-            run_apply(backend, items, "safe")
+            run_apply(backend, ids(items), "safe")
         self.assertIsInstance(caught.exception, RunInterrupted)
         self.assertEqual(caught.exception.result.stopped, "interrupted")
         self.assertEqual(self.backup()["failed"][0]["package"], items[0].id)
@@ -111,8 +117,15 @@ class ApplyTests(EngineTestCase):
             with self.subTest(method), tempfile.TemporaryDirectory() as home:
                 with patch.dict(os.environ, {"DEBLOAT_HOME": home}):
                     adb, backend, items = self.phone(uninstall_fail=SAFE_THREE)
-                    with patch.object(adb, method, side_effect=KeyboardInterrupt), self.assertRaises(RunInterrupted):
-                        run_apply(backend, items, "safe")
+                    real = getattr(adb, method)
+
+                    def interrupt(*args):
+                        if adb.uninstall_calls:
+                            raise KeyboardInterrupt
+                        return real(*args)
+
+                    with patch.object(adb, method, interrupt), self.assertRaises(RunInterrupted):
+                        run_apply(backend, ids(items), "safe")
                     saved = json.loads(next((Path(home) / "backups").glob("*.json")).read_text(encoding="utf-8"))
                 self.assertEqual((len(saved["failed"]), len(saved["not_attempted"])), (1, 2))
 
@@ -123,7 +136,7 @@ class ApplyTests(EngineTestCase):
                 return False, "Failure [not installed for 0]"
 
         _, backend, items = self.phone(GoneAdb(installed=SAFE_THREE))
-        result = run_apply(backend, items[:1], "safe", self.events.append)
+        result = run_apply(backend, ids(items[:1]), "safe", self.events.append)
         self.assertEqual((len(result.done), result.failed), (1, []))
         self.assertEqual(self.events[2].status, "removed")
 
@@ -134,7 +147,7 @@ class ApplyTests(EngineTestCase):
 
         adb, backend, items = self.phone()
         with self.assertRaises(RuntimeError):
-            run_apply(backend, items, "safe", listener)
+            run_apply(backend, ids(items), "safe", listener)
         self.assertEqual(self.recorded(), [items[0].id])
         self.assertEqual(self.backup()["removed"][0]["package"], items[0].id)
         self.assertEqual(adb.uninstall_calls, [items[0].id])
@@ -142,23 +155,48 @@ class ApplyTests(EngineTestCase):
     def test_state_error_stops_run(self):
         adb, backend, items = self.phone()
         with patch("debloat.state.save_state", side_effect=state_store.StateError("disk full")):
-            with self.assertRaises(state_store.StateError):
-                run_apply(backend, items, "safe")
+            with self.assertRaises(state_store.StateError) as caught:
+                run_apply(backend, ids(items), "safe", self.events.append)
         self.assertEqual(len(adb.uninstall_calls), 1)
         self.assertEqual(len(self.backup()["removed"]), 1)
+        self.assertEqual(len(self.backup()["not_attempted"]), 2)
+        # The user must still learn that the app is gone.
+        self.assertEqual((self.events[-1].type, self.events[-1].status), ("app_done", "removed"))
+        self.assertEqual([row["package"] for row in caught.exception.result.done], [items[0].id])
+
+    def test_rejects_empty_locked_and_stale_selection(self):
+        adb, backend, items = self.phone(FakeAdb(installed=SAFE_THREE | {"com.google.android.gms"}))
+        selected = ids(items)
+        for bad in ([], [*selected, "com.google.android.gms"]):
+            with self.subTest(bad), self.assertRaises(SelectionError):
+                run_apply(backend, bad, "safe")
+        adb.installed.discard(selected[0])  # another run removed it after the review
+        with self.assertRaises(SelectionError) as caught:
+            run_apply(backend, selected, "safe")
+        self.assertEqual(caught.exception.ids, selected[:1])
+        self.assertEqual((adb.uninstall_calls, self.recorded()), ([], []))
+        self.assertFalse((self.home / "backups").exists())
+
+    def test_runs_in_background_thread(self):
+        _, backend, items = self.phone()
+        thread = threading.Thread(target=run_apply, args=(backend, ids(items), "safe", self.events.append))
+        thread.start()
+        thread.join(10)
+        self.assertEqual(self.events[-1].type, "finished")
+        self.assertCountEqual(self.recorded(), SAFE_THREE)
 
 
 class RestoreTests(EngineTestCase):
     def removed_phone(self, **kwargs):
         """Remove three packages, then return (adb, backend, records) for an empty phone."""
         _, backend, items = self.phone()
-        records = run_apply(backend, items, "safe").done
+        records = run_apply(backend, ids(items), "safe").done
         adb = FakeAdb(**kwargs)
         return adb, AndroidBackend(adb, adb.device_list[0]), records
 
     def removed_pc(self, host):
         before = WindowsBackend(FakeHost(appx=["Microsoft.BingNews", "Microsoft.GetHelp"], win32=[Win32App("Dropbox")]))
-        records = run_apply(before, before.items(), "safe").done
+        records = run_apply(before, ids(before.items()), "safe").done
         return WindowsBackend(host), records
 
     def test_restored(self):
@@ -217,6 +255,15 @@ class RestoreTests(EngineTestCase):
         self.assertEqual(self.recorded(), [row["package"] for row in records[1:]])
         self.assertEqual(len(caught.exception.result.not_attempted), 1)
 
+    def test_save_failure_still_reports_restored_app(self):
+        _, backend, records = self.removed_phone()
+        with patch("debloat.state.save_state", side_effect=state_store.StateError("disk full")):
+            with self.assertRaises(state_store.StateError) as caught:
+                run_restore(backend, records, self.events.append)
+        self.assertEqual((self.events[-1].type, self.events[-1].status), ("app_done", "restored"))
+        result = caught.exception.result
+        self.assertEqual((len(result.done), len(result.not_attempted)), (1, 2))
+
     def test_restore_is_busy(self):
         adb, backend, records = self.removed_phone()
         with RunLock(), self.assertRaises(BusyError):
@@ -228,13 +275,13 @@ class LockTests(EngineTestCase):
     def test_second_run_is_busy(self):
         adb, backend, items = self.phone()
         with RunLock(), self.assertRaises(BusyError) as caught:
-            run_apply(backend, items, "safe")
+            run_apply(backend, ids(items), "safe")
         self.assertEqual(
             str(caught.exception),
             "Another Debloat Kit removal or restore is running. Wait for it to finish, then try again.",
         )
         self.assertEqual(adb.uninstall_calls, [])
-        run_apply(backend, items, "safe")
+        run_apply(backend, ids(items), "safe")
         with RunLock():
             pass
 

@@ -15,7 +15,7 @@ class AndroidBackend:
         self.device = device
         self.target = Target("android", device.serial, device.label, device.to_dict())
         self._entries = load_catalog()
-        self._system: set[str] | None = None
+        self._system: set[str] = set()
         self._installed: set[str] = set()
 
     def _read_inventory(self) -> set[str]:
@@ -44,20 +44,18 @@ class AndroidBackend:
             locked_reason=candidate.skip_reason,
         )
 
-    def describe(self, entries: list[AndroidPackage]) -> list[AppItem]:
-        if self._system is None:
-            self._system = self.adb.system_packages(self.device.serial)
+    def _describe(self, entries: list[AndroidPackage]) -> list[AppItem]:
         return [self._item(entry) for entry in entries]
 
     def items(self) -> list[AppItem]:
-        return self.describe([candidate.entry for candidate in self._plan(self._read_inventory())])
+        return self._describe([candidate.entry for candidate in self._plan(self._read_inventory())])
 
     def review(self, ids: list[str]) -> list[AppItem]:
         require_selection(ids, ids)
         plan = self._plan(self._read_inventory(), only=set(ids))
         planned = [candidate.entry for candidate in plan if candidate.planned]
         require_selection(ids, [entry.package for entry in planned])
-        return self.describe(planned)
+        return self._describe(planned)
 
     def remove(self, item: AppItem) -> tuple[bool, str]:
         try:

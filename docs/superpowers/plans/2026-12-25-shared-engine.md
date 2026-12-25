@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-25-debloat-ui-design.md`, Part 2, plus the Part 3 selection rules.
 
+**Status:** Complete on `feat/shared-engine`, including review fixes: `run_apply` takes IDs and reviews them under the lock, an outcome is reported even when saving fails, and saving retries while Windows has the file open.
+
 **Prerequisite:** `fix/reliability`, including its review fixes, is merged or is the base of this branch.
 
 ## Global Constraints
@@ -97,7 +99,6 @@ class Backend(Protocol):
     target: Target
     def items(self) -> list[AppItem]: ...
     def review(self, ids: list[str]) -> list[AppItem]: ...
-    def describe(self, entries: list) -> list[AppItem]: ...   # catalog entries, last inventory
     def remove(self, item: AppItem) -> tuple[bool, str]: ...
     def is_present(self, item: AppItem) -> bool | None: ...   # None means unknown
     def prepare_restore(self, records: list[dict]) -> list[dict]: ...  # reads inventory, fills names
@@ -153,7 +154,7 @@ class RunResult:
     stopped: str          # "", "user", "disconnected" or "interrupted"
     backup_path: Path | None
 
-def run_apply(backend, items, profile, on_event=lambda event: None,
+def run_apply(backend, ids: list[str], profile, on_event=lambda event: None,
               should_stop=lambda: False) -> RunResult: ...
 
 class RunLock:            # context manager; raises BusyError when held
@@ -224,7 +225,7 @@ class HistoryRun:
 **Interfaces:** Consumes everything above. `get_host()` and `get_adb()` remain, so existing patches keep working.
 
 - [x] **Step 1:** Write a failing test per platform: with the lock held, `apply --yes` exits 1 and stderr contains `Another Debloat Kit removal or restore is running`.
-- [x] **Step 2:** Replace the loops in `cmd_apply` and `cmd_restore` with `run_apply` and `run_restore`, printing from events. Turn the planned catalog entries into items with `Backend.describe`. The CLI keeps its own `--profile`, `--only` and `--exclude` planning. Delete the replaced helpers.
+- [x] **Step 2:** Replace the loops in `cmd_apply` and `cmd_restore` with `run_apply` and `run_restore`, printing from events. Pass the planned IDs; `run_apply` reviews them again under the lock. The CLI keeps its own `--profile`, `--only` and `--exclude` planning. Delete the replaced helpers.
 - [x] **Step 3:** Run the full suite without `UPDATE_GOLDEN`. Expected: `OK`, with no golden file changed (`git status --short tests/golden` prints nothing).
 - [x] **Step 4:** Run `python -m debloat windows plan` (read-only). Expected: same layout as before.
 - [x] **Step 5:** Commit: `refactor: run CLI apply and restore through the engine`.

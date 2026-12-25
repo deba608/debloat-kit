@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -13,6 +14,8 @@ from .errors import DebloatError
 
 class StateError(DebloatError):
     """Raised when state or backup files cannot be read or written."""
+
+    result = None  # the engine's RunResult, when a run was under way
 
 
 def utc_now() -> str:
@@ -38,19 +41,30 @@ def bucket_key(platform: str, device_id: str) -> str:
     return f"{platform}:{device_id}"
 
 
+def _retry(action):
+    """Retry for about a second: Windows locks files while another program has them open."""
+    for attempt in range(10):
+        try:
+            return action()
+        except PermissionError:
+            if attempt == 9:
+                raise
+            time.sleep(0.1)
+
+
 def _write_json(path: Path, data: dict) -> None:
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(path.suffix + ".tmp")
         tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-        os.replace(tmp, path)
+        _retry(lambda: os.replace(tmp, path))
     except OSError as exc:
         raise StateError(f"Could not write {path}: {exc}") from exc
 
 
 def _read_json(path: Path) -> dict:
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        return json.loads(_retry(lambda: path.read_text(encoding="utf-8")))
     except FileNotFoundError:
         raise
     except (OSError, json.JSONDecodeError) as exc:

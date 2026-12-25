@@ -281,9 +281,9 @@ def cmd_apply(args) -> int:
         elif event.status == "failed":
             print(f"[failed]  {event.app_id}: {event.message}")
 
-    backend = AndroidBackend(adb, device)
+    ids = [item.entry.package for item in planned]
     try:
-        result = run_apply(backend, backend.describe([item.entry for item in planned]), args.profile, show)
+        result = run_apply(AndroidBackend(adb, device), ids, args.profile, show)
     except RunInterrupted as exc:
         stopped = exc.result
         print(f"\nStopped. {len(stopped.not_attempted)} package(s) not attempted. Backup: {stopped.backup_path}")

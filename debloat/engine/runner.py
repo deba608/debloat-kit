@@ -30,7 +30,7 @@ class RunResult:
     done: list[dict] = field(default_factory=list)
     failed: list[dict] = field(default_factory=list)
     not_attempted: list[dict] = field(default_factory=list)
-    stopped: str = ""  # "", "user", "disconnected" or "interrupted"
+    stopped: str = ""  # "", "user", "disconnected", "interrupted" or "error"
     backup_path: Path | None = None
 
 
@@ -78,16 +78,31 @@ def _remove(backend: Backend, item: AppItem) -> tuple[bool, str, bool]:
     return False, message, interrupted
 
 
+def _save(state: dict, backup: dict, path: Path) -> None:
+    """State first: restore depends on it. Try the backup even if state fails."""
+    try:
+        state_store.save_state(state)
+    finally:
+        state_store.save_backup(backup, path)
+
+
 def run_apply(
     backend: Backend,
-    items: list[AppItem],
+    ids: list[str],
     profile: str,
     on_event: Callable[[Event], None] = _ignore,
     should_stop: Callable[[], bool] = _never,
 ) -> RunResult:
-    target, total = backend.target, len(items)
-    planned = [backend.record(item) for item in items]
+    """Remove the selected apps, saving after each one.
+
+    The selection is reviewed again under the lock, so protected apps and
+    selections made stale by another run are refused before anything changes.
+    """
+    target = backend.target
     with RunLock():
+        items = backend.review(ids)
+        total = len(items)
+        planned = [backend.record(item) for item in items]
         state = state_store.load_state()
         backup = state_store.create_backup(target.platform, target.device_id, target.info, profile, planned)
         path = state_store.save_backup(backup)
@@ -121,13 +136,23 @@ def run_apply(
             if result.stopped:
                 result.not_attempted = backup["not_attempted"] = planned[index + 1:]
 
-            # State first: restore depends on it. Try the backup even if state fails.
+            save_error = None
             try:
-                state_store.save_state(state)
-            finally:
-                state_store.save_backup(backup, path)
+                _save(state, backup, path)
+            except state_store.StateError as exc:
+                save_error = exc
+                result.stopped = "error"
+                result.not_attempted = backup["not_attempted"] = planned[index + 1:]
+                try:
+                    state_store.save_backup(backup, path)
+                except state_store.StateError:
+                    pass  # the first error is the one to report
+            # Report the outcome even if saving failed: the app may already be gone.
             status = "removed" if ok else "failed"
             on_event(Event("app_done", index, total, item.id, item.name, status, message))
+            if save_error is not None:
+                save_error.result = result
+                raise save_error
             if interrupted:
                 raise RunInterrupted(result)
             if result.stopped:
@@ -165,18 +190,28 @@ def run_restore(
                 result.stopped = "interrupted"
                 raise RunInterrupted(result) from exc
 
+            save_error = None
             if ok:
                 result.done.append({**record, "status": status})
-                state_store.save_restored(state, bucket, record_key(record))
+                try:
+                    state_store.save_restored(state, bucket, record_key(record))
+                except state_store.StateError as exc:
+                    save_error = exc
             else:
                 result.failed.append({**record, "status": status, "error": message, "link": link})
-            if disconnected:
+            if save_error is not None:
+                result.stopped = "error"
+            elif disconnected:
                 result.stopped = "disconnected"
             elif index + 1 < total and should_stop():
                 result.stopped = "user"
-            on_event(Event("app_done", index, total, app_id, name, status, message, link))
             if result.stopped:
                 result.not_attempted = records[index + 1:]
+            on_event(Event("app_done", index, total, app_id, name, status, message, link))
+            if save_error is not None:
+                save_error.result = result
+                raise save_error
+            if result.stopped:
                 break
 
         on_event(Event("finished", -1, total))

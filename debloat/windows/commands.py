@@ -303,9 +303,9 @@ def cmd_apply(args) -> int:
         elif event.status == "failed":
             print(f"[failed]  {event.app_id}: {event.message}")
 
-    backend = WindowsBackend(host)
+    ids = [item.entry.id for item in planned]
     try:
-        result = run_apply(backend, backend.describe([item.entry for item in planned]), args.profile, show)
+        result = run_apply(WindowsBackend(host), ids, args.profile, show)
     except RunInterrupted as exc:
         stopped = exc.result
         print(f"\nStopped. {len(stopped.not_attempted)} app(s) not attempted. Backup: {stopped.backup_path}")

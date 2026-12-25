@@ -54,9 +54,6 @@ class Backend(Protocol):
     def review(self, ids: list[str]) -> list[AppItem]:
         """Read the inventory again and return exactly these apps, or raise SelectionError."""
 
-    def describe(self, entries: list) -> list[AppItem]:
-        """Turn catalog entries that are already planned into items."""
-
     def remove(self, item: AppItem) -> tuple[bool, str]: ...
 
     def is_present(self, item: AppItem) -> bool | None:

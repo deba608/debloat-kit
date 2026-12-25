@@ -50,19 +50,19 @@ class WindowsBackend:
             locked_reason=candidate.skip_reason,
         )
 
-    def describe(self, entries: list[WindowsApp]) -> list[AppItem]:
+    def _describe(self, entries: list[WindowsApp]) -> list[AppItem]:
         return [self._item(entry) for entry in entries]
 
     def items(self) -> list[AppItem]:
         installed = self._read_inventory()
-        return self.describe([entry for entry in self._entries if entry.id in installed])
+        return self._describe([entry for entry in self._entries if entry.id in installed])
 
     def review(self, ids: list[str]) -> list[AppItem]:
         require_selection(ids, ids)
         plan = build_plan(self._entries, self._read_inventory(), profile="advanced", only=set(ids))
         planned = [candidate.entry for candidate in plan if candidate.planned]
         require_selection(ids, [entry.id for entry in planned])
-        return self.describe(planned)
+        return self._describe(planned)
 
     def remove(self, item: AppItem) -> tuple[bool, str]:
         try:
