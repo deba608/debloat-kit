@@ -84,7 +84,7 @@ Safe 2 | Optional | Protected       Search...
 
 ### Look and accessibility
 
-Calm utility style: system font, neutral surfaces, one accent colour, light and dark themes. Status uses text and icon, never colour alone. Full keyboard use, visible focus, announced progress, and layouts down to 360 px. Package IDs sit under "Details".
+Developer style (changed at the user's request): dark by default with a light toggle, monospace type, dense rows, visible package IDs, a live log and keyboard shortcuts. Wording stays plain for non-technical people. One accent colour. Status uses text and icon, never colour alone. Full keyboard use, visible focus, announced progress, and layouts down to 360 px.
 
 ### Android setup
 

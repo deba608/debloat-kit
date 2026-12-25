@@ -1,0 +1,165 @@
+"""JSON routes for the local page. The page sends app IDs; every rule is checked here."""
+
+from __future__ import annotations
+
+import secrets
+import threading
+from dataclasses import asdict
+
+from .. import state as state_store
+from ..engine import BusyError, SelectionError, WindowsBackend, list_history, run_apply, run_restore
+from ..errors import DebloatError
+from ..windows.system import WindowsHost
+from .jobs import JobBusyError, Jobs
+
+
+class ApiError(DebloatError):
+    def __init__(self, status: int, message: str):
+        super().__init__(message)
+        self.status = status
+
+
+def _id_list(value: object) -> list[str]:
+    if not isinstance(value, list) or not value or not all(isinstance(item, str) for item in value):
+        raise ApiError(400, "Select at least one app.")
+    return value
+
+
+class Api:
+    def __init__(self, quit_event: threading.Event, make_host=WindowsHost):
+        self._quit = quit_event
+        self._make_host = make_host
+        self.jobs = Jobs()
+        self._review: dict | None = None  # only the newest review can be applied
+        self._review_lock = threading.Lock()
+        self._handlers = {
+            "/api/devices": self._devices,
+            "/api/apps": self._apps,
+            "/api/review": self._start_review,
+            "/api/apply": self._apply,
+            "/api/job": self._job,
+            "/api/job/stop": self._stop,
+            "/api/history": self._history,
+            "/api/restore": self._restore,
+            "/api/heartbeat": lambda body: {},
+            "/api/quit": self._quit_app,
+        }
+        self.routes = set(self._handlers)
+
+    @property
+    def busy(self) -> bool:
+        return self.jobs.busy
+
+    def handle(self, route: str, body: dict) -> tuple[int, dict]:
+        try:
+            return 200, self._handlers[route](body)
+        except ApiError as exc:
+            return exc.status, {"error": str(exc)}
+        except (BusyError, JobBusyError) as exc:
+            return 409, {"error": str(exc)}
+        except SelectionError as exc:
+            return 400, {"error": str(exc)}
+        except DebloatError as exc:
+            return 502, {"error": str(exc)}
+        except Exception as exc:
+            return 500, {"error": f"Unexpected error: {exc}"}
+
+    def _backend(self, body: dict) -> WindowsBackend:
+        """A new backend each time, because backends remember the last inventory."""
+        if body.get("platform") != "windows":
+            raise ApiError(400, "Choose a device first.")
+        host = self._make_host()
+        if not host.is_windows:
+            raise ApiError(400, "This computer is not running Windows.")
+        backend = WindowsBackend(host)
+        if body.get("device_id") != backend.target.device_id:
+            raise ApiError(400, "That device is no longer available. Choose it again.")
+        return backend
+
+    def _devices(self, body: dict) -> dict:
+        host = self._make_host()
+        info = host.host_info()
+        name = info.get("machine") or "windows-pc"
+        problem = fix = ""
+        ready = True
+        if not host.is_windows:
+            ready, problem = False, "This computer is not running Windows."
+            fix = "Open Debloat Kit on the Windows PC you want to clean up."
+        elif not host.ps_available:
+            ready, problem = False, "Windows PowerShell was not found."
+            fix = "Turn it on in Windows Features, or ask whoever manages this PC."
+        elif not host.winget_available:
+            problem = "winget is missing, so classic apps cannot be removed and no app can be restored automatically."
+            fix = "Install App Installer from the Microsoft Store, then check again."
+        device = {
+            "platform": "windows",
+            "device_id": name,
+            "label": name,
+            "detail": info.get("os", "Windows"),
+            "ready": ready,
+            "problem": problem,
+            "fix": fix,
+        }
+        return {"devices": [device]}
+
+    def _apps(self, body: dict) -> dict:
+        return {"apps": [asdict(item) for item in self._backend(body).items()]}
+
+    def _start_review(self, body: dict) -> dict:
+        ids = _id_list(body.get("ids"))
+        items = self._backend(body).review(ids)
+        review = {"id": secrets.token_urlsafe(16), "body": body, "ids": [item.id for item in items]}
+        with self._review_lock:
+            self._review = review
+        return {"review_id": review["id"], "apps": [asdict(item) for item in items]}
+
+    def _apply(self, body: dict) -> dict:
+        if self.busy:
+            raise JobBusyError("A removal or restore is already running.")
+        with self._review_lock:
+            review, self._review = self._review, None
+        if review is None or review["id"] != body.get("review_id"):
+            raise ApiError(409, "This review is out of date. Check the list again.")
+        backend = self._backend(review["body"])
+        try:
+            job = self.jobs.start(
+                "apply", lambda on_event, should_stop: run_apply(backend, review["ids"], "ui", on_event, should_stop)
+            )
+        except SelectionError as exc:
+            raise ApiError(409, f"Your apps changed since the review, so nothing was removed. {exc}") from exc
+        return {"job_id": job.job_id}
+
+    def _job(self, body: dict) -> dict:
+        after = body.get("after")
+        if type(after) is not int or after < 0:
+            raise ApiError(400, "Invalid position.")
+        job = self.jobs.current
+        return {"job": job.snapshot(after) if job else None}
+
+    def _stop(self, body: dict) -> dict:
+        if self.jobs.current:
+            self.jobs.current.stop.set()
+        return {}
+
+    def _history(self, body: dict) -> dict:
+        return {"runs": [asdict(run) for run in list_history(self._backend(body).target)]}
+
+    def _restore(self, body: dict) -> dict:
+        ids = _id_list(body.get("ids"))
+        backend = self._backend(body)
+        target = backend.target
+        bucket = state_store.get_bucket(state_store.load_state(), target.platform, target.device_id) or {}
+        recorded = {row.get("package") or row.get("id"): row for row in bucket.get("removed", [])}
+        if any(app_id not in recorded for app_id in ids):
+            raise ApiError(400, "Only apps removed by Debloat Kit can be restored here.")
+        records = [recorded[app_id] for app_id in dict.fromkeys(ids)]
+        job = self.jobs.start(
+            "restore", lambda on_event, should_stop: run_restore(backend, records, on_event, should_stop)
+        )
+        return {"job_id": job.job_id}
+
+    def _quit_app(self, body: dict) -> dict:
+        if self.busy:
+            raise JobBusyError("Wait for the current removal or restore to finish.")
+        self._quit.set()
+        return {}

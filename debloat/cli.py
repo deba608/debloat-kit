@@ -33,6 +33,12 @@ def _add_plan_options(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def cmd_ui(args) -> int:
+    from .ui import run_ui
+
+    return run_ui(open_browser=not args.no_browser)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="debloat",
@@ -43,7 +49,7 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    platforms = parser.add_subparsers(dest="platform", required=True, metavar="{android,windows}")
+    platforms = parser.add_subparsers(dest="platform", required=True, metavar="{android,windows,ui}")
 
     # ---------------------------------------------------------------- android
     android = platforms.add_parser(
@@ -120,6 +126,15 @@ def build_parser() -> argparse.ArgumentParser:
     group.add_argument("--backup", metavar="FILE", help="restore the apps recorded in a backup file")
     p.add_argument("--list", action="store_true", help="list removals recorded for this PC")
     p.set_defaults(func=windows_commands.cmd_restore)
+
+    # --------------------------------------------------------------------- ui
+    ui = platforms.add_parser(
+        "ui",
+        help="open the browser UI for this PC",
+        description="Open a local page to choose, remove and restore apps. Only this PC can reach it.",
+    )
+    ui.add_argument("--no-browser", action="store_true", help="print the address instead of opening a browser")
+    ui.set_defaults(func=cmd_ui)
 
     return parser
 

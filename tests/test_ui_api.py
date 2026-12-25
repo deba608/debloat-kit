@@ -1,0 +1,213 @@
+import threading
+import time
+from unittest.mock import patch
+
+from debloat import state as state_store
+from debloat.engine import RunLock
+from debloat.ui.api import Api
+from debloat.windows.system import Win32App, WinHostError
+from tests.fakes import FakeHost
+from tests.test_engine_run import EngineTestCase
+
+NEWS, HELP, STORE, DROPBOX = "Microsoft.BingNews", "Microsoft.GetHelp", "Microsoft.WindowsStore", "Dropbox.Dropbox"
+PC = {"platform": "windows", "device_id": "TEST-PC"}
+
+
+class SlowHost(FakeHost):
+    """Waits for ``gate`` before each removal finishes."""
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.gate = threading.Event()
+
+    def remove_appx(self, package):
+        self.gate.wait(5)
+        return super().remove_appx(package)
+
+
+class ApiTestCase(EngineTestCase):
+    def setUp(self):
+        super().setUp()
+        self.use(FakeHost(appx=[NEWS, HELP, STORE], win32=[Win32App("Dropbox")]))
+
+    def use(self, host):
+        self.host = host
+        self.quit = threading.Event()
+        self.api = Api(self.quit, make_host=lambda: host)
+
+    def ok(self, route, **body):
+        status, reply = self.api.handle(route, body)
+        self.assertEqual(status, 200, reply)
+        return reply
+
+    def fails(self, expected, route, **body):
+        status, reply = self.api.handle(route, body)
+        self.assertEqual(status, expected, reply)
+        self.assertTrue(reply["error"])
+        return reply
+
+    def review(self, *ids):
+        return self.ok("/api/review", **PC, ids=list(ids))["review_id"]
+
+    def finish(self):
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            job = self.ok("/api/job", after=0)["job"]
+            if not job["running"]:
+                return job
+            time.sleep(0.01)
+        self.fail("job did not finish")
+
+
+class DeviceApiTests(ApiTestCase):
+    def test_devices(self):
+        device = self.ok("/api/devices")["devices"][0]
+        self.assertEqual((device["platform"], device["device_id"], device["ready"]), ("windows", "TEST-PC", True))
+        self.assertEqual((device["problem"], device["fix"]), ("", ""))
+
+    def test_missing_tools(self):
+        self.host.winget_available = False
+        device = self.ok("/api/devices")["devices"][0]
+        self.assertTrue(device["ready"])
+        self.assertIn("App Installer", device["fix"])
+        self.host.ps_available = False
+        device = self.ok("/api/devices")["devices"][0]
+        self.assertFalse(device["ready"])
+        self.assertIn("PowerShell", device["problem"])
+        self.host.is_windows = False
+        self.assertFalse(self.ok("/api/devices")["devices"][0]["ready"])
+
+    def test_apps(self):
+        apps = {app["id"]: app for app in self.ok("/api/apps", **PC)["apps"]}
+        self.assertEqual(set(apps), {NEWS, HELP, STORE, DROPBOX})
+        self.assertEqual((apps[NEWS]["preselected"], apps[DROPBOX]["preselected"]), (True, False))
+        self.assertFalse(apps[STORE]["selectable"])
+
+    def test_tool_error_is_plain(self):
+        self.host.installed_appx = lambda: (_ for _ in ()).throw(WinHostError("Command timed out"))
+        self.assertEqual(self.fails(502, "/api/apps", **PC)["error"], "Command timed out")
+
+    def test_unexpected_error_has_no_traceback(self):
+        self.host.installed_appx = lambda: 1 / 0
+        self.assertNotIn("Traceback", self.fails(500, "/api/apps", **PC)["error"])
+
+    def test_bad_device(self):
+        self.fails(400, "/api/apps")
+        self.fails(400, "/api/apps", platform="windows", device_id="OTHER")
+        self.fails(400, "/api/apps", platform="toaster", device_id="TEST-PC")
+
+    def test_bad_selection(self):
+        for ids in ([], [STORE], ["Vendor.Unknown"], "Microsoft.BingNews", [1], None, [[]]):
+            with self.subTest(ids):
+                self.fails(400, "/api/review", **PC, ids=ids)
+
+    def test_quit(self):
+        self.ok("/api/quit")
+        self.assertTrue(self.quit.is_set())
+
+
+class JobApiTests(ApiTestCase):
+    def test_no_job(self):
+        self.assertIsNone(self.ok("/api/job", after=0)["job"])
+
+    def test_apply(self):
+        self.host.remove_fail = {HELP}
+        reply = self.ok("/api/apply", review_id=self.review(NEWS, HELP))
+        job = self.finish()
+        self.assertEqual((job["job_id"], job["kind"], job["total"], job["error"]), (reply["job_id"], "apply", 2, ""))
+        done = {event["app_id"]: event["status"] for event in job["events"] if event["type"] == "app_done"}
+        self.assertEqual(done, {NEWS: "removed", HELP: "failed"})
+        self.assertEqual(self.recorded("windows:TEST-PC"), [NEWS])
+
+    def test_apply_uses_review_once(self):
+        review_id = self.review(NEWS)
+        self.ok("/api/apply", review_id=review_id)
+        self.finish()
+        self.fails(409, "/api/apply", review_id=review_id)
+        self.fails(409, "/api/apply", review_id=None)
+
+    def test_newer_review_replaces_older(self):
+        old = self.review(NEWS)
+        self.review(HELP)
+        self.fails(409, "/api/apply", review_id=old)
+
+    def test_apply_rejects_stale_review(self):
+        review_id = self.review(NEWS, HELP)
+        self.host.appx.pop(NEWS)
+        self.fails(409, "/api/apply", review_id=review_id)
+        self.assertEqual(self.host.remove_calls, [])
+        self.assertIsNone(self.ok("/api/job", after=0)["job"])
+
+    def test_only_one_job(self):
+        self.use(SlowHost(appx=[NEWS, HELP]))
+        self.ok("/api/apply", review_id=self.review(NEWS))
+        self.assertTrue(self.api.busy)
+        self.fails(409, "/api/apply", review_id=self.review(HELP))
+        self.fails(409, "/api/quit")
+        self.assertFalse(self.quit.is_set())
+        self.host.gate.set()
+        self.finish()
+        self.assertFalse(self.api.busy)
+        self.assertEqual(self.host.remove_calls, [NEWS])
+
+    def test_cli_run_blocks_job(self):
+        review_id = self.review(NEWS)
+        with RunLock():
+            self.assertIn("Another Debloat Kit", self.fails(409, "/api/apply", review_id=review_id)["error"])
+
+    def test_events_resume(self):
+        self.ok("/api/apply", review_id=self.review(NEWS))
+        events = self.finish()["events"]
+        self.assertEqual(self.ok("/api/job", after=2)["job"]["events"], events[2:])
+        self.assertEqual(self.ok("/api/job", after=99)["job"]["events"], [])
+        for after in (-1, "1", None, True):
+            self.fails(400, "/api/job", after=after)
+
+    def test_stop_finishes_current_app(self):
+        self.use(SlowHost(appx=[NEWS, HELP]))
+        self.ok("/api/apply", review_id=self.review(NEWS, HELP))
+        self.ok("/api/job/stop")
+        self.assertTrue(self.ok("/api/job", after=0)["job"]["stopping"])
+        self.host.gate.set()
+        job = self.finish()
+        self.assertEqual((job["stopped"], len(job["not_attempted"])), ("user", 1))
+        self.assertEqual(len(self.host.remove_calls), 1)
+
+    def test_job_crash_is_reported(self):
+        self.host.remove_appx = lambda package: 1 / 0
+        self.ok("/api/apply", review_id=self.review(NEWS))
+        job = self.finish()
+        self.assertTrue(job["error"])
+        self.assertNotIn("Traceback", job["error"])
+
+    def test_save_failure_reports_outcome_and_error(self):
+        review_id = self.review(NEWS, HELP)
+        with patch("debloat.state.save_state", side_effect=state_store.StateError("disk full")):
+            self.ok("/api/apply", review_id=review_id)
+            job = self.finish()
+        self.assertEqual((job["error"], len(job["not_attempted"])), ("disk full", 1))
+        self.assertEqual([e["status"] for e in job["events"] if e["type"] == "app_done"], ["removed"])
+
+
+class RestoreApiTests(ApiTestCase):
+    def remove(self, *ids):
+        self.ok("/api/apply", review_id=self.review(*ids))
+        self.finish()
+
+    def test_restore_and_history(self):
+        self.remove(NEWS, HELP)
+        runs = self.ok("/api/history", **PC)["runs"]
+        self.assertEqual({row["id"]: row["restorable"] for row in runs[0]["removed"]}, {NEWS: True, HELP: True})
+        self.ok("/api/restore", **PC, ids=[NEWS, HELP])
+        job = self.finish()
+        done = {event["app_id"]: event for event in job["events"] if event["type"] == "app_done"}
+        self.assertEqual((job["kind"], done[NEWS]["status"], done[HELP]["status"]), ("restore", "restored", "manual"))
+        self.assertTrue(done[HELP]["link"].startswith("https://apps.microsoft.com/"))
+        self.assertEqual(self.recorded("windows:TEST-PC"), [HELP])
+
+    def test_restore_only_recorded_apps(self):
+        self.remove(NEWS)
+        for ids in ([], [HELP], [NEWS, "Vendor.Unknown"], "x", [None]):
+            with self.subTest(ids):
+                self.fails(400, "/api/restore", **PC, ids=ids)
+        self.assertEqual(self.host.install_appx_calls, [])
