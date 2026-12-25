@@ -6,7 +6,7 @@ If you only read one section, read [Safety rules](#safety-rules) and [The five c
 
 ## Android in the browser
 
-Start this checkout with `python -m debloat ui` or open the [Windows build](packaging.md). Choose **Devices**. If ADB is missing, review the [Android SDK license](https://developer.android.com/studio/terms). Choose **Agree and install ADB** to download stable Platform-Tools from Google. Debloat Kit checks the archive size and checksum against Google's repository, extracts it under your Debloat Kit home directory, saves the folder and scans again. It leaves the system PATH unchanged. The download requires internet access and only starts when you choose it.
+Start this checkout with `python -m debloat ui` or open the [Windows build](packaging.md). Choose **Devices**. If ADB is missing, choose **Set up Android** and review the [Android SDK license](https://developer.android.com/studio/terms). Choose **Agree and install ADB** to download stable Platform-Tools from Google. Debloat Kit checks the archive size and checksum against Google's repository, extracts it under your Debloat Kit home directory, saves the folder and scans again. It leaves the system PATH unchanged. The download requires internet access and only starts when you choose it.
 
 For offline setup or an existing installation, choose **Set up manually**. Extract the official ZIP and enter the absolute path to the folder containing `adb.exe` (Windows) or executable `adb` (Linux and macOS). Only use tools you trust.
 

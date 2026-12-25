@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-26
+
+### Changed
+
+- Refresh the browser interface with an illustrated device picker, grouped app lists, light and dark themes, and compact navigation on phones.
+
 ## [1.2.0] - 2026-12-26
 
 ### Added
@@ -102,7 +108,8 @@ First public release. One command-line tool and one workflow for **Android phone
 - Matching is by package/app ID, so a catalog app installed by the user (for example Spotify or Netflix) can appear in a plan; review plans and use `--exclude`.
 - Debloat Kit is not on PyPI; install it from the repository.
 
-[Unreleased]: https://github.com/deba608/debloat-kit/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/deba608/debloat-kit/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/deba608/debloat-kit/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/deba608/debloat-kit/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/deba608/debloat-kit/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/deba608/debloat-kit/compare/v0.2.0...v1.0.0

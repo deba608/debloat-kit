@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 154">
+ <defs>
+  <linearGradient id="metal"><stop stop-color="#77808f"/><stop offset=".2" stop-color="#e3e7ed"/><stop offset=".8" stop-color="#acb6c3"/><stop offset="1" stop-color="#727884"/></linearGradient>
+  <linearGradient id="base" x2="0" y2="1"><stop stop-color="#eef1f7"/><stop offset=".38" stop-color="#c9d0d9"/><stop offset="1" stop-color="#737f90"/></linearGradient>
+  <linearGradient id="wave" x2=".4" y2="1"><stop stop-color="#b2ffdf"/><stop offset=".48" stop-color="#12c5ba"/><stop offset="1" stop-color="#006a8a"/></linearGradient>
+  <linearGradient id="fold" x1="0" y1=".2" x2=".8" y2=".9"><stop stop-color="#55bacc"/><stop offset=".34" stop-color="#b2ffdf"/><stop offset=".55" stop-color="#12c5ba"/><stop offset=".95" stop-color="#006a8a"/></linearGradient>
+  <clipPath id="screen"><rect x="96" y="4" width="68" height="136" rx="11"/></clipPath>
+  <radialGradient id="shadow"><stop stop-color="#102039" stop-opacity=".25"/><stop offset="1" stop-color="#102039" stop-opacity="0"/></radialGradient>
+ </defs>
+ <ellipse cx="130" cy="142" rx="52" ry="8" fill="url(#shadow)"/>
+ <rect x="91" y="29" width="78" height="30" rx="1" fill="#767d84"/>
+ <rect x="93" y="1" width="74" height="142" rx="14" fill="#121a21" stroke="url(#metal)" stroke-width="2"/>
+ <g clip-path="url(#screen)"><rect width="260" height="154" fill="url(#wave)"/>
+ <circle cx="164" cy="64" r="58" fill="url(#fold)"/>
+ <circle cx="111" cy="112" r="53" fill="url(#wave)"/>
+ <circle cx="161" cy="130" r="42" fill="url(#fold)"/>
+ <circle cx="130" cy="11" r="3" fill="#0c131c"/></g>
+</svg>

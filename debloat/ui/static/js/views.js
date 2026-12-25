@@ -86,7 +86,9 @@ export function device(state, actions) {
     folder, h("button", { type: "submit" }, "Save folder and check"),
   );
   const automatic = state.devices.some((item) => item.automatic);
-  const setup = h("section", { class: "setup" },
+  const setup = h("section", { class: "setup panel", id: "setup", tabindex: "-1" },
+    h("h2", {}, "Set up Android"),
+    h("p", {}, "Android Debug Bridge (ADB) lets this computer communicate with your phone."),
     automatic ? h("p", {}, "Download and verify Platform-Tools from Google for this user. By installing, you agree to the ",
       h("a", { href: "https://developer.android.com/studio/terms", target: "_blank", rel: "noopener noreferrer" },
         "Android SDK license agreement"), ".") : "",
@@ -96,26 +98,37 @@ export function device(state, actions) {
   const choice = (item) => {
     const phone = item.platform === "android";
     const title = phone ? "Android phone" : "This PC";
-    const name = phone && !item.device_id ? "" : [item.label, item.detail].join(" / ");
-    return h("section", { class: "choice" },
-      h("h2", {}, title),
-      name ? h("p", {}, name) : "",
-      item.problem ? h("p", {}, h("strong", {}, item.problem), " ", item.fix) : "",
+    const titleText = phone && item.ready ? item.label : title;
+    const description = phone ? (item.device_id || "") : [item.label, item.detail].filter(Boolean).join(" · ");
+    const status = item.ready ? (phone ? "Connected" : "Ready") : item.setup ? "Setup required" : "Not connected";
+    const setupButton = item.setup && !state.setupOpen;
+    return h("section", { class: "choice panel" },
+      h("img", { src: phone ? "/phone.svg" : "/laptop.svg", alt: "", width: 220, height: 130 }),
+      h("h2", {}, titleText),
+      h("span", { class: item.ready ? "status ready" : "status" }, status),
+      description ? h("p", {}, description) : "",
+      item.problem ? h("p", {}, h("strong", {}, item.problem), item.automatic ? "" : " " + item.fix) : "",
       item.ready ? button(phone ? "Use phone " + item.device_id : "Use this PC", () => actions.choose(item), "main") : "",
+      setupButton ? button("Set up Android", actions.setup, "secondary") : "",
     );
   };
   return {
     view: [
-      intro("Choose a device", "Review apps on one device at a time."),
+      h("div", { class: "heading" },
+        intro("Choose a device", "Select a device to review its apps before removing anything."),
+        button("Check again", actions.start, "refresh", { "aria-label": "Check again" })),
       errorNote(state),
-      state.devices.map(choice),
-      state.devices.some((item) => item.setup) ? setup : "",
-      h("details", { class: "choice" },
-        h("summary", {}, "Connect an Android phone"),
-        h("p", {}, "In Settings, open About phone and tap Build number seven times. Open Developer options and turn on USB debugging."),
-        h("p", {}, "Connect with a USB data cable. Unlock the phone and allow debugging only if you trust this computer. Then choose Check again."),
+      h("div", { class: "choices" }, state.devices.map(choice)),
+      state.setupOpen && state.devices.some((item) => item.setup) ? setup : "",
+      h("details", { class: "help panel" },
+        h("summary", {}, "How to connect an Android phone"),
+        h("ol", {},
+          h("li", {}, "In Settings, open About phone and tap Build number seven times."),
+          h("li", {}, "Open Developer options and turn on USB debugging."),
+          h("li", {}, "Connect with a USB data cable. Unlock your phone and approve debugging only if you trust this computer."),
+          h("li", {}, "Choose Check again, then confirm the serial number."),
+        ),
       ),
-      button("Check again", actions.start),
     ],
   };
 }
