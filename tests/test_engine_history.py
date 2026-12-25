@@ -54,6 +54,42 @@ class HistoryTests(EngineTestCase):
         path.write_text(json.dumps(data), encoding="utf-8")
         self.assertEqual(list_history(backend.target)[0].not_attempted, [])
 
+    def test_killed_run_shows_unknown_apps(self):
+        """A run that was cut off never recorded what happened to its remaining apps."""
+        backend = self.remove([KATANA, APPMANAGER], "2026-01-01T10:00:00+00:00")
+        path = next(state_store.backup_dir().glob("*.json"))
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["removed"] = [row for row in data["removed"] if row["package"] == KATANA]
+        path.write_text(json.dumps(data), encoding="utf-8")
+        state = state_store.load_state()
+        bucket = state_store.get_bucket(state, "android", "SERIAL1")
+        bucket["removed"] = [row for row in bucket["removed"] if row["package"] == KATANA]
+        state_store.save_state(state)
+        runs = list_history(backend.target)
+        self.assertEqual(len(runs), 1)
+        self.assertEqual([row["package"] for row in runs[0].unknown], [APPMANAGER])
+
+    def test_complete_run_has_no_unknown_apps(self):
+        backend = self.remove([KATANA], "2026-01-01T10:00:00+00:00")
+        self.assertEqual(list_history(backend.target)[0].unknown, [])
+
+    def test_damaged_state_still_lists_runs(self):
+        backend = self.remove([KATANA], "2026-01-01T10:00:00+00:00")
+        state_store.state_path().write_text("{broken", encoding="utf-8")
+        runs = list_history(backend.target)
+        self.assertEqual([row["restorable"] for row in runs[0].removed], [False])
+
+    def test_removal_without_backup_is_still_restorable(self):
+        backend = self.remove([KATANA], "2026-01-01T10:00:00+00:00")
+        self.remove([APPMANAGER], "2026-01-02T10:00:00+00:00")
+        for path in state_store.backup_dir().glob("*.json"):
+            if KATANA in path.read_text(encoding="utf-8"):
+                path.write_text("{broken", encoding="utf-8")
+        runs = list_history(backend.target)
+        found = {row["package"]: row["restorable"] for run in runs for row in run.removed}
+        self.assertEqual(found, {KATANA: True, APPMANAGER: True})
+        self.assertEqual(runs[-1].created_at, "")
+
     def test_no_history(self):
         adb = FakeAdb()
         self.assertEqual(list_history(AndroidBackend(adb, adb.device_list[0]).target), [])

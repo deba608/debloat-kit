@@ -69,6 +69,7 @@ class DeviceApiTests(ApiTestCase):
         self.host.winget_available = False
         device = self.ok("/api/devices")["devices"][0]
         self.assertTrue(device["ready"])
+        self.assertFalse(device["can_restore"])
         self.assertIn("App Installer", device["fix"])
         self.host.ps_available = False
         device = self.ok("/api/devices")["devices"][0]
@@ -204,6 +205,14 @@ class RestoreApiTests(ApiTestCase):
         self.assertEqual((job["kind"], done[NEWS]["status"], done[HELP]["status"]), ("restore", "restored", "manual"))
         self.assertTrue(done[HELP]["link"].startswith("https://apps.microsoft.com/"))
         self.assertEqual(self.recorded("windows:TEST-PC"), [HELP])
+
+    def test_damaged_state_is_explained(self):
+        self.remove(NEWS)
+        self.assertEqual(self.ok("/api/history", **PC)["warning"], "")
+        state_store.state_path().write_text("{broken", encoding="utf-8")
+        reply = self.ok("/api/history", **PC)
+        self.assertEqual(len(reply["runs"]), 1)
+        self.assertTrue(reply["warning"])
 
     def test_restore_only_recorded_apps(self):
         self.remove(NEWS)
