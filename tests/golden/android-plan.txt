@@ -2,7 +2,7 @@ $ android plan
 exit 0
 --- stdout
 Windows · samsung samsung SM-G991B · Android 14 (SDK 34) ·  · carrier not reported
-6 apps for user 0. 
+6 apps for user 0.
 Charge above 50% and back up important data first.
 Full package details in <SESSION>/review.md
 † Undo cannot restore this app. Reinstall it from Play Store.
