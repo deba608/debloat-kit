@@ -72,7 +72,7 @@ Read these before touching anything:
 6. **Keep the phone unlocked and connected** while `apply` runs. If a USB connection drops, the operation simply stops at that package; reconnect and rerun `plan`/`apply` to continue with what is left.
 7. **Do not use `pm uninstall` without `--user 0`**, and do not follow random lists of "safe to remove" packages from the internet without checking. Debloat Kit's guard exists for a reason.
 8. **Back up what matters** (photos, messages, authenticator seeds) before any maintenance on your phone, even though this tool does not wipe data.
-9. **The tool is new (v0.1.0).** `plan` is always read-only. When in doubt, share the `plan --json` output in an issue before applying.
+9. **Review first.** `plan` is always read-only. When in doubt, share the `plan --json` output in an issue before applying.
 
 ---
 
@@ -562,7 +562,7 @@ The catalog only lists packages that were reviewed. New packages arrive through 
 
 ## Manual package reference
 
-The full catalog lives in [`debloat/data/android_packages.json`](../debloat/data/android_packages.json) (68 entries in v0.1.0: 32 `safe`, 25 `advanced`, 2 `unsafe`, 9 `never`). Run `debloat android scan` to see which of them are installed on your phone. Highlights:
+The full catalog lives in [`debloat/data/android_packages.json`](../debloat/data/android_packages.json) (68 entries: 32 `safe`, 25 `advanced`, 2 `unsafe`, 9 `never`). Run `debloat android scan` to see which of them are installed on your phone. Highlights:
 
 | Package | App | Rating |
 | --- | --- | --- |

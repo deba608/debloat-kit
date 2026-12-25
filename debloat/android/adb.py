@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass, replace
 
 from .. import settings
@@ -105,6 +106,7 @@ class Adb:
             proc = subprocess.run(
                 [self.executable, *args],
                 capture_output=True,
+                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" and getattr(sys, "frozen", False) else 0,
                 text=True,
                 encoding="utf-8",
                 errors="replace",
