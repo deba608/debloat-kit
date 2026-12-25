@@ -8,6 +8,7 @@ from .. import __version__
 from .. import state as state_store
 from ..catalog import RATING_ORDER
 from ..errors import DebloatError
+from ..hints import apply_command
 from .adb import Adb, AdbError, Device
 from .catalog import AndroidPackage, by_package, load_catalog
 from .planner import Candidate, build_plan
@@ -230,7 +231,7 @@ def cmd_plan(args) -> int:
     _print_plan(planned, candidates)
     print(f"\nPlan: {len(planned)} to remove, {len(skipped)} skipped. Nothing has been changed.")
     if planned:
-        print("Review the list, then run 'debloat android apply" + (" --profile advanced" if args.profile == "advanced" else "") + "'.")
+        print(f"Review the list, then run: {apply_command('android', args)}")
     return 0
 
 

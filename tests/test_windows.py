@@ -243,6 +243,12 @@ class WindowsCliTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("Unknown app id", err)
 
+    def test_plan_suggestion_keeps_exclude(self):
+        host = FakeHost(appx=["Microsoft.BingNews", "Microsoft.GetHelp"])
+        code, out, err = self.run_with(host, ["windows", "plan", "--exclude", "Microsoft.GetHelp"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("apply --exclude Microsoft.GetHelp", out)
+
     def test_apply_requires_confirmation(self):
         host = FakeHost(appx=["Microsoft.BingNews"])
         with patch("builtins.input", side_effect=EOFError):

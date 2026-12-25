@@ -9,6 +9,7 @@ from .. import __version__
 from .. import state as state_store
 from ..catalog import RATING_ORDER
 from ..errors import DebloatError
+from ..hints import apply_command
 from .catalog import WindowsApp, by_id, load_catalog
 from .planner import Candidate, build_plan, find_installed, match_win32_app
 from .system import WinHostError, WindowsHost
@@ -250,8 +251,7 @@ def cmd_plan(args) -> int:
     _print_plan(planned, candidates)
     print(f"\nPlan: {len(planned)} to remove, {len(skipped)} skipped. Nothing has been changed.")
     if planned:
-        suffix = " --profile advanced" if args.profile == "advanced" else ""
-        print(f"Review the list, then run 'debloat windows apply{suffix}'.")
+        print(f"Review the list, then run: {apply_command('windows', args)}")
     return 0
 
 

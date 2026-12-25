@@ -280,6 +280,12 @@ class AndroidCliTests(unittest.TestCase):
             ["com.facebook.katana", "com.google.android.apps.photos"],
         )
 
+    def test_plan_suggestion_keeps_exclude(self):
+        fake = FakeAdb(installed={"com.facebook.katana", "com.facebook.appmanager"})
+        code, out, err = self.run_with(fake, ["android", "plan", "--exclude", "com.facebook.appmanager"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("apply --exclude com.facebook.appmanager", out)
+
     def test_plan_only_exclude_and_unknown(self):
         fake = FakeAdb(installed={"com.facebook.katana", "com.google.android.apps.photos"})
         payload = self.plan_json(fake, ["--profile", "advanced", "--only", "com.google.android.apps.photos"])
