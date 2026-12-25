@@ -28,6 +28,7 @@ let following = 0; // only the newest follow() loop may draw
 let visit = 0; // goes up on every move, so a slow reply cannot replace a newer screen
 
 function draw() {
+  find("view").dataset.screen = state.screen;
   const { view, bar } = views[state.screen](state, actions);
   const focused = [...find("bar").querySelectorAll("button")].indexOf(document.activeElement);
   find("view").replaceChildren(...view.flat().filter(Boolean));
@@ -175,6 +176,10 @@ async function start(folder) {
 
 const actions = {
   start,
+  setup: () => {
+    show("device", { setupOpen: true });
+    find("setup").focus();
+  },
   installAdb: () => attempt(async () => {
     wait("Downloading and verifying Platform-Tools");
     await post("/api/adb-install", { accepted: true }, 0);
@@ -279,7 +284,7 @@ find("theme").addEventListener("click", () => {
   const root = document.documentElement;
   const light = root.dataset.theme === "dark";
   root.dataset.theme = light ? "light" : "dark";
-  find("theme").textContent = light ? "Dark theme" : "Light theme";
+  find("theme").querySelector("span").textContent = light ? "Dark theme" : "Light theme";
   sessionStorage.setItem("debloat-theme", root.dataset.theme);
 });
 
@@ -330,7 +335,7 @@ setInterval(async () => {
   if (state.screen === "closed") start();
 }, 5000);
 
-if (sessionStorage.getItem("debloat-theme") === "light") find("theme").click();
+if (sessionStorage.getItem("debloat-theme") === "dark") find("theme").click();
 draw();
 attempt(async () => {
   await signIn();

@@ -32,10 +32,19 @@ def check(browser, mode, expected):
             see = lambda text: page.locator("main,footer").get_by_text(text).first.wait_for()
             see(expected)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-            click("Light theme")
+            assert page.locator("html").get_attribute("data-theme") == "light"
+            if mode == "missing":
+                assert page.get_by_role("button", name="Set up Android").bounding_box()["y"] < 730
+                page.set_viewport_size({"width": 1200, "height": 760})
+                assert page.locator("nav").bounding_box()["x"] < page.locator("main").bounding_box()["x"]
+                page.set_viewport_size({"width": 360, "height": 780})
+            click("Dark theme")
+            assert page.locator("html").get_attribute("data-theme") == "dark"
             click("Check again")
             see(expected)
             if mode == "missing":
+                assert not page.locator("#adb-folder").count()
+                click("Set up Android")
                 page.get_by_text("Set up manually").click()
                 page.locator("#adb-folder").fill(home)
                 click("Save folder and check")

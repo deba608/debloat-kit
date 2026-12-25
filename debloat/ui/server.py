@@ -20,6 +20,8 @@ _JS = "text/javascript; charset=utf-8"
 STATIC_FILES = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.css": ("app.css", "text/css; charset=utf-8"),
+    "/laptop.svg": ("laptop.svg", "image/svg+xml"),
+    "/phone.svg": ("phone.svg", "image/svg+xml"),
     "/logo-mark.svg": ("logo-mark.svg", "image/svg+xml"),
     "/js/api.js": ("js/api.js", _JS),
     "/js/main.js": ("js/main.js", _JS),
