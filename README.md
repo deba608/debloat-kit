@@ -1,11 +1,23 @@
-# Debloat Kit
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo.svg" alt="Debloat Kit" width="460">
+  </picture>
+</p>
 
-> Safely remove preinstalled bloatware from **Android phones** and **Windows PCs** — preview every change first, keep it reversible, and skip the root hacks and registry "optimizers".
+<p align="center">
+  <b>Safely remove preinstalled bloatware from Android phones and Windows PCs.</b><br>
+  Preview every change first, keep it reversible, and skip the root hacks and registry "optimizers".
+</p>
 
-![version](https://img.shields.io/badge/version-0.1.0-blue)
-![platform](https://img.shields.io/badge/platform-Android%20%C2%B7%20Windows-lightgrey)
-![root](https://img.shields.io/badge/root-not%20required-brightgreen)
-![license](https://img.shields.io/badge/license-MIT-green)
+<p align="center">
+  <a href="https://github.com/deba608/debloat-kit/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/version-0.1.0-blue" alt="version 0.1.0"></a>
+  <img src="https://img.shields.io/badge/platform-Android%20%C2%B7%20Windows-lightgrey" alt="platform: Android and Windows">
+  <img src="https://img.shields.io/badge/root-not%20required-brightgreen" alt="root not required">
+  <img src="https://img.shields.io/badge/license-MIT-green" alt="license: MIT">
+</p>
+
+---
 
 Debloat Kit is one command-line tool with one workflow for two platforms:
 
@@ -113,7 +125,7 @@ Full walkthrough (manual PowerShell, OEM trials like McAfee/Norton, all-users re
   - `doctor`, `scan`, `plan`, `apply`, `restore`.
   - `--profile safe|advanced`, `--only ID`, `--exclude ID`, `--json` on `scan`/`plan`.
   - Confirmation prompt before any change, backup written before the first removal, state recorded after each app.
-  - 56 unit tests that run without a phone, and Windows tests that run without touching a real PC.
+  - Unit tests that run without a phone, and Windows tests that run without touching a real PC.
 
 **Not in scope (v0.1.0):** registry tweaks, disabling services/tasks/telemetry policies, all-users Windows deprovisioning (covered manually in the guide), rooting/flashing, macOS/Linux/iOS debloat.
 
@@ -138,7 +150,17 @@ debloat android plan --profile safe --exclude com.google.android.youtube
 debloat android apply --profile safe --exclude com.google.android.youtube
 ```
 
-Matching is by package/app ID, not by who installed it. A catalog app you installed yourself (for example Netflix or Spotify) can appear in a plan too — always read the plan and `--exclude` anything you chose to install.
+On Android, apps that did not come with the phone are skipped unless you name them with `--only`. On Windows, matching is by app ID, not by who installed it, so an app you installed yourself (for example Spotify or Dropbox) can appear in a plan. Always read the plan and `--exclude` anything you want to keep.
+
+Each planned app also shows how it can be brought back:
+
+| Undo | Meaning |
+| --- | --- |
+| `automatic` | `restore` has a way to reinstall it. |
+| `manual` | A Windows Store app with no recorded Store ID. `restore` prints a Store search link. |
+| `uncertain` | An Android app that was not preinstalled. It may not be restorable from the phone. |
+
+Removing a Windows Store app can delete data it keeps on the PC, and reinstalling does not bring that data back. The plan warns about apps where this is known to matter, such as Sticky Notes.
 
 Two layers of protection:
 
@@ -206,14 +228,15 @@ Everything is stored under `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` on W
 ~/.debloat-kit/
   state.json                              # per-device list of removed apps
   backups/
-    backup-android-<serial>-<time>.json   # plan, removed, failed
+    backup-android-<serial>-<time>.json   # plan, removed, failed, not attempted
     backup-windows-<machine>-<time>.json
 ```
 
 - A backup is written **before** the first removal and updated after each app.
+- One failed app does not stop the run. If the phone disconnects or you press Ctrl+C, the remaining apps are saved as `not_attempted`.
 - Restore from a backup: `debloat android restore --backup FILE` or `debloat windows restore --backup FILE`.
 - Override the location with the `DEBLOAT_HOME` environment variable.
-- Android removals restore automatically with `restore --all`. Windows Store apps restore automatically when the catalog has a Store product ID; otherwise `restore` prints a direct Microsoft Store search link and exits non-zero so you know a manual step remains. Classic apps restore through winget.
+- Preinstalled Android apps restore automatically with `restore --all`. Windows Store apps restore automatically when the catalog has a Store product ID; otherwise `restore` prints a direct Microsoft Store search link and exits non-zero so you know a manual step remains. Classic apps restore through winget.
 
 ---
 
@@ -225,6 +248,7 @@ Everything is stored under `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` on W
 | [docs/android.md](docs/android.md) | Android from zero: ADB setup on Windows/macOS/Linux, drivers, wireless debugging, scan/plan/apply/restore, manual commands, Shizuku + Canta, OEM notes, troubleshooting, FAQ |
 | [docs/windows.md](docs/windows.md) | Windows from zero: PowerShell/winget checks, scan/plan/apply/restore, manual Appx and winget commands, all-users deprovisioning, McAfee/Norton/Office trials, optional settings cleanup, troubleshooting, FAQ |
 | [CHANGELOG.md](CHANGELOG.md) | Release history and what changed in each version |
+| [assets/](assets/) | Logo files (`logo.svg`, `logo-dark.svg`, `logo-mark.svg`), PNG exports, [brand notes](assets/README.md), and the GitHub social preview image |
 
 ---
 

@@ -6,7 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-Nothing yet. See the [roadmap](README.md#roadmap) for what is planned next.
+### Added
+
+- Branding: project logo in `assets/` — `logo.svg` (light), `logo-dark.svg` (dark), `logo-mark.svg` (icon), PNG exports (`logo.png`, `logo-dark.png`, `logo-mark.png`), a 1280×640 GitHub social preview (`social-preview.png`), and brand notes (`assets/README.md`).
 
 ## [0.1.0] - 2026-12-25
 
