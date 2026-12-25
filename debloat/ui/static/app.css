@@ -97,7 +97,7 @@ button.plain:hover:not(:disabled) { color: var(--text); }
 
 input[type="checkbox"] { width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--accent); }
 
-input[type="search"] {
+input[type="text"], input[type="search"] {
   width: 100%;
   min-height: 2.5rem;
   padding: 0.25rem 0.75rem;
@@ -113,6 +113,21 @@ kbd {
   border-radius: 3px;
   font: inherit;
 }
+
+.choice, .setup {
+  display: grid;
+  justify-items: start;
+  gap: 0.65rem;
+  max-width: 72ch;
+  padding: 1rem 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.choice button { max-width: 100%; white-space: normal; }
+.choice p { color: var(--muted); }
+details.choice { display: block; }
+.choice summary { cursor: pointer; }
+.choice[open] p { margin-top: 0.75rem; }
 
 /* Window frame */
 
@@ -222,13 +237,13 @@ progress { display: block; width: 100%; height: 0.5rem; margin-bottom: 1.25rem; 
   .bar .hints { display: none; }
 }
 
-@media (max-width: 40rem) {
+@media (max-width: 54rem) {
   button, .side button { min-height: 2.75rem; }
   .row { padding-top: 0.75rem; padding-bottom: 0.75rem; }
   .top { flex-wrap: wrap; padding: 0.25rem 0.5rem 0; gap: 0; }
   .brand { flex: 1; padding-left: 0.5rem; }
   .top nav { order: 1; width: 100%; }
-  .device { display: none; }
+  .device:not(:empty) { order: 2; width: 100%; padding: 0.25rem 0.5rem; font-size: 0.8125rem; }
   .bar .actions { width: 100%; margin-left: 0; }
   .bar .actions button { flex: 1; }
 }

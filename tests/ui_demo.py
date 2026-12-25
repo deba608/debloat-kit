@@ -13,7 +13,8 @@ from debloat.ui import run_ui
 from debloat.ui.api import Api
 from debloat.windows.catalog import load_catalog
 from debloat.windows.system import Win32App
-from tests.fakes import FakeHost
+from debloat.android.adb import Device
+from tests.fakes import FakeHost, FakeAdb, SAFE_THREE
 
 APPX = (
     "Microsoft.BingNews", "Microsoft.BingWeather", "Microsoft.GetHelp", "Microsoft.WindowsFeedbackHub",
@@ -46,12 +47,30 @@ class DemoHost(FakeHost):
         return super().install_appx(store_id)
 
 
+def demo_phone(mode):
+    phone = FakeAdb(SAFE_THREE, system=SAFE_THREE - {"com.netflix.mediaclient"})
+    if mode == "missing":
+        phone.available = False
+    elif mode == "empty":
+        phone.device_list = []
+    elif mode in ("unauthorized", "offline"):
+        phone.device_list[0].state = mode
+    elif mode == "two":
+        phone.device_list.append(Device("SERIAL2", "device", "Google", "Pixel", "15"))
+    elif mode == "disconnect":
+        phone.disconnect_on = "com.facebook.appmanager"
+    return phone
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--no-winget", action="store_true")
     parser.add_argument("--no-powershell", action="store_true")
     parser.add_argument("--empty", action="store_true")
+    parser.add_argument("--phone", choices=("ready", "missing", "empty", "unauthorized", "offline", "two", "disconnect"),
+                        default="ready")
     args = parser.parse_args()
+    phone = demo_phone(args.phone)
     host = DemoHost(
         appx=() if args.empty else APPX,
         win32=[] if args.empty else [Win32App("Dropbox", "1.0")],
@@ -62,7 +81,7 @@ def main():
     with tempfile.TemporaryDirectory() as home:
         os.environ["DEBLOAT_HOME"] = home
         quit_event = threading.Event()
-        run_ui(open_browser=False, api=Api(quit_event, make_host=lambda: host), quit_event=quit_event)
+        run_ui(open_browser=False, api=Api(quit_event, make_host=lambda: host, make_adb=lambda: phone), quit_event=quit_event)
 
 
 if __name__ == "__main__":

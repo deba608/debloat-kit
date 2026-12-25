@@ -7,6 +7,7 @@ import shutil
 import subprocess
 from dataclasses import dataclass, replace
 
+from .. import settings
 from ..errors import DebloatError
 
 
@@ -74,7 +75,7 @@ def find_adb() -> str | None:
     env = os.environ.get("ADB")
     if env:
         return env
-    return shutil.which("adb")
+    return settings.adb_path(settings.load().get("adb_folder")) or shutil.which("adb")
 
 
 def _combined(proc: subprocess.CompletedProcess) -> str:
@@ -109,7 +110,7 @@ class Adb:
                 errors="replace",
                 timeout=timeout or self.timeout,
             )
-        except FileNotFoundError as exc:
+        except OSError as exc:
             raise AdbError(f"Could not run adb at '{self.executable}'.") from exc
         except subprocess.TimeoutExpired as exc:
             raise AdbError(f"ADB command timed out: adb {' '.join(args)}") from exc

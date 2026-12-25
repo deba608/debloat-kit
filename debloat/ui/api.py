@@ -6,8 +6,9 @@ import secrets
 import threading
 from dataclasses import asdict
 
-from .. import state as state_store
-from ..engine import BusyError, SelectionError, WindowsBackend, list_history, run_apply, run_restore
+from ..android.adb import Adb, AdbError
+from .. import settings, state as state_store
+from ..engine import AndroidBackend, BusyError, SelectionError, WindowsBackend, list_history, run_apply, run_restore
 from ..errors import DebloatError
 from ..windows.system import WindowsHost
 from .jobs import JobBusyError, Jobs
@@ -26,13 +27,15 @@ def _id_list(value: object) -> list[str]:
 
 
 class Api:
-    def __init__(self, quit_event: threading.Event, make_host=lambda: WindowsHost(shield=True)):
+    def __init__(self, quit_event: threading.Event, make_host=lambda: WindowsHost(shield=True), make_adb=Adb):
         self._quit = quit_event
         self._make_host = make_host
+        self._make_adb = make_adb
         self.jobs = Jobs()
         self._review: dict | None = None  # only the newest review can be applied
         self._review_lock = threading.Lock()
         self._handlers = {
+            "/api/adb-folder": self._adb_folder,
             "/api/devices": self._devices,
             "/api/apps": self._apps,
             "/api/review": self._start_review,
@@ -64,8 +67,14 @@ class Api:
         except Exception as exc:
             return 500, {"error": f"Unexpected error: {exc}"}
 
-    def _backend(self, body: dict) -> WindowsBackend:
+    def _backend(self, body: dict) -> WindowsBackend | AndroidBackend:
         """A new backend each time, because backends remember the last inventory."""
+        if body.get("platform") == "android":
+            adb = self._make_adb()
+            for phone in adb.devices():
+                if phone.serial == body.get("device_id") and phone.state == "device":
+                    return AndroidBackend(adb, adb.hydrate(phone))
+            raise ApiError(400, "Reconnect and unlock the selected phone, then check again.")
         if body.get("platform") != "windows":
             raise ApiError(400, "Choose a device first.")
         host = self._make_host()
@@ -101,7 +110,47 @@ class Api:
             "problem": problem,
             "fix": fix,
         }
-        return {"devices": [device]}
+        return {"devices": [device, *self._phones()]}
+
+    def _adb_folder(self, body: dict) -> dict:
+        folder = body.get("folder")
+        if not settings.adb_path(folder):
+            raise ApiError(400, "Enter the full path to the Platform-Tools folder containing adb or adb.exe.")
+        settings.save({**settings.load(), "adb_folder": folder})
+        return {}
+
+    def _phones(self) -> list[dict]:
+        adb = self._make_adb()
+        base = dict(platform="android", device_id="", label="Android phone", detail="USB",
+                    ready=False, can_restore=False)
+        if not adb.available:
+            return [dict(base, problem="ADB was not found.", setup=True,
+                         fix="Install Android SDK Platform-Tools or check the ADB environment variable.")]
+        try:
+            phones = adb.devices()
+        except AdbError as exc:
+            return [dict(base, problem=str(exc), setup=True,
+                         fix="Check your Platform-Tools installation and try again.")]
+        if not phones:
+            return [dict(base, problem="No phone detected.",
+                         fix="Connect your unlocked phone with a USB data cable and enable USB debugging.")]
+        rows = []
+        for phone in phones:
+            row = dict(base, device_id=phone.serial, detail=phone.serial)
+            if phone.state == "device":
+                try:
+                    info = adb.hydrate(phone)
+                    row.update(label=info.label, ready=True, can_restore=True, problem="", fix="")
+                    if len(phones) > 1:
+                        row.update(problem="Multiple phones connected.", fix="Check the serial number before choosing.")
+                except AdbError as exc:
+                    row.update(problem=str(exc), fix="Reconnect the phone and try again.")
+            elif phone.state == "unauthorized":
+                row.update(problem="Phone unauthorized.", fix="Unlock the phone and accept the USB debugging prompt.")
+            else:
+                row.update(problem=f"Phone is {phone.state}.", fix="Reconnect the cable and restart USB debugging.")
+            rows.append(row)
+        return rows
 
     def _apps(self, body: dict) -> dict:
         return {"apps": [asdict(item) for item in self._backend(body).items()]}
@@ -109,7 +158,7 @@ class Api:
     def _start_review(self, body: dict) -> dict:
         ids = _id_list(body.get("ids"))
         items = self._backend(body).review(ids)
-        review = {"id": secrets.token_urlsafe(16), "body": body, "ids": [item.id for item in items]}
+        review = {"id": secrets.token_urlsafe(16), "body": body, "items": items, "ids": [item.id for item in items]}
         with self._review_lock:
             self._review = review
         return {"review_id": review["id"], "apps": [asdict(item) for item in items]}
@@ -124,7 +173,10 @@ class Api:
         backend = self._backend(review["body"])
         try:
             job = self.jobs.start(
-                "apply", lambda on_event, should_stop: run_apply(backend, review["ids"], "ui", on_event, should_stop)
+                "apply", backend.target,
+                lambda on_event, should_stop: run_apply(
+                    backend, review["ids"], "ui", on_event, should_stop, reviewed=review["items"]
+                ),
             )
         except SelectionError as exc:
             raise ApiError(409, f"Your apps changed since the review, so nothing was removed. {exc}") from exc
@@ -166,7 +218,7 @@ class Api:
             raise ApiError(400, "Only apps removed by Debloat Kit can be restored here.")
         records = [recorded[app_id] for app_id in dict.fromkeys(ids)]
         job = self.jobs.start(
-            "restore", lambda on_event, should_stop: run_restore(backend, records, on_event, should_stop)
+            "restore", backend.target, lambda on_event, should_stop: run_restore(backend, records, on_event, should_stop)
         )
         return {"job_id": job.job_id}
 

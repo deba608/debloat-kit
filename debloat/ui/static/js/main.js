@@ -4,7 +4,7 @@ import { ClosedError, DeniedError, RequestError, post, signIn } from "./api.js";
 import * as views from "./views.js";
 
 const DONE = "debloat-done-job";
-const TICKS = "debloat-selected";
+const ticks = () => "debloat-selected:" + JSON.stringify(target());
 const find = (id) => document.getElementById(id);
 
 const state = {
@@ -41,10 +41,13 @@ function draw() {
   }
 
   const locked = ["loading", "progress", "closed"].includes(state.screen);
+  find("nav-device").disabled = locked;
+  if (state.screen === "device") find("nav-device").setAttribute("aria-current", "page");
+  else find("nav-device").removeAttribute("aria-current");
   const tab = state.screen === "history" ? "nav-history" : "nav-apps";
   for (const id of ["nav-apps", "nav-history"]) {
     find(id).disabled = locked || !state.device;
-    if (id === tab) find(id).setAttribute("aria-current", "page");
+    if (id === tab && state.device) find(id).setAttribute("aria-current", "page");
     else find(id).removeAttribute("aria-current");
   }
   find("quit").disabled = state.screen === "progress" || state.screen === "closed";
@@ -87,7 +90,7 @@ async function loadApps(error = "") {
   const { apps } = await post("/api/apps", target());
   if (mine !== visit) return;
   const open = apps.filter((app) => app.selectable);
-  const saved = state.selected || (sessionStorage.getItem(TICKS) ? new Set(JSON.parse(sessionStorage.getItem(TICKS))) : null);
+  const saved = state.selected || (sessionStorage.getItem(ticks()) ? new Set(JSON.parse(sessionStorage.getItem(ticks()))) : null);
   const ticked = open.filter((app) => (saved ? saved.has(app.id) : app.preselected));
   show("apps", { apps, selected: new Set(ticked.map((app) => app.id)), error });
 }
@@ -103,6 +106,13 @@ function finish(job) {
 
 /** Follow a job until it ends, starting with every event so far. */
 async function follow(job) {
+  const t = job.target;
+  if (state.device?.platform !== t.platform || state.device?.device_id !== t.device_id) {
+    state.device = state.devices.find((d) => d.ready && d.platform === t.platform && d.device_id === t.device_id)
+      || { ...t, detail: t.device_id };
+    state.selected = JSON.parse(sessionStorage.getItem(ticks()) || "null");
+    if (state.selected) state.selected = new Set(state.selected);
+  }
   const mine = (following += 1);
   if (job.running) show("progress", { job });
   else finish(job);
@@ -141,17 +151,16 @@ async function startJob(route, body, onError) {
   return follow(await currentJob());
 }
 
-async function start() {
+async function start(folder) {
   await attempt(
     async () => {
-      wait("Looking at this device");
+      wait("Checking devices");
+      if (typeof folder === "string") await post("/api/adb-folder", { folder });
       const { devices } = await post("/api/devices");
-      const device = devices.find((item) => item.ready) || null;
-      Object.assign(state, { devices, device });
+      Object.assign(state, { devices, device: null, selected: null, query: "", showLocked: false });
       const job = await currentJob();
-      if (device && job && (job.running || job.job_id !== sessionStorage.getItem(DONE))) return follow(job);
-      if (!device) return show("device");
-      return loadApps();
+      if (job && (job.running || job.job_id !== sessionStorage.getItem(DONE))) return follow(job);
+      return show("device");
     },
     (error) => show("device", { error }),
   );
@@ -159,6 +168,10 @@ async function start() {
 
 const actions = {
   start,
+  choose: (device) => {
+    Object.assign(state, { device, selected: null, query: "", showLocked: false });
+    return attempt(() => loadApps(), (error) => show("device", { device: null, error }));
+  },
 
   review: () =>
     attempt(
@@ -172,7 +185,7 @@ const actions = {
       (error) => loadApps(error),
     ),
 
-  remember: () => sessionStorage.setItem(TICKS, JSON.stringify([...state.selected])),
+  remember: () => sessionStorage.setItem(ticks(), JSON.stringify([...state.selected])),
 
   backToApps: () => show("apps"),
 
@@ -224,6 +237,11 @@ async function openHistory(error = "") {
 const leaveResults = () => {
   if (state.screen === "results") sessionStorage.setItem(DONE, state.job.job_id);
 };
+
+find("nav-device").addEventListener("click", () => {
+  leaveResults();
+  start();
+});
 
 find("nav-apps").addEventListener("click", () => {
   if (state.screen === "apps") return;

@@ -1,8 +1,18 @@
 # Android Guide — from zero to debloated
 
-This guide takes you from a stock Android phone with no tools installed to a clean, debloated phone you can undo at any time. It uses **ADB** (Android Debug Bridge) and **Debloat Kit**, with **no root**, **no bootloader unlock**, and **no changes to the system partition**.
+This guide takes you from a stock Android phone with no tools installed to a reviewed selection of apps to remove. It uses **ADB** (Android Debug Bridge) and **Debloat Kit**, with **no root**, **no bootloader unlock**, and **no changes to the system partition**.
 
 If you only read one section, read [Safety rules](#safety-rules) and [The five commands in order](#the-five-commands-in-order).
+
+## Android in the browser
+
+Start this checkout with `python -m debloat ui` or open the [Windows build](packaging.md). Choose **Devices**. On a computer without ADB, follow the Google Platform-Tools link, extract the ZIP, and enter the absolute path to the folder containing `adb.exe` (Windows) or executable `adb` (Linux and macOS). Only use tools you trust. The app never downloads ADB.
+
+**Save folder and check** stores the path in `~/.debloat-kit/settings.json` (or under `DEBLOAT_HOME`). Both interfaces check the `ADB` environment variable first, then the saved folder, then `PATH`. Clear an outdated override before trying again.
+
+Enable USB debugging, connect with a data cable, unlock the phone and approve this computer. Select **Check again**. If multiple phones appear, match the serial number before choosing **Use phone**. Only safe system apps start selected. Other apps may be your own installations and may require a fresh download. Read the restore status before confirming removal.
+
+Keep the phone connected. If interrupted, reconnect the same phone and check **History**. Restart after removal, test calls and messages and turn off USB debugging when finished.
 
 **Contents**
 

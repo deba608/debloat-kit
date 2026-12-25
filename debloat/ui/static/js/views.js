@@ -51,7 +51,7 @@ const recordName = (record) => record.name || recordId(record);
 
 function undoText(app, device) {
   if (app.undo === "manual") return "Reinstall from Microsoft Store";
-  if (app.undo !== "automatic") return "May not be possible to restore";
+  if (app.undo !== "automatic") return "You may have installed this yourself. Restore may fail.";
   return device.can_restore ? "Can be restored" : "Reinstall by hand (no winget)";
 }
 
@@ -75,13 +75,39 @@ export function closed(state) {
 }
 
 export function device(state, actions) {
-  const blocked = state.devices.filter((item) => !item.ready);
+  const folder = h("input", { id: "adb-folder", type: "text", required: true, autocomplete: "off" });
+  const setup = h("form", { class: "setup", onsubmit: (event) => {
+    event.preventDefault();
+    actions.start(folder.value.trim());
+  } },
+    h("a", { href: "https://developer.android.com/tools/releases/platform-tools", target: "_blank", rel: "noopener noreferrer" },
+      "Download Platform-Tools from Google"),
+    h("label", { for: "adb-folder" }, "Extract the ZIP and enter the full path to the folder containing adb or adb.exe."),
+    folder, h("button", { type: "submit" }, "Save folder and check"),
+  );
+  const choice = (item) => {
+    const phone = item.platform === "android";
+    const title = phone ? "Android phone" : "This PC";
+    const name = phone && !item.device_id ? "" : [item.label, item.detail].join(" / ");
+    return h("section", { class: "choice" },
+      h("h2", {}, title),
+      name ? h("p", {}, name) : "",
+      item.problem ? h("p", {}, h("strong", {}, item.problem), " ", item.fix) : "",
+      item.ready ? button(phone ? "Use phone " + item.device_id : "Use this PC", () => actions.choose(item), "main") : "",
+    );
+  };
   return {
     view: [
-      intro("This device is not ready yet"),
+      intro("Choose a device", "Review apps on one device at a time."),
       errorNote(state),
-      blocked.map((item) => note(`${item.label}: ${item.problem}`, item.fix)),
-      h("div", { class: "actions" }, button("Check again", actions.start, "main")),
+      state.devices.map(choice),
+      state.devices.some((item) => item.setup) ? setup : "",
+      h("details", { class: "choice" },
+        h("summary", {}, "Connect an Android phone"),
+        h("p", {}, "In Settings, open About phone and tap Build number seven times. Open Developer options and turn on USB debugging."),
+        h("p", {}, "Connect with a USB data cable. Unlock the phone and allow debugging only if you trust this computer. Then choose Check again."),
+      ),
+      button("Check again", actions.start),
     ],
   };
 }
@@ -125,7 +151,7 @@ export function apps(state, actions) {
   const optional = open.filter((app) => app.rating !== "safe");
   const locked = state.apps.filter((app) => !app.selectable);
   const groups = [];
-  if (safe.length) groups.push(group(`Safe to remove (${safe.length})`, "Preinstalled Store apps start selected.", safe.map(row)));
+  if (safe.length) groups.push(group(`Safe to remove (${safe.length})`, target.platform === "android" ? "Only system apps start selected." : "Preinstalled Store apps start selected.", safe.map(row)));
   if (optional.length) groups.push(group(`Optional (${optional.length})`, "Keep these if you use them.", optional.map(row)));
   if (locked.length) {
     const lines = locked.map((app) => {
@@ -232,7 +258,7 @@ export function review(state, actions) {
   const back = button("Back", actions.backToApps);
   return {
     view: [
-      intro("Review removal", `${plural(list.length)} will be removed from ${state.device.label}.`),
+      intro("Review removal", `${plural(list.length)} will be removed from ${state.device.label}${state.device.platform === "android" ? " / " + state.device.device_id : ""}.`),
       errorNote(state),
       risky.length ? group("Save your data first", "Removing these can delete your data.", risky.map(show)) : "",
       byHand.length ? group("Cannot be restored automatically", "You would have to reinstall these yourself.", byHand.map(show)) : "",
@@ -271,7 +297,7 @@ export function progress(state, actions) {
   if (current) rows.push(line("", "~", current.name || current.app_id, current.app_id, `${verb} now`));
   return {
     view: [
-      intro(title, "Keep this device on. Windows may ask for permission."),
+      intro(title, state.device.platform === "android" ? "Keep the phone connected." : "Keep this device on. Windows may ask for permission."),
       errorNote(state),
       h("progress", { max: job.total || 1, value: done.length, "aria-label": `${done.length} of ${job.total} finished` }),
       h("ul", { class: "lines" }, rows),
@@ -298,6 +324,8 @@ export function results(state, actions) {
     view: [
       intro(`${word} ${good.length} of ${plural(job.total)}`, stopped),
       errorNote(state),
+      removed.length && state.device.platform === "android"
+        ? note("Restart the phone", "After restarting, test calls and messages.") : "",
       job.error ? note("The run ended early.", job.error, true) : "",
       failed.length ? group(`Failed (${failed.length})`, "", failed.map(outcome)) : "",
       manual.length ? group(`Reinstall by hand (${manual.length})`, "These could not be restored automatically.", manual.map(outcome)) : "",
@@ -359,7 +387,7 @@ export function history(state, actions) {
   return {
     view,
     bar: [
-      h("p", { class: "count" }, `${plural(restorable.length)} can be brought back`),
+      h("p", { class: "count" }, `${plural(restorable.length)} available to try restoring`),
       h("div", { class: "actions" }, button(`Restore all ${restorable.length}`, () => actions.restore(restorable), "main")),
     ],
   };
