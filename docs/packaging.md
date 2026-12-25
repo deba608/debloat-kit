@@ -1,0 +1,40 @@
+# Windows executable
+
+The Windows build opens the local browser interface for this PC and Android phones. Python is included. ADB, PowerShell and winget are external tools. The published v1.0.0 release is source-only. The executable in this checkout is an **unsigned test build** pending checks on a disposable Windows VM and a real test phone.
+
+## Verify and open
+
+For local builds, open the `dist` folder. For a release that offers binaries, get `DebloatKit.exe` and `DebloatKit.exe.sha256` together from the [same release](https://github.com/deba608/debloat-kit/releases). In PowerShell in that folder, run
+
+```powershell
+$expected = ((Get-Content .\DebloatKit.exe.sha256 -Raw) -split '\s+')[0]
+$actual = (Get-FileHash .\DebloatKit.exe -Algorithm SHA256).Hash
+if ($actual -ne $expected) { throw "Checksum mismatch. Do not run this file." }
+"Checksum matches"
+```
+
+A match checks file integrity. It cannot establish who published the files. Windows SmartScreen may warn because the build is unsigned. Stop if the source is unfamiliar or your organization blocks the file. Keep Windows protections enabled.
+
+1. Double-click **DebloatKit.exe** as a standard user. A classic app uninstaller may separately ask for permission.
+2. Choose **Use this PC** or [connect a phone](android.md#android-in-the-browser). Check the device name and serial before reviewing any removal.
+3. Read the restore status for each app and back up personal data. Reinstalling an app may leave its data missing.
+4. Open **History** on the same device to try a restore. Use **Quit** to close the local server. Keep the records in `%USERPROFILE%\.debloat-kit` or your custom `DEBLOAT_HOME`.
+
+If the page does not open, check your default browser. With the Python version, `python -m debloat ui --no-browser` prints a one-time local address. Keep it private.
+
+## Build from source
+
+From a Windows checkout with Python 3.14, use a virtual environment. In PowerShell run
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install PyInstaller==6.22.1
+.\tools\build.ps1
+```
+
+The script runs the unit suite, bundles the catalogs and UI, then runs the executable with `--self-test` from the temporary directory. This check starts the loopback server, loads every UI asset and both catalogs, authenticates and quits. It never scans a device. A successful build writes the executable and checksum to `dist`.
+
+For optional browser regression tests, install Chrome and run `python -m pip install playwright` followed by `python -m tests.browser_smoke`. These checks use simulated devices and temporary history. For a manual demo, run `python -m tests.ui_demo --phone two` and open the printed address.
+
+See the [packaging checklist](superpowers/plans/2026-12-25-packaging.md) for the remaining release checks. Never test removals on a development PC.

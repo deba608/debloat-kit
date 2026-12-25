@@ -8,7 +8,7 @@ from typing import Callable
 
 from .. import state as state_store
 from .lock import RunLock
-from .model import AppItem, Backend
+from .model import AppItem, Backend, SelectionError
 
 
 @dataclass(frozen=True)
@@ -92,6 +92,7 @@ def run_apply(
     profile: str,
     on_event: Callable[[Event], None] = _ignore,
     should_stop: Callable[[], bool] = _never,
+    *, reviewed: list[AppItem] | None = None,
 ) -> RunResult:
     """Remove the selected apps, saving after each one.
 
@@ -101,6 +102,8 @@ def run_apply(
     target = backend.target
     with RunLock():
         items = backend.review(ids)
+        if reviewed is not None and items != reviewed:
+            raise SelectionError("App details or restore options changed.", ids)
         total = len(items)
         planned = [backend.record(item) for item in items]
         state = state_store.load_state()

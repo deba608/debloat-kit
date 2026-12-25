@@ -6,7 +6,8 @@ from debloat import state as state_store
 from debloat.engine import RunLock
 from debloat.ui.api import Api
 from debloat.windows.system import Win32App, WinHostError
-from tests.fakes import FakeHost
+from debloat.android.adb import Device
+from tests.fakes import FakeHost, FakeAdb, SAFE_THREE
 from tests.test_engine_run import EngineTestCase
 
 NEWS, HELP, STORE, DROPBOX = "Microsoft.BingNews", "Microsoft.GetHelp", "Microsoft.WindowsStore", "Dropbox.Dropbox"
@@ -33,7 +34,8 @@ class ApiTestCase(EngineTestCase):
     def use(self, host):
         self.host = host
         self.quit = threading.Event()
-        self.api = Api(self.quit, make_host=lambda: host)
+        self.adb = FakeAdb(SAFE_THREE, system={"com.facebook.katana"})
+        self.api = Api(self.quit, make_host=lambda: host, make_adb=lambda: self.adb)
 
     def ok(self, route, **body):
         status, reply = self.api.handle(route, body)
@@ -57,6 +59,66 @@ class ApiTestCase(EngineTestCase):
                 return job
             time.sleep(0.01)
         self.fail("job did not finish")
+
+
+class PhoneTests(ApiTestCase):
+    target = {"platform": "android", "device_id": "SERIAL1"}
+
+    def test_folder(self):
+        import os
+        from debloat import settings
+        home = state_store.home_dir()
+        self.fails(400, "/api/adb-folder", folder=str(home))
+        self.assertEqual(settings.load(), {})
+        tool = home / ("adb.exe" if os.name == "nt" else "adb")
+        tool.touch()
+        tool.chmod(0o755)
+        self.ok("/api/adb-folder", folder=str(home))
+        self.assertEqual(settings.load()["adb_folder"], str(home))
+        self.fails(400, "/api/adb-folder", folder=".")
+        self.assertEqual(settings.load()["adb_folder"], str(home))
+
+    def test_setup(self):
+        def phones():
+            return self.ok("/api/devices")["devices"][1:]
+        self.adb.available = False
+        self.assertIn("ADB", phones()[0]["problem"])
+        self.adb.available = True
+        for status in ("unauthorized", "offline", "no phone"):
+            self.adb.device_list = [] if status == "no phone" else [Device("S", status)]
+            phone, = phones()
+            self.assertFalse(phone["ready"])
+            self.assertIn(status, phone["problem"].lower())
+            self.assertTrue(phone["fix"])
+        self.adb.device_list = [Device("A", "device"), Device("B", "device")]
+        self.assertEqual([d["device_id"] for d in phones()], ["A", "B"])
+        self.assertTrue(all(d["ready"] and d["problem"] and d["fix"] for d in phones()))
+
+    def test_review_bound_to_serial(self):
+        apps = self.ok("/api/apps", **self.target)["apps"]
+        self.assertEqual({a["id"] for a in apps if a["preselected"]}, self.adb.system)
+        ids = ["com.facebook.katana"]
+        review = self.ok("/api/review", **self.target, ids=ids)
+        self.adb.device_list = [Device("B", "device")]
+        self.fails(400, "/api/apply", review_id=review["review_id"])
+        self.assertFalse(self.adb.uninstall_calls)
+
+    def test_undo_changed_since_review(self):
+        review = self.ok("/api/review", **self.target, ids=list(self.adb.system))
+        self.adb.system.clear()
+        self.fails(409, "/api/apply", review_id=review["review_id"])
+        self.assertFalse(self.adb.uninstall_calls)
+
+    def test_phone_restore(self):
+        ids = ["com.facebook.katana"]
+        review = self.ok("/api/review", **self.target, ids=ids)
+        self.ok("/api/apply", review_id=review["review_id"])
+        self.assertFalse(self.finish()["error"])
+        self.assertEqual(self.finish()["target"]["device_id"], "SERIAL1")
+        self.assertEqual(self.adb.uninstall_calls, ids)
+        self.ok("/api/restore", **self.target, ids=ids)
+        self.assertFalse(self.finish()["error"])
+        self.assertEqual(self.adb.install_calls, ids)
 
 
 class DeviceApiTests(ApiTestCase):

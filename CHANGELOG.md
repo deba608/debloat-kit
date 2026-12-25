@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Choose a PC or Android phone in the browser. Identify phones by serial, save the Platform-Tools folder, and review removal and restore history per device.
+- Build an unsigned, standalone Windows executable with an offline startup check and SHA-256 checksum. See [packaging](docs/packaging.md).
+
+### Fixed
+
+- Clear selections when restore options change and reject stale reviews before removal. Return to the device picker if a phone disconnects before review.
+
 ## [1.0.0] - 2026-12-25
 
 ### Added

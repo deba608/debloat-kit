@@ -18,6 +18,7 @@ class StaticTests(unittest.TestCase):
 
     def test_no_outside_addresses(self):
         for name, text in TEXT.items():
+            text = text.replace('href: "https://developer.android.com/tools/releases/platform-tools"', "")
             text = text.replace("http://www.w3.org/2000/svg", "")
             self.assertIsNone(re.search(r"https?://|url\(\s*[\"']?//", text), name)
 
@@ -41,7 +42,7 @@ class StaticTests(unittest.TestCase):
 
         from debloat.ui.api import Api
 
-        used = set(re.findall(r'"(/api/[a-z/]+)"', "".join(TEXT.values())))
+        used = set(re.findall(r'"(/api/[a-z/-]+)"', "".join(TEXT.values())))
         self.assertEqual(used - {"/api/session"}, Api(threading.Event()).routes)
 
 

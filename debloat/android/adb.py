@@ -5,8 +5,10 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass, replace
 
+from .. import settings
 from ..errors import DebloatError
 
 
@@ -74,7 +76,7 @@ def find_adb() -> str | None:
     env = os.environ.get("ADB")
     if env:
         return env
-    return shutil.which("adb")
+    return settings.adb_path(settings.load().get("adb_folder")) or shutil.which("adb")
 
 
 def _combined(proc: subprocess.CompletedProcess) -> str:
@@ -104,12 +106,13 @@ class Adb:
             proc = subprocess.run(
                 [self.executable, *args],
                 capture_output=True,
+                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" and getattr(sys, "frozen", False) else 0,
                 text=True,
                 encoding="utf-8",
                 errors="replace",
                 timeout=timeout or self.timeout,
             )
-        except FileNotFoundError as exc:
+        except OSError as exc:
             raise AdbError(f"Could not run adb at '{self.executable}'.") from exc
         except subprocess.TimeoutExpired as exc:
             raise AdbError(f"ADB command timed out: adb {' '.join(args)}") from exc

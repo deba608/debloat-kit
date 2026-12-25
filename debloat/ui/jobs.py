@@ -7,7 +7,7 @@ import threading
 from dataclasses import asdict
 from typing import Callable
 
-from ..engine import Event, RunResult
+from ..engine import Event, RunResult, Target
 from ..errors import DebloatError
 
 
@@ -16,9 +16,10 @@ class JobBusyError(DebloatError):
 
 
 class Job:
-    def __init__(self, kind: str, run: Callable[..., RunResult]):
+    def __init__(self, kind: str, target: Target, run: Callable[..., RunResult]):
         self.job_id = secrets.token_urlsafe(8)
         self.kind = kind
+        self.target = target
         self.running = True
         self.stop = threading.Event()
         self.failure: BaseException | None = None
@@ -55,6 +56,7 @@ class Job:
         return {
             "job_id": self.job_id,
             "kind": self.kind,
+            "target": asdict(self.target),
             "running": running,
             "stopping": running and self.stop.is_set(),
             "total": events[0]["total"] if events else 0,
@@ -75,12 +77,12 @@ class Jobs:
     def busy(self) -> bool:
         return self.current is not None and self.current.running
 
-    def start(self, kind: str, run: Callable[..., RunResult]) -> Job:
+    def start(self, kind: str, target: Target, run: Callable[..., RunResult]) -> Job:
         """Start a job and wait until it begins. Raises its error if it never does."""
         with self._lock:
             if self.busy:
                 raise JobBusyError("A removal or restore is already running.")
-            previous, job = self.current, Job(kind, run)
+            previous, job = self.current, Job(kind, target, run)
             self.current = job
             job.thread.start()
         job.started.wait()

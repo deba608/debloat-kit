@@ -1,8 +1,18 @@
 # Android Guide — from zero to debloated
 
-This guide takes you from a stock Android phone with no tools installed to a clean, debloated phone you can undo at any time. It uses **ADB** (Android Debug Bridge) and **Debloat Kit**, with **no root**, **no bootloader unlock**, and **no changes to the system partition**.
+This guide takes you from a stock Android phone with no tools installed to a reviewed selection of apps to remove. It uses **ADB** (Android Debug Bridge) and **Debloat Kit**, with **no root**, **no bootloader unlock**, and **no changes to the system partition**.
 
 If you only read one section, read [Safety rules](#safety-rules) and [The five commands in order](#the-five-commands-in-order).
+
+## Android in the browser
+
+Start this checkout with `python -m debloat ui` or open the [Windows build](packaging.md). Choose **Devices**. On a computer without ADB, follow the Google Platform-Tools link, extract the ZIP, and enter the absolute path to the folder containing `adb.exe` (Windows) or executable `adb` (Linux and macOS). Only use tools you trust. The app never downloads ADB.
+
+**Save folder and check** stores the path in `~/.debloat-kit/settings.json` (or under `DEBLOAT_HOME`). Both interfaces check the `ADB` environment variable first, then the saved folder, then `PATH`. Clear an outdated override before trying again.
+
+Enable USB debugging, connect with a data cable, unlock the phone and approve this computer. Select **Check again**. If multiple phones appear, match the serial number before choosing **Use phone**. Only safe system apps start selected. Other apps may be your own installations and may require a fresh download. Read the restore status before confirming removal.
+
+Keep the phone connected. If interrupted, reconnect the same phone and check **History**. Restart after removal, test calls and messages and turn off USB debugging when finished.
 
 **Contents**
 
@@ -62,7 +72,7 @@ Read these before touching anything:
 6. **Keep the phone unlocked and connected** while `apply` runs. If a USB connection drops, the operation simply stops at that package; reconnect and rerun `plan`/`apply` to continue with what is left.
 7. **Do not use `pm uninstall` without `--user 0`**, and do not follow random lists of "safe to remove" packages from the internet without checking. Debloat Kit's guard exists for a reason.
 8. **Back up what matters** (photos, messages, authenticator seeds) before any maintenance on your phone, even though this tool does not wipe data.
-9. **The tool is new (v0.1.0).** `plan` is always read-only. When in doubt, share the `plan --json` output in an issue before applying.
+9. **Review first.** `plan` is always read-only. When in doubt, share the `plan --json` output in an issue before applying.
 
 ---
 
@@ -552,7 +562,7 @@ The catalog only lists packages that were reviewed. New packages arrive through 
 
 ## Manual package reference
 
-The full catalog lives in [`debloat/data/android_packages.json`](../debloat/data/android_packages.json) (68 entries in v0.1.0: 32 `safe`, 25 `advanced`, 2 `unsafe`, 9 `never`). Run `debloat android scan` to see which of them are installed on your phone. Highlights:
+The full catalog lives in [`debloat/data/android_packages.json`](../debloat/data/android_packages.json) (68 entries: 32 `safe`, 25 `advanced`, 2 `unsafe`, 9 `never`). Run `debloat android scan` to see which of them are installed on your phone. Highlights:
 
 | Package | App | Rating |
 | --- | --- | --- |

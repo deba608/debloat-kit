@@ -7,7 +7,7 @@
 
 <p align="center">
   <b>Safely remove preinstalled bloatware from Android phones and Windows PCs.</b><br>
-  Preview every change first, keep it reversible, and skip the root hacks and registry "optimizers".
+  Preview every change first, check restore options, and skip the root hacks and registry "optimizers".
 </p>
 
 <p align="center">
@@ -19,7 +19,9 @@
 
 ---
 
-Debloat Kit is one command-line tool with one workflow for two platforms:
+Use the [local browser interface](#browser-ui-windows-and-android) to review and remove apps on Windows and Android. This checkout adds Android browser support and a [Windows executable build](docs/packaging.md) beyond the published v1.0.0 release.
+
+The command line supports both platforms too.
 
 ```bash
 # Android phone over ADB (no root)
@@ -60,7 +62,9 @@ Every command is **catalog-driven**: it only touches apps that have been rated a
 
 ## Quick start
 
-**Requirements:** Python 3.9+; ADB (Android SDK Platform-Tools) for Android; PowerShell + winget for Windows classic apps and Store restores.
+**Windows test build** — Verify the [unsigned executable](docs/packaging.md) and double-click `DebloatKit.exe`. No Python installation is needed.
+
+**From source** — Python 3.9+; ADB (Android SDK Platform-Tools) for Android; PowerShell + winget for Windows classic apps and Store restores.
 
 ```bash
 git clone https://github.com/deba608/debloat-kit.git
@@ -77,13 +81,13 @@ debloat --version
 
 > Not on PyPI yet. If `debloat` is not recognized after installing, use `python -m debloat` from the repo folder instead. On Windows, run PowerShell in the repo folder.
 
-### Browser UI (Windows)
+### Browser UI (Windows and Android)
 
 ```powershell
 debloat ui
 ```
 
-This opens a page where you choose apps, review the list, remove them, and bring them back from History. It follows the same safety rules as the commands below. Only this PC can reach the page, and Debloat Kit closes by itself about two minutes after you close it. Android phones still need the commands.
+This opens a page where you choose apps, review the list, remove them, and bring them back from History. It follows the same safety rules as the commands below. Only this PC can reach the page, and Debloat Kit closes by itself about two minutes after you close it. Choose **Use this PC** or [connect a phone](docs/android.md#android-in-the-browser). Check the serial number when several phones are connected.
 
 ### Android in 30 seconds
 
@@ -118,7 +122,7 @@ Full walkthrough (manual PowerShell, OEM trials like McAfee/Norton, all-users re
 
 ---
 
-## What's in v0.1.0
+## Features and app catalogs
 
 - **Android**
   - 68 catalog packages: 32 `safe`, 25 `advanced`, 2 `unsafe`, 9 `never` (AOSP/Google, Samsung, Xiaomi, plus common preloads from Meta, Microsoft, Google, Amazon, Netflix, Spotify, LinkedIn).
@@ -135,7 +139,7 @@ Full walkthrough (manual PowerShell, OEM trials like McAfee/Norton, all-users re
   - Confirmation prompt before any change, backup written before the first removal, state recorded after each app.
   - Unit tests that run without a phone, and Windows tests that run without touching a real PC.
 
-**Not in scope (v0.1.0):** registry tweaks, disabling services/tasks/telemetry policies, all-users Windows deprovisioning (covered manually in the guide), rooting/flashing, macOS/Linux/iOS debloat.
+**Not in scope:** registry tweaks, disabling services/tasks/telemetry policies, all-users Windows deprovisioning (covered manually in the guide), rooting/flashing, macOS/Linux/iOS debloat.
 
 ---
 
@@ -272,12 +276,13 @@ Everything is stored under `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` on W
 - [x] Automated tests on Windows and Linux (GitHub Actions)
 - [x] Shared engine for the CLI and the UI ([plan](docs/superpowers/plans/2026-12-25-shared-engine.md))
 - [x] Local browser UI for Windows, `debloat ui` ([plan](docs/superpowers/plans/2026-12-25-local-ui.md))
-- [ ] Android phones in the browser UI
-- [ ] Windows `.exe` that opens the UI without installing Python
+- [x] Android phones in the browser UI
+- [x] [Windows executable build](docs/packaging.md) that opens the UI without installing Python
+- [ ] Validate real removal and restore on test devices and publish the verified executable and checksum
 - [ ] Android `--profile minimal` and per-category filters
 - [ ] Windows deprovisioning option (`--all-users`) with an explicit admin warning
 - [ ] Optional `--dry-run` alias and shell completion
-- [x] Tagged release and changelog ([v0.1.0](https://github.com/deba608/debloat-kit/releases/tag/v0.1.0))
+- [x] Tagged release and changelog ([v1.0.0](https://github.com/deba608/debloat-kit/releases/tag/v1.0.0))
 
 ---
 

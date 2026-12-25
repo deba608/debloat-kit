@@ -12,10 +12,10 @@ This is the starting point for all Debloat Kit documentation. Pick your platform
 
 ## What Debloat Kit is
 
-Debloat Kit is a small command-line tool that removes **preinstalled bloatware** from two kinds of devices using one workflow:
+The browser interface and command line remove **preinstalled bloatware** from two kinds of devices using one workflow:
 
-- **Android phones** over ADB — removed for user 0 only, no root, reversible.
-- **Windows PCs** — Microsoft Store (Appx) apps removed for your Windows user, classic (Win32) apps uninstalled with winget, reversible.
+- **Android phones** over ADB — removed for user 0 only, no root. System apps can often be restored.
+- **Windows PCs** — Microsoft Store (Appx) apps removed for your Windows user, classic (Win32) apps uninstalled with winget. Restore options depend on the app.
 
 It is **catalog-driven**. The tool only acts on entries that have been reviewed, given a safety rating, and explained in plain language. It never runs arbitrary "optimization" scripts, never edits the registry, never disables services, and never touches the system partition.
 
@@ -26,7 +26,7 @@ It is **catalog-driven**. The tool only acts on entries that have been reviewed,
 | | Android | Windows |
 | --- | --- | --- |
 | Computer OS | Windows, macOS or Linux (anything with Python + ADB) | Windows 10 or 11 |
-| Python | 3.9+ | 3.9+ |
+| Python for source installs | 3.9+ | 3.9+ |
 | Extra tools | Android SDK Platform-Tools (`adb`) | PowerShell 5.1+ (built in); winget for classic apps and Store restores |
 | Device access | USB cable (or wireless debugging on Android 11+) with USB debugging enabled | Local user account (admin only for classic app uninstallers that ask for it) |
 | Root / admin | Not required | Not required for Store apps |
@@ -34,6 +34,8 @@ It is **catalog-driven**. The tool only acts on entries that have been reviewed,
 ---
 
 ## Install and run
+
+For a standalone Windows build, [verify and open the executable](packaging.md). From source, run `python -m debloat ui` in the repository. Choose **Use this PC** or [set up Android](android.md#android-in-the-browser). The address is local to this computer and expires when the server closes.
 
 You can run the tool straight from a clone without installing it:
 
@@ -199,7 +201,7 @@ Keep the `backups/` folder until you are happy with the result. The backup is a 
 - No root, no custom ROMs, no flashing, no Magisk modules, no deleting from `/system`.
 - No registry edits, no disabling Windows services, scheduled tasks, telemetry policies, Defender, Windows Update, Edge or the Microsoft Store.
 - No "one-click optimizer", no unattended removal of apps outside the catalog, no telemetry uploads.
-- No all-users Windows removal from the CLI in v0.1.0 — the [Windows guide](windows.md#removing-an-app-for-all-users-and-new-accounts-optional) shows the manual PowerShell commands, with an admin warning.
+- No all-users Windows removal from the CLI — the [Windows guide](windows.md#removing-an-app-for-all-users-and-new-accounts-optional) shows the manual PowerShell commands, with an admin warning.
 - No macOS/Linux/iOS debloating.
 
 If you need deeper changes, the platform guides explain the manual options and what they risk. Debloat Kit stays small and reversible on purpose.

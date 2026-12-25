@@ -6,12 +6,15 @@ import threading
 import time
 import webbrowser
 
+from typing import Callable
+
 from .api import Api
 from .server import make_server
 from .session import Session
 
 
-def run_ui(open_browser: bool = True, api: Api | None = None, quit_event: threading.Event | None = None) -> int:
+def run_ui(open_browser: bool = True, api: Api | None = None, quit_event: threading.Event | None = None,
+           *, opener: Callable[[str], bool] | None = None) -> int:
     """Serve the page until the user quits or no page has checked in for two minutes."""
     quit_event = quit_event or threading.Event()
     api = api or Api(quit_event)
@@ -20,7 +23,7 @@ def run_ui(open_browser: bool = True, api: Api | None = None, quit_event: thread
     url = f"http://127.0.0.1:{server.server_address[1]}/#{session.launch_token}"
     threading.Thread(target=server.serve_forever, name="debloat-ui", daemon=True).start()
     try:
-        if open_browser and webbrowser.open(url):
+        if open_browser and (opener or webbrowser.open)(url):
             print("Debloat Kit is open in your browser. Close the page or press Ctrl+C here to quit.")
         else:
             print(f"Open this address in a browser on this PC. It works once:\n{url}")

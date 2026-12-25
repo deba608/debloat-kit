@@ -8,6 +8,7 @@ import platform
 import re
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass
 
 from ..errors import DebloatError
@@ -95,6 +96,8 @@ class WindowsHost:
         # With shield, Ctrl+C in our console does not reach the tools we started.
         # The value is CREATE_NEW_PROCESS_GROUP, which subprocess only has on Windows.
         self.creationflags = 0x200 if shield else 0
+        if getattr(sys, "frozen", False) and os.name == "nt":
+            self.creationflags |= subprocess.CREATE_NO_WINDOW
 
     @property
     def is_windows(self) -> bool:

@@ -1,6 +1,6 @@
 # Windows Guide — from zero to a cleaner PC
 
-This guide takes you from a stock Windows 10 or 11 PC to a cleaner PC with fewer preinstalled apps — using **Debloat Kit** for the safe, reversible part, and showing you the manual options for everything else. No registry hacks, no "optimizer" scripts, no disabled services, no broken updates.
+This guide takes you from a stock Windows 10 or 11 PC to a cleaner PC with fewer preinstalled apps — using **Debloat Kit** for catalog apps, and showing you the manual options for everything else. No registry hacks, no "optimizer" scripts, no disabled services, no broken updates.
 
 If you only read one section, read [Safety rules](#safety-rules) and [The five commands in order](#the-five-commands-in-order).
 
@@ -50,7 +50,7 @@ Store apps are found with `Get-AppxPackage` (fast, no admin) and matched by exac
 5. **Keep one working browser, a PDF reader, your OEM's update tool, and your audio/network drivers.** Debloat Kit does not remove drivers or Edge, but manual removal can.
 6. **Keep your own backup** of important files before doing any system maintenance, even though this tool only removes apps.
 7. **No admin is required for Store apps.** If a classic app installer shows a UAC prompt, read it before approving.
-8. **The tool is new (v0.1.0).** Always run `plan` first; when in doubt, paste the `plan --json` output into an issue before applying.
+8. **Review first.** Always run `plan` first; when in doubt, paste the `plan --json` output into an issue before applying.
 9. **Never run "debloat" batch/PowerShell scripts from random sites** that disable Defender, Windows Update, telemetry services, or edit the registry. Those changes are hard to reverse and frequently break updates. Debloat Kit deliberately does not do them.
 
 ---
@@ -119,7 +119,7 @@ You should see `debloat 0.1.0`.
 debloat ui
 ```
 
-A page opens in your browser:
+Alternatively, [verify and open the unsigned Windows build](packaging.md) without installing Python. Choose **Use this PC** on the Devices page.
 
 1. **Choose:** safe Store apps start selected. Optional and classic apps do not. Protected apps cannot be selected.
 2. **Review:** check the exact list. Apps that hold your data and apps that cannot be restored automatically are listed separately.
@@ -536,7 +536,7 @@ Python, PowerShell, and winget run on ARM64 Windows. Appx removal for your user 
 No. Debloat Kit only removes preinstalled apps. Use **Settings → System → Storage → Storage Sense / Temporary files** for junk.
 
 **Why does the catalog only have 8 classic apps?**
-Because classic app removal is delegated to winget, and every entry needs a verified exact winget ID. In v0.1.0 these were verified: Dropbox, Spotify, ExpressVPN, Mailbird, Webroot SecureAnywhere, WinZip, Microsoft OneDrive, and Opera. More will be added as IDs are confirmed. Meanwhile, uninstall other classic programs from Settings → Apps → Installed apps.
+Because classic app removal is delegated to winget, and every entry needs a verified exact winget ID. The verified apps are Dropbox, Spotify, ExpressVPN, Mailbird, Webroot SecureAnywhere, WinZip, Microsoft OneDrive, and Opera. More will be added as IDs are confirmed. Meanwhile, uninstall other classic programs from Settings → Apps → Installed apps.
 
 **Why is app X not in the catalog?**
 Catalog entries are added when reviewed. Store apps are easy to verify (package name + optional Microsoft Store product ID for restore). Open an issue with the exact app ID (from `debloat windows scan --all` or `Get-AppxPackage`), what it is, and why you think it should be rated `safe` or `advanced`.
@@ -545,7 +545,7 @@ Catalog entries are added when reviewed. Store apps are easy to verify (package 
 
 ## App reference
 
-The full catalog is in [`debloat/data/windows_apps.json`](../debloat/data/windows_apps.json) — 61 entries in v0.1.0: 53 Store (`appx`) + 8 classic (`win32`); 30 `safe`, 19 `advanced`, 12 `never`. Run `debloat windows scan` to see which are installed on your PC.
+The full catalog is in [`debloat/data/windows_apps.json`](../debloat/data/windows_apps.json) — 61 entries: 53 Store (`appx`) + 8 classic (`win32`); 30 `safe`, 19 `advanced`, 12 `never`. Run `debloat windows scan` to see which are installed on your PC.
 
 ### Store (Appx) apps
 
