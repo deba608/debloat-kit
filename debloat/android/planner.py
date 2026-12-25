@@ -45,6 +45,8 @@ PROTECTED_PREFIXES = (
 
 def is_protected(package: str) -> bool:
     pkg = package.strip().lower()
+    if pkg in {"android.autoinstalls.config.samsung", "android.autoinstalls.config.motorola.layout"}:
+        return False
     if pkg in PROTECTED_EXACT:
         return True
     if "webview" in pkg:

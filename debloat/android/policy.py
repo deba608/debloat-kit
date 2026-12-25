@@ -120,6 +120,8 @@ def classify(info, uad):
         personal = p in KNOWN["personal"] or re.search(
             "messaging|banking|payment|wallet|whatsapp|calculator|clock|notes|filemanager|recorder|weather|music|"
             "widget|health|gesture|wellbeing|netflix|myjio|digilocker|aadhaar|aarogyasetu|umang", p+" "+text)
+        if rating == "Expert" and not feed:
+            remove = off
         dangerous = pkg in info.get("protected", set()) or safety(p, text, feed, info)
         unsafe = rating == "Unsafe" or (entry and entry.rating in ("never", "unsafe"))
         background = bool(not dangerous and not unsafe and sdk >= 24 and not disabled
@@ -129,7 +131,8 @@ def classify(info, uad):
                                             "caller.?id|authenticator|pushservice", p+" "+text))
         overlay = bool(pkg in info.get("overlays", ()) and not dangerous and not unsafe and
                        (store or re.search("weather|browser|shopping|video|game|music|news|market", p))
-                       and not re.search("truecaller|screenrecorder|caller.?id|incall", p))
+                       and (store or pkg in info.get("launchable", ()) or sdk < 24)
+                       and not re.search("truecaller|screenrecorder|caller.?id|incall|videoplayer|messaging|showcaller|hiya", p))
 
         def add(group, action, reason):
             rows.append(dict(package=pkg, name=name, group=group, action=action, reason=reason,

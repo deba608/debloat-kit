@@ -33,6 +33,7 @@ class Actions:
         self.successes = []
         self.on_success = None
         self.on_failure = None
+        self.on_restore = None
         self.confirm = None
         self._undo = []
         self._buckets = set()
@@ -231,7 +232,8 @@ class Actions:
         for index, row in enumerate(pending):
             p, group, action = row["package"], row["group"], row["action"]
             if (not _NAME.fullmatch(p) or p not in self.info["installed"] or
-                    p in self.info["protected"] or is_protected(p) or p in self.info["disabled"]
+                    p in self.info["protected"] or is_protected(p) or
+                    (p in self.info["disabled"] and action not in {"mute", "uninstall"})
                     or (action == "background" and not row.get("can_background", group == "C"))
                     or (action == "mute" and group != "A4")):
                 self.log(p, group, action, "Skipped: protected, already off or ineligible")
@@ -265,6 +267,8 @@ class Actions:
                     except AdbError:
                         pass
                     if status is False:
+                        undo = [] if p in self.info["downloaded"] else [f"cmd package install-existing --user 0 {p}"]
+                        self._undo.insert(0, (p, undo))
                         self.log(p, group, action, "Success")
                         self.successes.append(row)
                         self.on_success(row)
@@ -307,7 +311,9 @@ class Actions:
                                                   non_disable="non-disable" in why))
                 elif "non-disable" in why or "new state: default" in why or row.get("non_disable"):
                     continue
-                elif action == "uninstall" and "timed out" not in why:
+                elif action == "uninstall" and p not in self.info["disabled"] and re.search(
+                        "-1000|DELETE_FAILED_INTERNAL_ERROR|DELETE_FAILED_USER_RESTRICTED|only root can delete",
+                        why, re.I):
                     refused.append(dict(row, action=self.off))
                 elif (action == "mute" and self.blocked and "com.android.vending" in self.info["installed"]
                       and row.get("can_background")):
@@ -352,6 +358,8 @@ class Actions:
                     self.log(p, "Recovery", "restore", str(exc))
                 else:
                     self.log(p, "Recovery", "restore", "Success")
+                    if self.on_restore and command.startswith("cmd package install-existing"):
+                        self.on_restore(p)
         self.successes.clear()
         self._buckets.clear()
         if failures:
@@ -462,6 +470,16 @@ class Actions:
         (self.folder / f"launch_{when}.txt").write_text(json.dumps(samples), encoding="utf8")
 
     def optimize(self, o1: bool, o2: list[str]):
+        job = self.optimization(o1, o2)
+        answer = None
+        while True:
+            try:
+                question = job.send(answer)
+            except StopIteration:
+                return
+            answer = bool(self.confirm and self.confirm(question))
+
+    def optimization(self, o1: bool, o2: list[str]):
         if not o1 and not o2:
             return
         if self.sdk < 24:
@@ -499,11 +517,11 @@ class Actions:
                         outcome = str(exc)
                     if "Job cancelled" in outcome and attempt == 0:
                         prompt = "Job cancelled. Charge with the screen off and retry once?"
-                        if not self.confirm or not self.confirm(prompt):
+                        if not (yield prompt):
                             raise Refusal(prompt)
                     elif outcome in ("", "Success", "Job finished"):
                         self.log(target, "Optimize", "O1", "Success")
-                        if attempt and not self.confirm("Is the phone unlocked for launch tests?"):
+                        if attempt and not (yield "Is the phone unlocked for launch tests?"):
                             raise Refusal("Launch tests skipped while locked")
                         break
                     else:

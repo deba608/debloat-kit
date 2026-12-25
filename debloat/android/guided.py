@@ -214,7 +214,9 @@ def history(device, selected):
         state.record_removed(bucket,record)
         state.save_state(store)
         state.save_backup(backup,path)
-    return success, failure
+    def restored(package):
+        state.save_restored(store, bucket, {"package": package})
+    return success, failure, restored
 
 
 def workflow(adb, device, folder, args=None):
@@ -262,7 +264,7 @@ def workflow(adb, device, folder, args=None):
         with RunLock():
             revalidate(adb,device,info)
             actions = Actions(adb,device,folder,info)
-            actions.on_success, actions.on_failure = history(device,selected)
+            actions.on_success, actions.on_failure, actions.on_restore = history(device,selected)
             refused = actions.apply(selected)
             if refused and not fallback:
                 failures = [r["package"]+" · "+r["result"] for r in log_rows(folder)[info["log_start"]:] if r["result"]!="Success"]
@@ -302,7 +304,14 @@ def workflow(adb, device, folder, args=None):
                 if answer!="done":
                     return f"Checks incomplete. See {folder}."
             if o1 or o2:
-                actions.optimize(o1,o2)
+                job = actions.optimization(o1,o2)
+                response = None
+                while True:
+                    try:
+                        question = job.send(response)
+                    except StopIteration:
+                        break
+                    response = (yield prompt("optimize",question,["yes","no"]))=="yes"
             try:
                 summary = report(adb,device,folder,info,round_no)
             except AdbError:

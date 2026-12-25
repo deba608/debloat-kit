@@ -67,7 +67,7 @@ def inventory(read, folder=None, tag="before"):
 def managed(read):
     users = read("pm list users", True)
     policy = read("dumpsys device_policy", True)
-    if not re.search(r"UserInfo\{0:", users) or not policy or re.search(
+    if not re.search(r"UserInfo\{0:", users) or not re.search(r"device policy manager state|active admins|enabled device admins", policy, re.I) or re.search(
             r"(device|profile)\s*owners?\s*(?:\(|:|=)(?!\s*(?:null|none|\{\}))", policy, re.I):
         raise AdbError("Work or school management detected or could not be ruled out. Check with your administrator.")
     return policy
@@ -90,6 +90,11 @@ def protect(read, sdk, installed, policy):
     for role, fallback in dict(dialer="dialer_default_application", sms="sms_default_application",
                                browser="", assistant="assistant", call_screening="").items():
         value = read("cmd role get-role-holders android.app.role." + role.upper()) if sdk >= 29 else ""
+        if not value and role == "browser":
+            value = read("dumpsys package preferred-activities")
+            record(value)
+            # Preferred activities also include unrelated defaults. Keep browser candidates too.
+            missing.add("browser")
         if not value and role == "dialer" and sdk >= 23:
             value = read("telecom get-default-dialer")
         if not value and fallback:
@@ -173,7 +178,8 @@ def snapshot(read, folder, sdk, tag, before):
     if before:
         save("diskstats", "dumpsys diskstats")
         if sdk >= 24:
-            data["verify"] = save("dexopt", "dumpsys package dexopt").count("status=verify")
+            dex = save("dexopt", "dumpsys package dexopt")
+            data["verify"] = dex.count("status=verify") if "status=" in dex else "not measured"
     top = TOP if sdk >= 24 else "top -n 1 -m 10"
     active = cpu(save("top", top), data["installed"])
     if active and before:

@@ -416,7 +416,7 @@ export function history(state, actions) {
 
 // A step is issued once by the server. Never persist Android choices across reviews.
 export function android({ page }, actions) {
-  const titles = { review: "Review Android apps", confirm: "Confirm changes", refused: "Apps that declined changes",
+  const titles = { optimize: "Optimize apps", review: "Review Android apps", confirm: "Confirm changes", refused: "Apps that declined changes",
     restart: "Restart your phone", health: "Check your phone", manual: "Finish in Settings",
     report: "Your Android report", done: "Session ended" };
   const labels = { apply: "Apply", "delete data": "Delete data and apply", cancel: "Cancel",
@@ -465,7 +465,7 @@ export function android({ page }, actions) {
     }
     if (page.kind === "done") bar.push(button("Devices", actions.start, "main"));
     for (const choice of page.choices) {
-      const label = choice === "apply" && page.choices.includes("delete data") ? "Apply and keep data" : labels[choice];
+      const label = page.kind === "optimize" ? (choice === "yes" ? "Yes" : "No") : choice === "apply" && page.choices.includes("delete data") ? "Apply and keep data" : labels[choice];
       bar.push(button(label, () => actions.answer(choice), choice === page.choices[0] ? "main" : ""));
     }
   }
