@@ -517,6 +517,36 @@ class AndroidCliTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("[failed]", out)
 
+    def removed_three(self):
+        """Remove three packages, then return their recorded order."""
+        code, _, err = self.run_with(FakeAdb(installed=SAFE_THREE), ["android", "apply", "--yes"])
+        self.assertEqual(code, 0, err)
+        return self.recorded()
+
+    def test_restore_continues_after_timeout(self):
+        first, second, third = self.removed_three()
+        fake = FakeAdb(install_raise={first: AdbError("ADB command timed out")})
+        code, _, _ = self.run_with(fake, ["android", "restore", "--all"])
+        self.assertEqual(code, 1)
+        self.assertEqual(fake.installed, {second, third})
+        self.assertEqual(self.recorded(), [first])
+
+    def test_restore_saves_after_each_app(self):
+        first, second, third = self.removed_three()
+        fake = FakeAdb(install_raise={second: KeyboardInterrupt()})
+        code, _, _ = self.run_with(fake, ["android", "restore", "--all"])
+        self.assertEqual(code, 130)
+        self.assertEqual(self.recorded(), [second, third])
+
+    def test_restore_stops_on_disconnect(self):
+        order = self.removed_three()
+        fake = FakeAdb(disconnect_on=order[0])
+        code, out, _ = self.run_with(fake, ["android", "restore", "--all"])
+        self.assertEqual(code, 1)
+        self.assertEqual(fake.install_calls, order[:1])
+        self.assertEqual(self.recorded(), order)
+        self.assertIn("Phone disconnected", out)
+
     def test_restore_usage_errors(self):
         fake = FakeAdb(installed=set())
         code, _, err = self.run_with(fake, ["android", "restore"])

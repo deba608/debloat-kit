@@ -455,6 +455,32 @@ class WindowsCliTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("Unknown app id", err)
 
+    def removed_news_and_dropbox(self):
+        code, _, err = self.run_with(self.news_and_dropbox(), ["windows", "apply", "--yes"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.recorded(), ["Microsoft.BingNews", "Dropbox.Dropbox"])
+
+    def test_restore_continues_after_timeout(self):
+        self.removed_news_and_dropbox()
+        host = FakeHost(install_raise={"9WZDNCRFHVFW": WinHostError("Command timed out")})
+        code, _, _ = self.run_with(host, ["windows", "restore", "--all"])
+        self.assertEqual(code, 1)
+        self.assertEqual(self.recorded(), ["Microsoft.BingNews"])
+
+    def test_restore_saves_after_each_app(self):
+        self.removed_news_and_dropbox()
+        host = FakeHost(install_raise={"Dropbox.Dropbox": KeyboardInterrupt()})
+        code, _, _ = self.run_with(host, ["windows", "restore", "--all"])
+        self.assertEqual(code, 130)
+        self.assertEqual(self.recorded(), ["Dropbox.Dropbox"])
+
+    def test_restore_prints_reason(self):
+        self.removed_news_and_dropbox()
+        host = FakeHost(install_fail={"9WZDNCRFHVFW", "Dropbox.Dropbox"})
+        _, out, _ = self.run_with(host, ["windows", "restore", "--all"])
+        self.assertIn("Reason: Store install failed", out)
+        self.assertIn("Reason: winget install failed", out)
+
     def test_restore_usage_errors(self):
         host = FakeHost()
         code, _, err = self.run_with(host, ["windows", "restore"])

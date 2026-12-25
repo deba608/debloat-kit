@@ -393,26 +393,27 @@ def cmd_restore(args) -> int:
     installed = adb.installed_packages(device.serial)
     restored = 0
     failures = 0
-    changed = False
     print(f"Device: {device.label} [{device.serial}]")
     for package in targets:
         if package in installed:
             print(f"[already installed] {package}")
-            if bucket is not None and state_store.record_restored(bucket, {"package": package}):
-                changed = True
+            state_store.save_restored(state, bucket, {"package": package})
             continue
-        ok, message = adb.install_existing(device.serial, package)
+        try:
+            ok, message = adb.install_existing(device.serial, package)
+        except AdbError as exc:
+            ok, message = False, str(exc)
         if ok:
             restored += 1
             print(f"[restored] {package}")
-            if bucket is not None and state_store.record_restored(bucket, {"package": package}):
-                changed = True
+            state_store.save_restored(state, bucket, {"package": package})
         else:
             failures += 1
             print(f"[failed]   {package}: {message}")
+            if not _still_connected(adb, device.serial):
+                print("\nPhone disconnected. Reconnect it, then run the command again.")
+                break
 
-    if changed:
-        state_store.save_state(state)
     print(f"\nRestored {restored} of {len(targets)} package(s).")
     if failures:
         print(f"{failures} package(s) could not be restored automatically.")

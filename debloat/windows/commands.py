@@ -442,7 +442,6 @@ def cmd_restore(args) -> int:
     restored = 0
     manual = 0
     failures = 0
-    changed = False
 
     for record in records:
         kind = record.get("kind")
@@ -453,47 +452,49 @@ def cmd_restore(args) -> int:
         if kind == "appx":
             if str(app_id).lower() in appx_now_lower:
                 print(f"[already installed] {app_id}")
-                if bucket is not None and state_store.record_restored(bucket, {"kind": "appx", "id": app_id}):
-                    changed = True
+                state_store.save_restored(state, bucket, {"kind": "appx", "id": app_id})
                 continue
             store_id = entry.store_id if entry else None
             if store_id:
-                ok, message = host.install_appx(store_id)
+                try:
+                    ok, message = host.install_appx(store_id)
+                except WinHostError as exc:
+                    ok, message = False, str(exc)
             else:
                 ok, message = False, "No Microsoft Store product ID is recorded for this app."
             if ok:
                 restored += 1
                 print(f"[restored] {app_id} ({name})")
-                if bucket is not None and state_store.record_restored(bucket, {"kind": "appx", "id": app_id}):
-                    changed = True
+                state_store.save_restored(state, bucket, {"kind": "appx", "id": app_id})
             else:
                 manual += 1
                 link = "https://apps.microsoft.com/search?query=" + quote_plus(name)
                 print(f"[manual]   {app_id} ({name}): reinstall it from the Microsoft Store - {link}")
+                print(f"           Reason: {message}")
         elif kind == "win32":
             if entry is not None and entry.matches_display_name(win32_display):
                 print(f"[already installed] {app_id}")
-                if bucket is not None and state_store.record_restored(bucket, {"kind": "win32", "id": app_id}):
-                    changed = True
+                state_store.save_restored(state, bucket, {"kind": "win32", "id": app_id})
                 continue
-            ok, message = host.install_win32(app_id)
+            try:
+                ok, message = host.install_win32(app_id)
+            except WinHostError as exc:
+                ok, message = False, str(exc)
             if ok:
                 restored += 1
                 print(f"[restored] {app_id} ({name})")
-                if bucket is not None and state_store.record_restored(bucket, {"kind": "win32", "id": app_id}):
-                    changed = True
+                state_store.save_restored(state, bucket, {"kind": "win32", "id": app_id})
             else:
                 manual += 1
                 print(
                     f"[manual]   {app_id} ({name}): reinstall it from the vendor's website, or run "
                     f"'winget install --id {app_id} --exact --source winget'."
                 )
+                print(f"           Reason: {message}")
         else:
             failures += 1
             print(f"[failed]   {app_id}: unknown app kind '{kind}'.")
 
-    if changed:
-        state_store.save_state(state)
     print(f"\nRestored {restored} of {len(records)} app(s).")
     if manual:
         print(f"{manual} app(s) still need a manual reinstall (see [manual] lines above).")
