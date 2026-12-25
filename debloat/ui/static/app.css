@@ -236,7 +236,3 @@ progress { display: block; width: 100%; height: 0.5rem; margin-bottom: 1.25rem; 
 @media (pointer: coarse) {
   button, .side button { min-height: 2.75rem; }
 }
-
-@media (forced-colors: active) {
-  .gone, .back { border-left: 3px solid; }
-}
