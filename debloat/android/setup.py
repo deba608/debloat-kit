@@ -55,7 +55,8 @@ def _stable_archive() -> bytes:
             name = archive.findtext("complete/url", "")
             size = int(archive.findtext("complete/size", "0"))
             checksum = archive.find("complete/checksum")
-            if not re.fullmatch(r"platform-tools_r[0-9.]+-(win|linux|darwin)\.zip", name):
+            suffix = {"windows": "win", "macosx": "darwin", "linux": "linux"}.get(host_os())
+            if not suffix or not re.fullmatch(rf"platform-tools_r[0-9.]+-{suffix}\.zip", name):
                 raise DebloatError("Unexpected Platform-Tools filename.")
             if not 0 < size <= 64 * MIB or checksum is None or checksum.get("type") not in ("sha1", "sha256"):
                 raise DebloatError("Google's package metadata could not be verified.")

@@ -25,11 +25,12 @@ class SetupTests(unittest.TestCase):
         self.addCleanup(env.stop)
         self.api = Api(threading.Event())
         self.file = "adb.exe" if os.name == "nt" else "adb"
+        self.suffix = {"windows": "win", "macosx": "darwin", "linux": "linux"}[setup.host_os()]
 
     def install(self, **body):
         return self.api.handle("/api/adb-install", body)
 
-    def fixture(self, extra="", corrupt=False):
+    def fixture(self, extra="", corrupt=False, suffix=None):
         out = io.BytesIO()
         with zipfile.ZipFile(out, "w") as archive:
             archive.writestr("platform-tools/" + self.file, b"fake")
@@ -40,7 +41,7 @@ class SetupTests(unittest.TestCase):
         xml = f"""<repo><remotePackage path="platform-tools"><channelRef ref="channel-2"/></remotePackage>
         <remotePackage path="platform-tools"><channelRef ref="channel-0"/><archives>
         <archive><host-os>{setup.host_os()}</host-os><complete>
-        <url>platform-tools_r37.0.3-win.zip</url><size>{len(data)}</size>
+        <url>platform-tools_r37.0.3-{suffix or self.suffix}.zip</url><size>{len(data)}</size>
         <checksum type="sha1">{digest}</checksum></complete></archive>
         </archives></remotePackage></repo>""".encode()
         return patch.object(setup, "urlopen", side_effect=[io.BytesIO(xml), io.BytesIO(data if not corrupt else b"!" + data[1:])])
@@ -64,10 +65,28 @@ class SetupTests(unittest.TestCase):
     def test_installs_and_saves_only_after_validation(self):
         with self.fixture() as fetch:
             self.assertEqual(self.install(accepted=True), (200, {}))
-            self.assertEqual(fetch.call_args.args[0], "https://dl.google.com/android/repository/platform-tools_r37.0.3-win.zip")
+            self.assertEqual(fetch.call_args.args[0], f"https://dl.google.com/android/repository/platform-tools_r37.0.3-{self.suffix}.zip")
         tool = Path(settings.adb_path(settings.load()["adb_folder"]))
         self.assertEqual(tool.read_bytes(), b"fake")
         self.assertIn(self.home, tool.parents)
+
+    def test_wrong_platform_is_rejected_before_downloading_zip(self):
+        with self.fixture(suffix="linux" if self.suffix == "win" else "win") as fetch:
+            self.assertEqual(self.install(accepted=True)[0], 502)
+            self.assertEqual(fetch.call_count, 1)
+
+    def test_install_cannot_interrupt_manual_setup_and_can_retry_after_failure(self):
+        attempts = []
+        def validate(folder):
+            attempts.append(self.install(accepted=True)[0])
+            return None
+
+        with self.fixture() as fetch:
+            with patch.object(settings, "adb_path", side_effect=validate):
+                self.assertEqual(self.api.handle("/api/adb-folder", {"folder": "invalid"})[0], 400)
+            self.assertEqual(attempts, [409])
+            fetch.assert_not_called()
+            self.assertEqual(self.install(accepted=True)[0], 200)
 
     def test_rejects_invalid_archives_and_preserves_settings(self):
         settings.save({"adb_folder": "original"})
