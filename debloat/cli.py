@@ -1,0 +1,137 @@
+"""Command line entry point for Debloat Kit."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+
+from . import __version__
+from .android import commands as android_commands
+from .catalog import PROFILES
+from .errors import DebloatError
+from .windows import commands as windows_commands
+
+
+def _add_plan_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--profile",
+        choices=sorted(PROFILES),
+        default="safe",
+        help="safe (default) only removes safe-rated apps; advanced also allows optional apps",
+    )
+    parser.add_argument(
+        "--only",
+        action="append",
+        metavar="ID",
+        help="limit the plan to specific catalog package/app IDs (repeatable)",
+    )
+    parser.add_argument(
+        "--exclude",
+        action="append",
+        metavar="ID",
+        help="never select these catalog package/app IDs (repeatable)",
+    )
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="debloat",
+        description="Safely remove preinstalled bloatware from Android phones and Windows PCs.",
+        epilog=(
+            "Start with 'debloat android doctor' or 'debloat windows doctor'. "
+            "Nothing is removed until you run 'apply' and confirm."
+        ),
+    )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    platforms = parser.add_subparsers(dest="platform", required=True, metavar="{android,windows}")
+
+    # ---------------------------------------------------------------- android
+    android = platforms.add_parser(
+        "android",
+        help="debloat an Android phone over ADB (no root)",
+        description="Remove preinstalled Android apps safely for user 0. Reversible with 'restore'.",
+    )
+    android_cmds = android.add_subparsers(dest="command", required=True, metavar="COMMAND")
+
+    p = android_cmds.add_parser("doctor", help="check ADB and the connected phone")
+    p.set_defaults(func=android_commands.cmd_doctor)
+
+    p = android_cmds.add_parser("scan", help="list installed packages that match the catalog")
+    p.add_argument("--device", metavar="SERIAL", help="target device serial (needed when several phones are connected)")
+    p.add_argument("--all", action="store_true", help="list every installed package, not only catalog matches")
+    p.add_argument("--json", action="store_true", help="print machine-readable JSON")
+    p.set_defaults(func=android_commands.cmd_scan)
+
+    p = android_cmds.add_parser("plan", help="preview removals without changing the phone")
+    p.add_argument("--device", metavar="SERIAL", help="target device serial")
+    _add_plan_options(p)
+    p.add_argument("--json", action="store_true", help="print machine-readable JSON")
+    p.set_defaults(func=android_commands.cmd_plan)
+
+    p = android_cmds.add_parser("apply", help="remove the planned packages for user 0")
+    p.add_argument("--device", metavar="SERIAL", help="target device serial")
+    _add_plan_options(p)
+    p.add_argument("--yes", action="store_true", help="skip the confirmation prompt")
+    p.set_defaults(func=android_commands.cmd_apply)
+
+    p = android_cmds.add_parser("restore", help="reinstall packages removed by Debloat Kit")
+    p.add_argument("packages", nargs="*", metavar="PACKAGE", help="specific package name(s) to reinstall")
+    p.add_argument("--device", metavar="SERIAL", help="target device serial")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--all", action="store_true", help="restore every package recorded as removed for this device")
+    group.add_argument("--backup", metavar="FILE", help="restore the packages recorded in a backup file")
+    p.add_argument("--list", action="store_true", help="list removals recorded for this device")
+    p.set_defaults(func=android_commands.cmd_restore)
+
+    # ---------------------------------------------------------------- windows
+    windows = platforms.add_parser(
+        "windows",
+        help="debloat this Windows PC (Store and classic apps)",
+        description="Remove preinstalled Store (Appx) apps for your user and classic apps via winget.",
+    )
+    windows_cmds = windows.add_subparsers(dest="command", required=True, metavar="COMMAND")
+
+    p = windows_cmds.add_parser("doctor", help="check PowerShell, winget, and detected catalog apps")
+    p.set_defaults(func=windows_commands.cmd_doctor)
+
+    p = windows_cmds.add_parser("scan", help="list installed apps that match the catalog")
+    p.add_argument(
+        "--all",
+        action="store_true",
+        help="list every installed Store (Appx) package, not only catalog matches",
+    )
+    p.add_argument("--json", action="store_true", help="print machine-readable JSON")
+    p.set_defaults(func=windows_commands.cmd_scan)
+
+    p = windows_cmds.add_parser("plan", help="preview removals without changing the PC")
+    _add_plan_options(p)
+    p.add_argument("--json", action="store_true", help="print machine-readable JSON")
+    p.set_defaults(func=windows_commands.cmd_plan)
+
+    p = windows_cmds.add_parser("apply", help="remove the planned apps")
+    _add_plan_options(p)
+    p.add_argument("--yes", action="store_true", help="skip the confirmation prompt")
+    p.set_defaults(func=windows_commands.cmd_apply)
+
+    p = windows_cmds.add_parser("restore", help="reinstall apps removed by Debloat Kit")
+    p.add_argument("apps", nargs="*", metavar="APP_ID", help="specific app ID(s) to reinstall")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--all", action="store_true", help="restore every app recorded as removed for this PC")
+    group.add_argument("--backup", metavar="FILE", help="restore the apps recorded in a backup file")
+    p.add_argument("--list", action="store_true", help="list removals recorded for this PC")
+    p.set_defaults(func=windows_commands.cmd_restore)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return args.func(args)
+    except DebloatError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("\naborted", file=sys.stderr)
+        return 130

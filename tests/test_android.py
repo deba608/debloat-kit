@@ -1,0 +1,386 @@
+import io
+import json
+import os
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from debloat import cli
+from debloat.android.adb import Adb, Device, parse_devices, parse_package_list
+from debloat.android.catalog import AndroidPackage
+from debloat.android.planner import build_plan, is_protected
+
+
+def make_entry(package, rating="safe", oems=("any",)):
+    return AndroidPackage(
+        package=package,
+        name=package.split(".")[-1].title(),
+        vendor="Test",
+        category="test",
+        rating=rating,
+        oems=tuple(oems),
+        reason="Test entry.",
+    )
+
+
+class RecordingShellAdb(Adb):
+    def __init__(self, results):
+        super().__init__(executable="fake-adb")
+        self.results = list(results)
+        self.calls = []
+
+    def shell(self, serial, *args, check=True):
+        self.calls.append(args)
+        return self.results.pop(0)
+
+
+def proc(stdout="", returncode=0, stderr=""):
+    return SimpleNamespace(stdout=stdout, stderr=stderr, returncode=returncode)
+
+
+class AdbParsingTests(unittest.TestCase):
+    def test_parse_devices(self):
+        output = (
+            "* daemon not running; starting now at tcp:5037\n"
+            "List of devices attached\n"
+            "R58M123\tdevice\n"
+            "192.168.1.7:5555\tunauthorized\n"
+            "emulator-5554\toffline\n\n"
+        )
+        devices = parse_devices(output)
+        self.assertEqual([(d.serial, d.state) for d in devices], [
+            ("R58M123", "device"),
+            ("192.168.1.7:5555", "unauthorized"),
+            ("emulator-5554", "offline"),
+        ])
+
+    def test_parse_package_list(self):
+        output = "package:com.facebook.katana\npackage:com.google.android.gms\nnoise\npackage:\n"
+        self.assertEqual(parse_package_list(output), {"com.facebook.katana", "com.google.android.gms"})
+
+    def test_device_helpers(self):
+        device = Device("R58M123", "device", "Samsung", "SM-G991B", "14")
+        self.assertEqual(device.oem, "samsung")
+        self.assertEqual(device.label, "Samsung SM-G991B (Android 14)")
+        self.assertEqual(device.to_dict()["serial"], "R58M123")
+
+    def test_uninstall_falls_back_to_cmd_package(self):
+        adb = RecordingShellAdb([
+            proc("Failure [DELETE_FAILED_INTERNAL_ERROR]"),
+            proc("Success"),
+        ])
+        ok, message = adb.uninstall_user("SERIAL", "com.facebook.katana")
+        self.assertTrue(ok)
+        self.assertEqual(message, "Success")
+        self.assertEqual(adb.calls[0], ("pm", "uninstall", "-k", "--user", "0", "com.facebook.katana"))
+        self.assertEqual(adb.calls[1], ("cmd", "package", "uninstall", "--user", "0", "com.facebook.katana"))
+
+    def test_uninstall_success_first_try(self):
+        adb = RecordingShellAdb([proc("Success")])
+        ok, message = adb.uninstall_user("SERIAL", "com.facebook.katana")
+        self.assertTrue(ok)
+        self.assertEqual(len(adb.calls), 1)
+
+    def test_uninstall_failure_message(self):
+        adb = RecordingShellAdb([
+            proc("Failure [DELETE_FAILED_INTERNAL_ERROR]"),
+            proc("Failure [DELETE_FAILED_INTERNAL_ERROR]"),
+        ])
+        ok, message = adb.uninstall_user("SERIAL", "com.facebook.katana")
+        self.assertFalse(ok)
+        self.assertIn("Failure", message)
+
+    def test_install_existing_success(self):
+        adb = RecordingShellAdb([proc("Package com.facebook.katana installed for user: 0")])
+        ok, _ = adb.install_existing("SERIAL", "com.facebook.katana")
+        self.assertTrue(ok)
+        self.assertEqual(adb.calls[0], ("cmd", "package", "install-existing", "--user", "0", "com.facebook.katana"))
+
+    def test_install_existing_falls_back_and_detects_failure(self):
+        adb = RecordingShellAdb([
+            proc("Failure [not installed for 0]"),
+            proc("Failure [not installed for 0]"),
+        ])
+        ok, message = adb.install_existing("SERIAL", "com.example.gone")
+        self.assertFalse(ok)
+        self.assertIn("not installed", message)
+        self.assertEqual(adb.calls[1], ("pm", "install-existing", "--user", "0", "com.example.gone"))
+
+
+class AndroidPlannerTests(unittest.TestCase):
+    def test_protected_packages(self):
+        for package in (
+            "com.android.systemui",
+            "com.android.settings",
+            "com.google.android.gms",
+            "com.android.vending",
+            "com.google.android.webview",
+            "com.android.providers.telephony",
+            "com.android.wifi.resources",
+            "com.qualcomm.qti.services",
+            "android",
+        ):
+            self.assertTrue(is_protected(package), package)
+        for package in ("com.facebook.katana", "com.google.android.youtube", "com.samsung.android.app.spage"):
+            self.assertFalse(is_protected(package), package)
+
+    def test_safe_profile_only_selects_safe_installed_apps(self):
+        entries = [
+            make_entry("com.test.safe", "safe"),
+            make_entry("com.test.advanced", "advanced"),
+            make_entry("com.test.never", "never"),
+            make_entry("com.test.samsung", "safe", ("samsung",)),
+        ]
+        installed = {"com.test.safe", "com.test.advanced", "com.test.never", "com.test.samsung", "com.test.unknown"}
+        plan = build_plan(entries, installed, profile="safe", oem="samsung")
+        planned = [c.entry.package for c in plan if c.planned]
+        self.assertEqual(planned, ["com.test.safe", "com.test.samsung"])
+        reasons = {c.entry.package: c.skip_reason for c in plan if not c.planned}
+        self.assertIn("advanced", reasons["com.test.advanced"])
+        self.assertIn("never", reasons["com.test.never"])
+
+    def test_advanced_profile_includes_advanced(self):
+        entries = [make_entry("com.test.safe"), make_entry("com.test.advanced", "advanced")]
+        installed = {"com.test.safe", "com.test.advanced"}
+        plan = build_plan(entries, installed, profile="advanced")
+        self.assertEqual([c.entry.package for c in plan if c.planned], ["com.test.safe", "com.test.advanced"])
+
+    def test_skip_non_matching_oem(self):
+        entries = [make_entry("com.test.samsung", "safe", ("samsung",)), make_entry("com.test.any", "safe")]
+        plan = build_plan(entries, {"com.test.samsung", "com.test.any"}, profile="safe", oem="xiaomi")
+        self.assertEqual([c.entry.package for c in plan if c.planned], ["com.test.any"])
+
+    def test_only_and_exclude(self):
+        entries = [make_entry("com.test.a"), make_entry("com.test.b"), make_entry("com.test.c")]
+        installed = {"com.test.a", "com.test.b", "com.test.c"}
+        plan = build_plan(entries, installed, only={"com.test.a", "com.test.b"}, exclude={"com.test.b"})
+        self.assertEqual([c.entry.package for c in plan if c.planned], ["com.test.a"])
+        reasons = {c.entry.package: c.skip_reason for c in plan if not c.planned}
+        self.assertEqual(reasons["com.test.b"], "excluded")
+        self.assertEqual(reasons["com.test.c"], "not selected")
+
+    def test_protected_guard_beats_safe_rating_and_only(self):
+        entries = [make_entry("com.google.android.gms", "safe")]
+        plan = build_plan(entries, {"com.google.android.gms"}, only={"com.google.android.gms"})
+        self.assertFalse(plan[0].planned)
+        self.assertEqual(plan[0].skip_reason, "protected core package")
+
+
+class FakeAdb:
+    available = True
+    executable = "fake-adb"
+
+    def __init__(self, installed=(), devices=None, uninstall_fail=(), install_fail=()):
+        self.installed = set(installed)
+        self.device_list = devices or [Device("SERIAL1", "device", "samsung", "SM-G991B", "14")]
+        self.fail_uninstall = set(uninstall_fail)
+        self.fail_install = set(install_fail)
+        self.uninstall_calls = []
+        self.install_calls = []
+
+    def version(self):
+        return "Android Debug Bridge version 1.0.41"
+
+    def devices(self):
+        return list(self.device_list)
+
+    def hydrate(self, device):
+        return device
+
+    def installed_packages(self, serial):
+        return set(self.installed)
+
+    def uninstall_user(self, serial, package):
+        self.uninstall_calls.append(package)
+        if package in self.fail_uninstall:
+            return False, "Failure [DELETE_FAILED_INTERNAL_ERROR]"
+        self.installed.discard(package)
+        return True, "Success"
+
+    def install_existing(self, serial, package):
+        self.install_calls.append(package)
+        if package in self.fail_install:
+            return False, "Failure [not installed for 0]"
+        self.installed.add(package)
+        return True, f"Package {package} installed for user: 0"
+
+
+def run_cli(argv):
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        code = cli.main(argv)
+    return code, out.getvalue(), err.getvalue()
+
+
+class AndroidCliTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.env = patch.dict(os.environ, {"DEBLOAT_HOME": self.tmp.name})
+        self.env.start()
+        self.addCleanup(self.env.stop)
+        self.addCleanup(self.tmp.cleanup)
+
+    def run_with(self, fake, argv, **kwargs):
+        with patch("debloat.android.commands.get_adb", return_value=fake):
+            return run_cli(argv, **kwargs) if kwargs else run_cli(argv)
+
+    def plan_json(self, fake, extra=()):
+        code, out, err = self.run_with(fake, ["android", "plan", "--json", *extra])
+        self.assertEqual(code, 0, err)
+        return json.loads(out)
+
+    def test_doctor_ok_and_unauthorized(self):
+        fake = FakeAdb()
+        code, out, _ = self.run_with(fake, ["android", "doctor"])
+        self.assertEqual(code, 0)
+        self.assertIn("[ OK ]", out)
+        self.assertIn("Samsung SM-G991B (Android 14)", out)
+
+        fake = FakeAdb(devices=[Device("SERIAL1", "unauthorized")])
+        code, out, _ = self.run_with(fake, ["android", "doctor"])
+        self.assertEqual(code, 1)
+        self.assertIn("unauthorized", out)
+
+    def test_scan_default_and_all(self):
+        fake = FakeAdb(installed={"com.facebook.katana", "com.google.android.gms", "com.example.unknown"})
+        code, out, _ = self.run_with(fake, ["android", "scan"])
+        self.assertEqual(code, 0)
+        self.assertIn("com.facebook.katana", out)
+        self.assertIn("com.google.android.gms", out)
+        self.assertNotIn("com.example.unknown", out)
+
+        code, out, _ = self.run_with(fake, ["android", "scan", "--all"])
+        self.assertEqual(code, 0)
+        self.assertIn("com.example.unknown", out)
+        self.assertIn("unknown", out)
+
+        code, out, _ = self.run_with(fake, ["android", "scan", "--json"])
+        self.assertEqual(code, 0)
+        payload = json.loads(out)
+        self.assertEqual(payload["platform"], "android")
+        self.assertTrue(all("com.example" not in row["package"] for row in payload["packages"]))
+
+    def test_plan_profiles(self):
+        installed = {"com.facebook.katana", "com.google.android.apps.photos", "com.google.android.gms"}
+        fake = FakeAdb(installed=installed)
+
+        payload = self.plan_json(fake)
+        self.assertEqual([row["package"] for row in payload["planned"]], ["com.facebook.katana"])
+        self.assertEqual(payload["profile"], "safe")
+        skipped = {row["package"]: row["skip_reason"] for row in payload["skipped"]}
+        self.assertIn("advanced", skipped["com.google.android.apps.photos"])
+        self.assertEqual(skipped["com.google.android.gms"], "protected core package")
+
+        payload = self.plan_json(fake, ["--profile", "advanced"])
+        self.assertEqual(
+            sorted(row["package"] for row in payload["planned"]),
+            ["com.facebook.katana", "com.google.android.apps.photos"],
+        )
+
+    def test_plan_only_exclude_and_unknown(self):
+        fake = FakeAdb(installed={"com.facebook.katana", "com.google.android.apps.photos"})
+        payload = self.plan_json(fake, ["--profile", "advanced", "--only", "com.google.android.apps.photos"])
+        self.assertEqual([row["package"] for row in payload["planned"]], ["com.google.android.apps.photos"])
+
+        payload = self.plan_json(fake, ["--exclude", "com.facebook.katana"])
+        self.assertEqual(payload["planned"], [])
+
+        code, out, err = self.run_with(fake, ["android", "plan", "--only", "com.example.nope"])
+        self.assertEqual(code, 1)
+        self.assertIn("Unknown package", err)
+        self.assertIn("com.example.nope", err)
+
+    def test_plan_with_multiple_devices_requires_selection(self):
+        fake = FakeAdb(
+            installed={"com.facebook.katana"},
+            devices=[Device("A", "device", "samsung", "S1", "14"), Device("B", "device", "google", "Pixel", "15")],
+        )
+        code, _, err = self.run_with(fake, ["android", "plan"])
+        self.assertEqual(code, 1)
+        self.assertIn("Multiple devices", err)
+
+        code, out, err = self.run_with(fake, ["android", "plan", "--device", "A", "--json"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out)["device"]["serial"], "A")
+
+    def test_apply_requires_confirmation(self):
+        fake = FakeAdb(installed={"com.facebook.katana"})
+        with patch("builtins.input", side_effect=EOFError):
+            code, out, _ = self.run_with(fake, ["android", "apply"])
+        self.assertEqual(code, 1)
+        self.assertIn("Aborted", out)
+        self.assertEqual(fake.uninstall_calls, [])
+        self.assertFalse((Path(self.tmp.name) / "state.json").exists())
+
+    def test_apply_and_restore_roundtrip(self):
+        fake = FakeAdb(installed={"com.facebook.katana", "com.google.android.apps.photos"})
+        code, out, err = self.run_with(fake, ["android", "apply", "--yes"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(fake.uninstall_calls, ["com.facebook.katana"])
+        self.assertIn("[removed] com.facebook.katana", out)
+
+        backups = list((Path(self.tmp.name) / "backups").glob("backup-android-SERIAL1-*.json"))
+        self.assertEqual(len(backups), 1)
+        backup = json.loads(backups[0].read_text(encoding="utf-8"))
+        self.assertEqual(backup["removed"][0]["package"], "com.facebook.katana")
+        self.assertEqual(backup["device_id"], "SERIAL1")
+
+        state = json.loads((Path(self.tmp.name) / "state.json").read_text(encoding="utf-8"))
+        bucket = state["devices"]["android:SERIAL1"]
+        self.assertEqual([row["package"] for row in bucket["removed"]], ["com.facebook.katana"])
+
+        code, out, _ = self.run_with(fake, ["android", "restore", "--list"])
+        self.assertEqual(code, 0)
+        self.assertIn("com.facebook.katana", out)
+
+        code, out, err = self.run_with(fake, ["android", "restore", "--all"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("[restored] com.facebook.katana", out)
+        self.assertIn("com.facebook.katana", fake.installed)
+        state = json.loads((Path(self.tmp.name) / "state.json").read_text(encoding="utf-8"))
+        self.assertEqual(state["devices"]["android:SERIAL1"]["removed"], [])
+
+        code, out, _ = self.run_with(fake, ["android", "restore", "--all"])
+        self.assertEqual(code, 0)
+        self.assertIn("Nothing to restore.", out)
+
+    def test_apply_records_failure(self):
+        fake = FakeAdb(installed={"com.facebook.katana"}, uninstall_fail={"com.facebook.katana"})
+        code, out, _ = self.run_with(fake, ["android", "apply", "--yes"])
+        self.assertEqual(code, 1)
+        self.assertIn("[failed]", out)
+        state = json.loads((Path(self.tmp.name) / "state.json").read_text(encoding="utf-8"))
+        self.assertEqual(state["devices"]["android:SERIAL1"]["removed"], [])
+        backups = list((Path(self.tmp.name) / "backups").glob("backup-android-SERIAL1-*.json"))
+        backup = json.loads(backups[0].read_text(encoding="utf-8"))
+        self.assertEqual(backup["failed"][0]["package"], "com.facebook.katana")
+
+    def test_restore_named_package_and_backup_file(self):
+        fake = FakeAdb(installed={"com.facebook.katana"})
+        code, out, err = self.run_with(fake, ["android", "apply", "--yes"])
+        self.assertEqual(code, 0, err)
+        backup_path = next((Path(self.tmp.name) / "backups").glob("*.json"))
+
+        fake2 = FakeAdb(installed=set())
+        code, out, err = self.run_with(fake2, ["android", "restore", "--backup", str(backup_path)])
+        self.assertEqual(code, 0, err)
+        self.assertIn("[restored] com.facebook.katana", out)
+        self.assertIn("com.facebook.katana", fake2.installed)
+
+        fake3 = FakeAdb(installed=set(), install_fail={"com.facebook.katana"})
+        code, out, _ = self.run_with(fake3, ["android", "restore", "com.facebook.katana"])
+        self.assertEqual(code, 1)
+        self.assertIn("[failed]", out)
+
+    def test_restore_usage_errors(self):
+        fake = FakeAdb(installed=set())
+        code, _, err = self.run_with(fake, ["android", "restore"])
+        self.assertEqual(code, 1)
+        self.assertIn("Nothing selected", err)
+
+
+if __name__ == "__main__":
+    unittest.main()

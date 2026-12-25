@@ -1,0 +1,154 @@
+"""Persistent state and backups for removals (shared by Android and Windows)."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .errors import DebloatError
+
+
+class StateError(DebloatError):
+    """Raised when state or backup files cannot be read or written."""
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def home_dir() -> Path:
+    override = os.environ.get("DEBLOAT_HOME")
+    if override:
+        return Path(override).expanduser()
+    return Path.home() / ".debloat-kit"
+
+
+def backup_dir() -> Path:
+    return home_dir() / "backups"
+
+
+def state_path() -> Path:
+    return home_dir() / "state.json"
+
+
+def bucket_key(platform: str, device_id: str) -> str:
+    return f"{platform}:{device_id}"
+
+
+def _write_json(path: Path, data: dict) -> None:
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(path.suffix + ".tmp")
+        tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError as exc:
+        raise StateError(f"Could not write {path}: {exc}") from exc
+
+
+def _read_json(path: Path) -> dict:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise
+    except (OSError, json.JSONDecodeError) as exc:
+        raise StateError(f"Could not read {path}: {exc}") from exc
+
+
+def load_state() -> dict:
+    path = state_path()
+    try:
+        state = _read_json(path)
+    except FileNotFoundError:
+        return {"version": 1, "devices": {}}
+    if not isinstance(state, dict) or not isinstance(state.get("devices"), dict):
+        raise StateError(f"Unexpected state file format: {path}")
+    state.setdefault("version", 1)
+    return state
+
+
+def save_state(state: dict) -> None:
+    _write_json(state_path(), state)
+
+
+def get_bucket(state: dict, platform: str, device_id: str) -> dict | None:
+    bucket = state.get("devices", {}).get(bucket_key(platform, device_id))
+    return bucket if isinstance(bucket, dict) else None
+
+
+def ensure_bucket(state: dict, platform: str, device_id: str, device_info: dict) -> dict:
+    key = bucket_key(platform, device_id)
+    devices = state.setdefault("devices", {})
+    bucket = devices.get(key)
+    if not isinstance(bucket, dict):
+        bucket = {"platform": platform, "device_id": device_id, "device": device_info, "removed": []}
+        devices[key] = bucket
+    bucket["device"] = device_info
+    bucket.setdefault("removed", [])
+    return bucket
+
+
+def _same_record(a: dict, b: dict) -> bool:
+    if a.get("package") or b.get("package"):
+        return a.get("package") == b.get("package")
+    return a.get("kind") == b.get("kind") and a.get("id") == b.get("id")
+
+
+def record_removed(bucket: dict, record: dict) -> None:
+    removed = bucket.setdefault("removed", [])
+    removed[:] = [item for item in removed if not _same_record(item, record)]
+    removed.append(record)
+
+
+def record_restored(bucket: dict, match: dict) -> bool:
+    """Remove matching records from the bucket. Returns True if anything changed."""
+    removed = bucket.get("removed", [])
+    before = len(removed)
+    removed[:] = [item for item in removed if not all(item.get(key) == value for key, value in match.items())]
+    return len(removed) != before
+
+
+def create_backup(
+    platform: str,
+    device_id: str,
+    device_info: dict,
+    profile: str,
+    planned: list[dict],
+) -> dict:
+    return {
+        "version": 1,
+        "platform": platform,
+        "device_id": device_id,
+        "device": device_info,
+        "profile": profile,
+        "created_at": utc_now(),
+        "planned": planned,
+        "removed": [],
+        "failed": [],
+    }
+
+
+def _safe_filename(text: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_.-]+", "_", text).strip("_") or "device"
+
+
+def save_backup(backup: dict, path: Path | None = None) -> Path:
+    if path is None:
+        created = backup.get("created_at", utc_now())
+        stamp = re.sub(r"[^0-9T]", "", created)[:15] or datetime.now().strftime("%Y%m%dT%H%M%S")
+        name = f"backup-{backup['platform']}-{_safe_filename(backup['device_id'])}-{stamp}.json"
+        path = backup_dir() / name
+    _write_json(Path(path), backup)
+    return Path(path)
+
+
+def load_backup(path: str | Path) -> dict:
+    try:
+        backup = _read_json(Path(path))
+    except FileNotFoundError as exc:
+        raise StateError(f"Backup file not found: {path}") from exc
+    if not isinstance(backup, dict) or "removed" not in backup:
+        raise StateError(f"Not a Debloat Kit backup file: {path}")
+    return backup

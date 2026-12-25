@@ -1,0 +1,618 @@
+{
+  "version": 1,
+  "updated": "2026-12-25",
+  "packages": [
+    {
+      "package": "com.facebook.katana",
+      "name": "Facebook",
+      "vendor": "Meta",
+      "category": "social",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Preinstalled social app; OS features do not depend on it."
+    },
+    {
+      "package": "com.facebook.orca",
+      "name": "Messenger",
+      "vendor": "Meta",
+      "category": "social",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Preinstalled messaging app; optional."
+    },
+    {
+      "package": "com.facebook.appmanager",
+      "name": "Facebook App Manager",
+      "vendor": "Meta",
+      "category": "social",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Background updater/installer for preinstalled Facebook apps; safe to remove with them."
+    },
+    {
+      "package": "com.facebook.services",
+      "name": "Facebook Services",
+      "vendor": "Meta",
+      "category": "social",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Support service for preinstalled Facebook apps; safe to remove with them."
+    },
+    {
+      "package": "com.facebook.system",
+      "name": "Facebook App Installer",
+      "vendor": "Meta",
+      "category": "social",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Installs and updates preinstalled Facebook apps; safe to remove."
+    },
+    {
+      "package": "com.instagram.android",
+      "name": "Instagram",
+      "vendor": "Meta",
+      "category": "social",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Preinstalled social app; optional."
+    },
+    {
+      "package": "com.microsoft.office.word",
+      "name": "Microsoft Word",
+      "vendor": "Microsoft",
+      "category": "productivity",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Preinstalled Office mobile app; optional."
+    },
+    {
+      "package": "com.microsoft.office.excel",
+      "name": "Microsoft Excel",
+      "vendor": "Microsoft",
+      "category": "productivity",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Preinstalled Office mobile app; optional."
+    },
+    {
+      "package": "com.microsoft.office.powerpoint",
+      "name": "Microsoft PowerPoint",
+      "vendor": "Microsoft",
+      "category": "productivity",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Preinstalled Office mobile app; optional."
+    },
+    {
+      "package": "com.microsoft.office.outlook",
+      "name": "Microsoft Outlook",
+      "vendor": "Microsoft",
+      "category": "productivity",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Preinstalled email client; keep if you use it for mail."
+    },
+    {
+      "package": "com.microsoft.skydrive",
+      "name": "Microsoft OneDrive",
+      "vendor": "Microsoft",
+      "category": "cloud",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Preinstalled cloud storage client; optional."
+    },
+    {
+      "package": "com.linkedin.android",
+      "name": "LinkedIn",
+      "vendor": "LinkedIn",
+      "category": "social",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Preinstalled professional networking app; optional."
+    },
+    {
+      "package": "com.netflix.mediaclient",
+      "name": "Netflix",
+      "vendor": "Netflix",
+      "category": "media",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Preinstalled streaming app; optional."
+    },
+    {
+      "package": "com.spotify.music",
+      "name": "Spotify",
+      "vendor": "Spotify",
+      "category": "media",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Preinstalled music streaming app; optional."
+    },
+    {
+      "package": "com.amazon.mShop.android.shopping",
+      "name": "Amazon Shopping",
+      "vendor": "Amazon",
+      "category": "shopping",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Preinstalled shopping app; optional."
+    },
+    {
+      "package": "com.amazon.appmanager",
+      "name": "Amazon Appstore",
+      "vendor": "Amazon",
+      "category": "shopping",
+      "rating": "advanced",
+      "oems": ["any"],
+      "reason": "Store and updater for Amazon apps; keep if you install apps from Amazon."
+    },
+    {
+      "package": "com.amazon.avod.thirdpartyclient",
+      "name": "Prime Video",
+      "vendor": "Amazon",
+      "category": "media",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Preinstalled streaming app; optional."
+    },
+    {
+      "package": "com.amazon.kindle",
+      "name": "Amazon Kindle",
+      "vendor": "Amazon",
+      "category": "reading",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Preinstalled e-book store app; optional."
+    },
+    {
+      "package": "com.google.android.youtube",
+      "name": "YouTube",
+      "vendor": "Google",
+      "category": "media",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Preinstalled video app; optional. Reinstall from Play Store if needed."
+    },
+    {
+      "package": "com.google.android.apps.youtube.music",
+      "name": "YouTube Music",
+      "vendor": "Google",
+      "category": "media",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Preinstalled music app; optional. Reinstall from Play Store if needed."
+    },
+    {
+      "package": "com.google.android.videos",
+      "name": "Google TV",
+      "vendor": "Google",
+      "category": "media",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Google movies and TV app (formerly Play Movies); optional."
+    },
+    {
+      "package": "com.google.android.apps.magazines",
+      "name": "Google News",
+      "vendor": "Google",
+      "category": "news",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Preinstalled news app; optional."
+    },
+    {
+      "package": "com.google.android.apps.podcasts",
+      "name": "Google Podcasts",
+      "vendor": "Google",
+      "category": "media",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Preinstalled podcast app; optional."
+    },
+    {
+      "package": "com.google.android.apps.tachyon",
+      "name": "Google Meet",
+      "vendor": "Google",
+      "category": "communication",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Preinstalled video meeting app; optional."
+    },
+    {
+      "package": "com.google.android.apps.maps",
+      "name": "Google Maps",
+      "vendor": "Google",
+      "category": "navigation",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Preinstalled maps app; optional if you use another navigation app."
+    },
+    {
+      "package": "com.google.android.gm",
+      "name": "Gmail",
+      "vendor": "Google",
+      "category": "productivity",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Preinstalled mail client; keep if you use it for mail."
+    },
+    {
+      "package": "com.google.android.apps.docs",
+      "name": "Google Drive",
+      "vendor": "Google",
+      "category": "productivity",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Preinstalled cloud storage app; optional."
+    },
+    {
+      "package": "com.google.android.apps.photos",
+      "name": "Google Photos",
+      "vendor": "Google",
+      "category": "media",
+      "rating": "advanced",
+      "oems": ["any"],
+      "reason": "Gallery and cloud backup app; on Pixel it is the default gallery, so install another gallery first."
+    },
+    {
+      "package": "com.google.android.apps.wellbeing",
+      "name": "Digital Wellbeing",
+      "vendor": "Google",
+      "category": "tools",
+      "rating": "advanced",
+      "oems": ["any"],
+      "reason": "Screen-time and focus tools; keep if you use app timers or parental controls."
+    },
+    {
+      "package": "com.google.android.projection.gearhead",
+      "name": "Android Auto",
+      "vendor": "Google",
+      "category": "tools",
+      "rating": "advanced",
+      "oems": ["any"],
+      "reason": "In-car projection; keep if you connect your phone to a car."
+    },
+    {
+      "package": "com.google.android.apps.googlevoice",
+      "name": "Google Voice",
+      "vendor": "Google",
+      "category": "communication",
+      "rating": "safe",
+      "oems": ["any"],
+      "reason": "Preinstalled calling and voicemail app; optional."
+    },
+    {
+      "package": "com.google.android.googlequicksearchbox",
+      "name": "Google",
+      "vendor": "Google",
+      "category": "tools",
+      "rating": "advanced",
+      "oems": ["any"],
+      "reason": "Powers Assistant, Discover, voice search and some home-screen search bars; remove only if you do not use those."
+    },
+    {
+      "package": "com.samsung.android.app.spage",
+      "name": "Samsung Free",
+      "vendor": "Samsung",
+      "category": "oem",
+      "rating": "safe",
+      "oems": ["samsung"],
+      "reason": "News feed and games hub; not required by One UI."
+    },
+    {
+      "package": "com.samsung.android.voc",
+      "name": "Samsung Members",
+      "vendor": "Samsung",
+      "category": "support",
+      "rating": "safe",
+      "oems": ["samsung"],
+      "reason": "Support and community app; removal does not affect warranty or updates."
+    },
+    {
+      "package": "com.samsung.android.app.tips",
+      "name": "Samsung Tips",
+      "vendor": "Samsung",
+      "category": "oem",
+      "rating": "safe",
+      "oems": ["samsung"],
+      "reason": "Tips and tricks app; optional."
+    },
+    {
+      "package": "com.samsung.android.bixby.agent",
+      "name": "Bixby Voice",
+      "vendor": "Samsung",
+      "category": "assistant",
+      "rating": "advanced",
+      "oems": ["samsung"],
+      "reason": "Optional voice assistant; Bixby voice features stop working."
+    },
+    {
+      "package": "com.samsung.android.bixby.wakeup",
+      "name": "Bixby Voice Wake-Up",
+      "vendor": "Samsung",
+      "category": "assistant",
+      "rating": "advanced",
+      "oems": ["samsung"],
+      "reason": "Always-listening wake word for Bixby; optional."
+    },
+    {
+      "package": "com.samsung.android.game.gamehome",
+      "name": "Game Launcher",
+      "vendor": "Samsung",
+      "category": "gaming",
+      "rating": "advanced",
+      "oems": ["samsung"],
+      "reason": "Optional game launcher and hub."
+    },
+    {
+      "package": "com.samsung.android.game.gametools",
+      "name": "Game Booster",
+      "vendor": "Samsung",
+      "category": "gaming",
+      "rating": "advanced",
+      "oems": ["samsung"],
+      "reason": "In-game tools overlay; optional."
+    },
+    {
+      "package": "com.samsung.android.game.gos",
+      "name": "Game Optimizing Service",
+      "vendor": "Samsung",
+      "category": "gaming",
+      "rating": "advanced",
+      "oems": ["samsung"],
+      "reason": "Game performance and thermal service; removing it can change game performance and is not for everyone."
+    },
+    {
+      "package": "com.samsung.android.scloud",
+      "name": "Samsung Cloud",
+      "vendor": "Samsung",
+      "category": "backup",
+      "rating": "advanced",
+      "oems": ["samsung"],
+      "reason": "Cloud backup and sync; keep if you rely on Samsung Cloud."
+    },
+    {
+      "package": "com.sec.android.app.sbrowser",
+      "name": "Samsung Internet",
+      "vendor": "Samsung",
+      "category": "browser",
+      "rating": "advanced",
+      "oems": ["samsung"],
+      "reason": "Default browser on many Samsung phones; set another browser as default first if you remove it."
+    },
+    {
+      "package": "com.samsung.android.messaging",
+      "name": "Samsung Messages",
+      "vendor": "Samsung",
+      "category": "communication",
+      "rating": "advanced",
+      "oems": ["samsung"],
+      "reason": "Default SMS app on many Samsung phones; remove only if another SMS app is installed and set as default."
+    },
+    {
+      "package": "com.samsung.android.email.provider",
+      "name": "Samsung Email",
+      "vendor": "Samsung",
+      "category": "productivity",
+      "rating": "advanced",
+      "oems": ["samsung"],
+      "reason": "Optional email client; keep if you use it for work or Exchange accounts."
+    },
+    {
+      "package": "com.samsung.android.calendar",
+      "name": "Samsung Calendar",
+      "vendor": "Samsung",
+      "category": "productivity",
+      "rating": "advanced",
+      "oems": ["samsung"],
+      "reason": "Optional calendar app; keep if it is your default calendar."
+    },
+    {
+      "package": "com.samsung.android.app.notes",
+      "name": "Samsung Notes",
+      "vendor": "Samsung",
+      "category": "productivity",
+      "rating": "advanced",
+      "oems": ["samsung"],
+      "reason": "Optional notes app; keep if you rely on existing notes."
+    },
+    {
+      "package": "com.samsung.android.spay",
+      "name": "Samsung Wallet",
+      "vendor": "Samsung",
+      "category": "finance",
+      "rating": "advanced",
+      "oems": ["samsung"],
+      "reason": "Optional payments and wallet app; keep if you use Samsung Wallet."
+    },
+    {
+      "package": "com.samsung.android.oneconnect",
+      "name": "SmartThings",
+      "vendor": "Samsung",
+      "category": "smart-home",
+      "rating": "advanced",
+      "oems": ["samsung"],
+      "reason": "Smart home app; optional."
+    },
+    {
+      "package": "com.samsung.android.app.watchmanager",
+      "name": "Galaxy Wearable",
+      "vendor": "Samsung",
+      "category": "wearables",
+      "rating": "advanced",
+      "oems": ["samsung"],
+      "reason": "Keep if you pair a Galaxy Watch or Galaxy Buds."
+    },
+    {
+      "package": "com.sec.android.app.shealth",
+      "name": "Samsung Health",
+      "vendor": "Samsung",
+      "category": "health",
+      "rating": "advanced",
+      "oems": ["samsung"],
+      "reason": "Optional health and fitness app."
+    },
+    {
+      "package": "com.samsung.knox.securefolder",
+      "name": "Secure Folder",
+      "vendor": "Samsung",
+      "category": "security",
+      "rating": "unsafe",
+      "oems": ["samsung"],
+      "reason": "Knox-based private folder; removing Knox components can break Secure Folder, Work profile and other secured features."
+    },
+    {
+      "package": "com.miui.msa.global",
+      "name": "MSA",
+      "vendor": "Xiaomi",
+      "category": "ads",
+      "rating": "safe",
+      "oems": ["xiaomi"],
+      "reason": "MIUI/HyperOS advertising and analytics service used by some system apps; no OS dependency."
+    },
+    {
+      "package": "com.miui.analytics",
+      "name": "MIUI Analytics",
+      "vendor": "Xiaomi",
+      "category": "ads",
+      "rating": "safe",
+      "oems": ["xiaomi"],
+      "reason": "Telemetry and analytics service; not required for normal operation."
+    },
+    {
+      "package": "com.xiaomi.mipicks",
+      "name": "GetApps",
+      "vendor": "Xiaomi",
+      "category": "store",
+      "rating": "advanced",
+      "oems": ["xiaomi"],
+      "reason": "Xiaomi app store; on China-ROM phones it may be the main app store, so keep it there."
+    },
+    {
+      "package": "com.mi.globalbrowser",
+      "name": "Mi Browser",
+      "vendor": "Xiaomi",
+      "category": "browser",
+      "rating": "advanced",
+      "oems": ["xiaomi"],
+      "reason": "Default browser on some global builds; set another default browser first."
+    },
+    {
+      "package": "com.miui.player",
+      "name": "Mi Music",
+      "vendor": "Xiaomi",
+      "category": "media",
+      "rating": "advanced",
+      "oems": ["xiaomi"],
+      "reason": "Optional music player."
+    },
+    {
+      "package": "com.miui.videoplayer",
+      "name": "Mi Video",
+      "vendor": "Xiaomi",
+      "category": "media",
+      "rating": "advanced",
+      "oems": ["xiaomi"],
+      "reason": "Optional video player."
+    },
+    {
+      "package": "com.xiaomi.glgm",
+      "name": "Xiaomi Games",
+      "vendor": "Xiaomi",
+      "category": "gaming",
+      "rating": "advanced",
+      "oems": ["xiaomi"],
+      "reason": "Preinstalled games store and hub; optional."
+    },
+    {
+      "package": "com.miui.securitycenter",
+      "name": "Security",
+      "vendor": "Xiaomi",
+      "category": "system",
+      "rating": "never",
+      "oems": ["xiaomi"],
+      "reason": "Core MIUI/HyperOS component handling permissions, battery saver, app lock and security scans."
+    },
+    {
+      "package": "com.miui.home",
+      "name": "System Launcher",
+      "vendor": "Xiaomi",
+      "category": "system",
+      "rating": "never",
+      "oems": ["xiaomi"],
+      "reason": "Default MIUI/HyperOS home screen; removing it leaves no launcher unless another is installed and set as default."
+    },
+    {
+      "package": "com.xiaomi.account",
+      "name": "Xiaomi Account",
+      "vendor": "Xiaomi",
+      "category": "system",
+      "rating": "unsafe",
+      "oems": ["xiaomi"],
+      "reason": "Backend for Mi Cloud, Find Device and some Xiaomi apps; remove only if you do not use Xiaomi services."
+    },
+    {
+      "package": "com.android.systemui",
+      "name": "System UI",
+      "vendor": "AOSP",
+      "category": "system",
+      "rating": "never",
+      "oems": ["any"],
+      "reason": "Draws the status bar, navigation bar and notification shade; removing it makes the phone unusable."
+    },
+    {
+      "package": "com.android.settings",
+      "name": "Settings",
+      "vendor": "AOSP",
+      "category": "system",
+      "rating": "never",
+      "oems": ["any"],
+      "reason": "The Settings app and backing provider; removing it breaks system configuration."
+    },
+    {
+      "package": "com.google.android.gms",
+      "name": "Google Play services",
+      "vendor": "Google",
+      "category": "system",
+      "rating": "never",
+      "oems": ["any"],
+      "reason": "Core Google services used by Play Store, sign-in, notifications and many apps."
+    },
+    {
+      "package": "com.android.vending",
+      "name": "Google Play Store",
+      "vendor": "Google",
+      "category": "system",
+      "rating": "never",
+      "oems": ["any"],
+      "reason": "Play Store. The tool never removes it; manual users should only consider it if they are certain they do not need Play apps."
+    },
+    {
+      "package": "com.google.android.webview",
+      "name": "Android System WebView",
+      "vendor": "Google",
+      "category": "system",
+      "rating": "never",
+      "oems": ["any"],
+      "reason": "Renders in-app browsers and some app content; removing it breaks many apps."
+    },
+    {
+      "package": "com.android.webview",
+      "name": "Android System WebView",
+      "vendor": "AOSP",
+      "category": "system",
+      "rating": "never",
+      "oems": ["any"],
+      "reason": "Renders in-app browsers and some app content; removing it breaks many apps."
+    },
+    {
+      "package": "com.android.phone",
+      "name": "Phone",
+      "vendor": "AOSP",
+      "category": "system",
+      "rating": "never",
+      "oems": ["any"],
+      "reason": "Telephony service; removing it breaks calls, SMS and mobile data."
+    }
+  ]
+}

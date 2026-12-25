@@ -1,0 +1,592 @@
+# Android Guide — from zero to debloated
+
+This guide takes you from a stock Android phone with no tools installed to a clean, debloated phone you can undo at any time. It uses **ADB** (Android Debug Bridge) and **Debloat Kit**, with **no root**, **no bootloader unlock**, and **no changes to the system partition**.
+
+If you only read one section, read [Safety rules](#safety-rules) and [The five commands in order](#the-five-commands-in-order).
+
+**Contents**
+
+1. [What this does (and how undo works)](#what-this-does-and-how-undo-works)
+2. [Safety rules](#safety-rules)
+3. [What you need](#what-you-need)
+4. [Step 1 — Install ADB (Platform-Tools)](#step-1--install-adb-platform-tools)
+5. [Step 2 — Enable Developer options and USB debugging](#step-2--enable-developer-options-and-usb-debugging)
+6. [Step 3 — Connect the phone and authorize it](#step-3--connect-the-phone-and-authorize-it)
+7. [Step 4 — Install Debloat Kit](#step-4--install-debloat-kit)
+8. [The five commands in order](#the-five-commands-in-order)
+9. [Profiles, `--only`, and `--exclude`](#profiles---only-and---exclude)
+10. [Wireless debugging (Android 11+)](#wireless-debugging-android-11)
+11. [Restoring apps](#restoring-apps)
+12. [Doing it manually (without Debloat Kit)](#doing-it-manually-without-debloat-kit)
+13. [No PC? Shizuku + Canta](#no-pc-shizuku--canta)
+14. [What to keep: OEM and carrier notes](#what-to-keep-oem-and-carrier-notes)
+15. [Troubleshooting](#troubleshooting)
+16. [FAQ](#faq)
+17. [Manual package reference](#manual-package-reference)
+
+---
+
+## What this does (and how undo works)
+
+Debloat Kit removes apps for **your user (user 0)** with:
+
+```text
+adb shell pm uninstall -k --user 0 <package>
+```
+
+- `--user 0` removes the app **for the main user only**. The app's APK stays on the read-only system partition, and other users (like a work profile or guest account) are unaffected.
+- `-k` keeps the app's data and cache on the device, so restoring the app brings it back the way you left it.
+- The phone does **not** need root, the bootloader stays locked, and nothing in `/system` is modified.
+
+Undo is the reverse:
+
+```text
+adb shell cmd package install-existing --user 0 <package>
+```
+
+That reinstalls the factory version of the app for user 0. Debloat Kit runs both of these for you, with fallbacks if one form is not supported, and records what it removed so you can restore with one command.
+
+**The catch:** because the APK is not deleted from the system partition, you only reclaim the space used by the app's **data and updates**, not its full installed size. In exchange, removal is fast and reversible. A factory reset also brings every app back.
+
+---
+
+## Safety rules
+
+Read these before touching anything:
+
+1. **Start with `--profile safe` and `plan`.** Read the list. Exclude anything you use. Apply only after you are happy with the plan.
+2. **Remove a few apps at a time, or one category at a time**, and use the phone normally between rounds. If something breaks, you know which step caused it.
+3. **Never remove your only launcher, keyboard, dialer, SMS app, camera, or gallery.** Debloat Kit's catalog marks launchers and known core apps as `never`, and `safe`/`advanced` entries try to warn you, but if you do things manually this is the #1 way to lock yourself out.
+4. **Do not debloat a phone you depend on for work, or one managed by an employer/MDM**, without checking with IT. Removing packages can break management profiles.
+5. **Skip carrier apps you rely on** (VoLTE, Wi-Fi calling, visual voicemail). Carrier packages are not in the catalog, so the tool will not touch them — leave them alone manually too.
+6. **Keep the phone unlocked and connected** while `apply` runs. If a USB connection drops, the operation simply stops at that package; reconnect and rerun `plan`/`apply` to continue with what is left.
+7. **Do not use `pm uninstall` without `--user 0`**, and do not follow random lists of "safe to remove" packages from the internet without checking. Debloat Kit's guard exists for a reason.
+8. **Back up what matters** (photos, messages, authenticator seeds) before any maintenance on your phone, even though this tool does not wipe data.
+9. **The tool is new (v0.1.0).** `plan` is always read-only. When in doubt, share the `plan --json` output in an issue before applying.
+
+---
+
+## What you need
+
+- A Windows, macOS, or Linux computer with a **USB data cable** (some cheap cables are charge-only).
+- Python **3.9 or newer** on the computer (`python --version`).
+- **Android SDK Platform-Tools** (the `adb` program) on the computer.
+- An Android phone with **USB debugging** enabled.
+- 10–15 minutes.
+
+No root, no custom recovery, no factory reset, and no PC administrator rights are required.
+
+> **Not supported:** iPhones (iOS). For a Windows PC, see the [Windows guide](windows.md).
+
+---
+
+## Step 1 — Install ADB (Platform-Tools)
+
+### Windows
+
+1. Download the Platform-Tools zip from Google: <https://developer.android.com/tools/releases/platform-tools> (section "SDK Platform-Tools for Windows").
+2. Extract it to a simple location, for example `C:\platform-tools\`. You should see `adb.exe` inside that folder.
+3. Make `adb` available to Debloat Kit in **one** of these ways:
+   - **Easiest:** set the `ADB` environment variable to the full path of `adb.exe`:
+     ```powershell
+     setx ADB "C:\platform-tools\adb.exe"
+     ```
+     Then close and reopen PowerShell.
+   - **Or** add `C:\platform-tools` to your `PATH` (System Properties → Environment Variables → Path → Edit → New), then reopen PowerShell.
+   - Some people install Platform-Tools through winget (`winget search platform-tools`); if your winget source has it, that works too. Otherwise use the zip.
+4. Verify in a new PowerShell window:
+   ```powershell
+   adb version
+   ```
+   If you set `ADB` instead of `PATH`, run `& $env:ADB version` or `& "C:\platform-tools\adb.exe" version`.
+
+### macOS
+
+```bash
+brew install --cask android-platform-tools
+adb version
+```
+
+(Without Homebrew, download the Platform-Tools zip for macOS, unzip it, and add the folder to `PATH` or point the `ADB` environment variable at the `adb` binary.)
+
+### Linux
+
+Install your distribution's package, for example:
+
+```bash
+sudo apt install adb            # Debian/Ubuntu
+sudo dnf install android-tools  # Fedora
+adb version
+```
+
+Make sure your user can access USB devices (on Debian/Ubuntu, `adb` usually works out of the box; if you get "no permissions", install the distribution's `android-sdk-platform-tools-common` package and replug the phone).
+
+---
+
+## Step 2 — Enable Developer options and USB debugging
+
+The menu names vary slightly by phone maker:
+
+**Most phones (Pixel, Motorola, OnePlus, Sony, Nothing, Oppo/Realme/OnePlus, many others):**
+
+1. **Settings → About phone**.
+2. Tap **Build number** seven times. Enter your PIN/pattern if asked. You'll see "You are now a developer".
+3. Go back → **Settings → System → Developer options** (on some phones: **Settings → Developer options**).
+4. Turn on **USB debugging**.
+
+**Samsung:**
+
+1. **Settings → About phone → Software information**.
+2. Tap **Build number** seven times.
+3. **Settings → Developer options → USB debugging** → on.
+
+**Xiaomi / Redmi / POCO (MIUI / HyperOS):**
+
+1. **Settings → About phone**.
+2. Tap **OS version** (or **MIUI version**) seven times.
+3. **Settings → Additional settings → Developer options → USB debugging** → on.
+
+**Do not enable "OEM unlocking"** — Debloat Kit does not unlock the bootloader and does not need it.
+
+---
+
+## Step 3 — Connect the phone and authorize it
+
+1. Plug the phone into the computer with the USB cable.
+2. On the phone, a dialog should appear: **"Allow USB debugging?"** with an RSA fingerprint. Tick **"Always allow from this computer"** and tap **Allow**.
+   - No dialog? See [Troubleshooting](#troubleshooting): revoke authorizations, replug, check the cable/mode.
+3. On the computer, run:
+   ```bash
+   adb devices
+   ```
+   You want:
+   ```text
+   List of devices attached
+   R58M123ABC      device
+   ```
+   - `device` = ready.
+   - `unauthorized` = you have not accepted the prompt on the phone yet. Accept it and rerun.
+   - `offline` = connection glitch. Replug the cable, or run `adb kill-server` then `adb devices` again.
+   - Nothing listed = the computer doesn't see the phone. Try another USB port/cable and make sure the phone's USB mode is "File transfer / Android Auto" or similar rather than "Charging only".
+
+**Windows drivers:** Most phones (Google, Motorola, Nokia, Sony) work with the drivers Windows installs automatically. Some Samsungs need the Samsung USB driver or Smart Switch; some other OEMs ship their own USB driver. If `adb devices` shows nothing but charging works, install the OEM's USB driver or try another cable/port.
+
+Once `adb devices` lists your phone as `device`, you are done with the setup.
+
+---
+
+## Step 4 — Install Debloat Kit
+
+In a terminal on the computer (PowerShell on Windows):
+
+```bash
+git clone https://github.com/deba608/debloat-kit.git
+cd debloat-kit
+
+# Use without installing:
+python -m debloat --version
+
+# Or install the `debloat` command:
+pipx install .
+# or: python -m pip install --user .
+debloat --version
+```
+
+You should see `debloat 0.1.0`. If `debloat` is not recognized, use `python -m debloat` from the `debloat-kit` folder instead.
+
+---
+
+## The five commands in order
+
+All examples use `debloat`. If you did not install the command, replace `debloat` with `python -m debloat`.
+
+### 1. `doctor` — check the setup
+
+```bash
+debloat android doctor
+```
+
+Expected output:
+
+```text
+Debloat Kit 0.1.0 - Android
+[ OK ] ADB: C:\platform-tools\adb.exe
+[ OK ] ADB version: Android Debug Bridge version 1.0.41
+[ OK ] R58M123ABC: Samsung SM-G991B (Android 14)
+```
+
+If you see `[FAIL]`, fix that item first: ADB not found (step 1), no devices (step 3), `unauthorized` (accept the prompt), `offline` (replug / `adb kill-server`).
+
+### 2. `scan` — see what is on the phone
+
+```bash
+debloat android scan
+```
+
+```text
+Device: Samsung SM-G991B (Android 14) [R58M123ABC]
+Installed catalog packages: 21 (of 389 packages installed)
+
+RATING     PACKAGE                                    NAME
+safe       com.facebook.katana                        Facebook
+safe       com.facebook.appmanager                    Facebook App Manager
+...
+advanced   com.google.android.apps.photos            Google Photos
+...
+never      com.google.android.gms                    Google Play services
+```
+
+- Only packages present both on the phone and in the catalog are listed (sorted `safe` → `advanced` → `unsafe` → `never`).
+- `--all` lists every installed package; ones not in the catalog are shown with rating `unknown`. The tool will never remove those.
+- `--json` prints the same data as JSON for scripts.
+
+### 3. `plan` — preview exactly what would be removed
+
+```bash
+debloat android plan --profile safe
+```
+
+```text
+Device: Samsung SM-G991B (Android 14) [R58M123ABC]
+Profile: safe
+
+Will remove (12):
+  [safe] com.facebook.katana - Facebook
+         Preinstalled social app; OS features do not depend on it.
+  ...
+
+Won't remove (9):
+  [advanced] com.google.android.apps.photos - Google Photos: advanced rating - use --profile advanced
+  [never] com.google.android.gms - Google Play services: protected core package
+  ...
+
+Plan: 12 to remove, 9 skipped. Nothing has been changed.
+Review the list, then run 'debloat android apply'.
+```
+
+`plan` is **read-only**. It re-reads the installed package list every time, so it always reflects the phone right now.
+
+If you want something kept, add `--exclude <package>`. If you want only a couple of specific packages, add `--only <package>`. See [Profiles, `--only`, and `--exclude`](#profiles---only-and---exclude).
+
+### 4. `apply` — do it
+
+Use **the same flags** you previewed:
+
+```bash
+debloat android apply --profile safe
+```
+
+The tool prints the planned list again and asks:
+
+```text
+Type 'apply' to continue:
+```
+
+Type `apply` and press Enter. Anything else aborts without changing the phone.
+
+Then, for each package:
+
+```text
+[removed] com.facebook.katana (Facebook)
+[removed] com.facebook.appmanager (Facebook App Manager)
+...
+```
+
+Before the first removal, Debloat Kit writes a backup to `~/.debloat-kit/backups/backup-android-<serial>-<YYYYMMDDTHHMMSS>.json` (for example `backup-android-R58M123ABC-20261225T101500.json`) and updates it after every package. Successful removals are also recorded in `~/.debloat-kit/state.json` under this phone's serial.
+
+If a package cannot be removed, it is printed as `[failed] <package>: <message>`, recorded in the backup's `failed` list, and `apply` finishes with exit code 1. The rest of the list still runs.
+
+After `apply`:
+
+1. **Reboot the phone.**
+2. Test the basics: calls, SMS, mobile data, Wi-Fi, Bluetooth, camera, gallery, keyboard, notifications, alarm, Play Store.
+3. Use the phone normally for a day or two before removing anything else.
+4. If you are happy and want more, run `plan --profile advanced` and use `--only`/`--exclude` to pick carefully.
+
+> Use `--yes` only for scripts where you have already reviewed the exact plan (`plan` output or `--json`). It skips the typing prompt but not the backup.
+
+### 5. `restore` — undo
+
+```bash
+# What did this phone have removed?
+debloat android restore --list
+
+# Put everything recorded as removed back
+debloat android restore --all
+
+# Put back specific packages
+debloat android restore com.google.android.apps.photos com.facebook.katana
+
+# Reinstall using a backup file (for example on a new computer)
+debloat android restore --backup ~/.debloat-kit/backups/backup-android-R58M123ABC-20261225T101500.json
+```
+
+- `restore --all` and `restore --backup FILE` only touch packages listed as removed; they never remove anything.
+- `restore <package>` accepts any package name and skips packages that are already installed for user 0 (`[already installed]`).
+- Restored apps come back at their factory version; open Play Store → Manage apps → Updates to update them again.
+- Reboot after restoring if a feature still acts up.
+- `restore` exits non-zero if any package could not be restored (`[failed] <package>: <message>`).
+
+---
+
+## Profiles, `--only`, and `--exclude`
+
+| Profile | What it selects |
+| --- | --- |
+| `--profile safe` (default) | Only packages rated `safe`. |
+| `--profile advanced` | Packages rated `safe` and `advanced`. |
+
+`unsafe` and `never` packages are never selected. On top of that, a hard-coded guard refuses core packages (System UI, Settings, Phone, Play services, Play Store, WebView, providers, Wi-Fi/network stack, firmware prefixes, and more) even if a catalog entry were wrong or you passed `--only`.
+
+```bash
+# Just one optional package, preview then apply
+debloat android plan --profile advanced --only com.samsung.android.game.gamehome
+debloat android apply --profile advanced --only com.samsung.android.game.gamehome
+
+# Safe plan, but keep YouTube and Gmail
+debloat android plan --profile safe --exclude com.google.android.youtube --exclude com.google.android.gm
+debloat android apply --profile safe --exclude com.google.android.youtube --exclude com.google.android.gm
+
+# Machine-readable plan for review or scripting
+debloat android plan --profile safe --json
+```
+
+- `--only` and `--exclude` are repeatable.
+- `--only` must use catalog package names; an unknown package is rejected with an error. It does not upgrade a rating: `--only com.google.android.apps.photos` still needs `--profile advanced`.
+- `--exclude` always wins over `--only` and the profile.
+- Android package names are **case-sensitive**; copy them from `scan`.
+
+Multiple phones connected? Add `--device <serial>` to `scan`, `plan`, `apply`, and `restore` (the serial is shown by `debloat android doctor` or `adb devices`).
+
+---
+
+## Wireless debugging (Android 11+)
+
+If you prefer not to use a cable, or your USB port is flaky:
+
+1. Phone and computer must be on the same Wi-Fi network.
+2. On the phone: **Developer options → Wireless debugging** → on.
+3. Tap **Pair device with pairing code**. Note the `IP:PAIRING_PORT` and the 6-digit code.
+4. On the computer:
+   ```bash
+   adb pair 192.168.1.50:37123
+   ```
+   Enter the pairing code when prompted.
+5. Go back to the Wireless debugging screen (it shows a different port under "IP address & Port") and connect:
+   ```bash
+   adb connect 192.168.1.50:37891
+   adb devices
+   ```
+   The device appears as `192.168.1.50:37891  device`.
+6. Run Debloat Kit normally. If more than one device is listed, add `--device 192.168.1.50:37891`.
+
+Notes:
+
+- The IP and **connect** port stay the same only while Wireless debugging stays on; after a reboot or toggle they may change, so reconnect with `adb connect`.
+- The pairing port from step 3 is used only for `adb pair`.
+- Keep the phone unlocked while pairing.
+- Some public/corporate Wi-Fi networks block device-to-device traffic; use a home network or hotspot.
+
+---
+
+## Restoring apps
+
+Three ways to restore, in order of convenience:
+
+| Situation | Command |
+| --- | --- |
+| Removed with Debloat Kit on this computer | `debloat android restore --all` |
+| Want only some apps back | `debloat android restore com.pkg.one com.pkg.two` |
+| New computer, or reinstalled the tool | `debloat android restore --backup <path-to-backup.json>` |
+
+`debloat android restore --list` shows everything recorded for the connected phone. If you have a backup file but no `state.json`, `--backup` reads the `removed` list from the file. Backups written by the Windows side are rejected with a clear error.
+
+What if even `restore` fails? Use the manual command (next section) while the phone is connected:
+
+```bash
+adb shell cmd package install-existing --user 0 com.google.android.apps.photos
+```
+
+If that also fails, the package may not exist on this firmware build (anymore), or was not a system app on this phone. Your fallbacks are the Play Store (for normal apps) and, as a last resort, a factory reset — which brings back every preinstalled app.
+
+---
+
+## Doing it manually (without Debloat Kit)
+
+Everything the tool does can be done by hand. This is useful to understand what is happening and for emergency fixes. Commands are the same on Windows/macOS/Linux once `adb` is in `PATH`.
+
+```bash
+# 1. Confirm the phone is connected and authorized
+adb devices
+
+# 2. List packages for user 0 (all of them)
+adb shell pm list packages --user 0
+
+# On Windows PowerShell, filter with Select-String:
+adb shell pm list packages --user 0 | Select-String "facebook|samsung"
+# On macOS/Linux:
+adb shell pm list packages --user 0 | grep -E "facebook|samsung"
+
+# 3. Remove one app for user 0
+adb shell pm uninstall -k --user 0 com.facebook.katana
+
+# If that fails, try:
+adb shell cmd package uninstall --user 0 com.facebook.katana
+
+# 4. Restore it
+adb shell cmd package install-existing --user 0 com.facebook.katana
+# If that fails:
+adb shell pm install-existing --user 0 com.facebook.katana
+
+# 5. Verify
+adb shell pm list packages --user 0 | Select-String "com.facebook.katana"
+```
+
+Safety notes for manual commands:
+
+- The output `Success` means removed for user 0. `Failure [DELETE_FAILED_INTERNAL_ERROR]` or `Failure [not installed for 0]` means the phone refused or it wasn't installed for user 0.
+- **Never run `pm uninstall` on a package without knowing what it is.** Use Debloat Kit's catalog (`debloat android scan --all` shows ratings for catalog matches) or look the package up before removing it.
+- **Never uninstall the launcher, Play services (`com.google.android.gms`), Play Store (`com.android.vending`), System UI, Settings, Phone, WebView, or anything starting with `com.android.providers`, `com.android.wifi`, `com.android.networkstack`, `com.qualcomm`, `com.mediatek`, or `org.codeaurora`.**
+- If you removed your only launcher by accident and the phone still has USB debugging on, `adb shell cmd package install-existing --user 0 <launcher package>` from a computer can rescue it. Without USB debugging, a factory reset is the usual way out.
+- Disabling an app (Settings → Apps → App info → Disable) is an alternative for some apps, but it is not equivalent: disabled apps can still receive updates and may re-enable after OS updates, and some cannot be disabled.
+
+---
+
+## No PC? Shizuku + Canta
+
+Debloat Kit itself needs a computer with ADB. If you do not have one, the closest on-device equivalent is:
+
+- **Shizuku** — runs ADB-level commands on the phone using Wireless debugging (Android 11+), no PC required.
+- **Canta** — a companion app that uses Shizuku to remove apps for user 0, with its own catalog and restore option.
+
+These are separate projects, not part of Debloat Kit, and they have their own compatibility notes (Shizuku needs to be restarted after a reboot). The removal mechanism is the same user-0 uninstall, so the same safety rules apply: remove only what you understand, and use the app's own restore option or a factory reset if something breaks.
+
+---
+
+## What to keep: OEM and carrier notes
+
+The catalog is deliberately conservative, but "safe for the OS" still might mean "an app you use". Think twice before removing:
+
+| Area | Keep these | Why |
+| --- | --- | --- |
+| **Samsung** | `com.samsung.android.app.spage` etc. are rated `safe`/`advanced`; keep Bixby packages if you use Bixby, Game Launcher/Game Booster if you play games. Keep Knox/Secure Folder (`com.samsung.knox.securefolder` is rated `unsafe`) if you use Secure Folder or a work profile. Keep Samsung Internet, Messages, Calendar, Notes, Wallet, Wearable, Health if they are your defaults or hold your data. | Samsung features are tied together; e.g. removing a default SMS/browser app without replacing it leaves a gap. |
+| **Xiaomi / Redmi / POCO** | `com.miui.securitycenter` and `com.miui.home` are rated `never`; leave them alone. `com.xiaomi.account` is `unsafe` (Mi Cloud, Find Device). Keep `com.xiaomi.mipicks` (GetApps) on China-ROM phones where it is the app store. | MIUI/HyperOS depends on its security center and launcher; GetApps is the store on China ROMs. |
+| **Google / Pixel** | Google Photos is `advanced` because on Pixel it is the default gallery — install another gallery before removing it. Google (`com.google.android.googlequicksearchbox`) powers Assistant, Discover, voice search and the home-screen search bar. Keep the Pixel Launcher and call-screening features (not in the catalog). | Removing the default gallery or search leaves empty/default slots in the UI. |
+| **Carrier phones** | Carrier apps, "carrier settings", and services tied to VoLTE, Wi-Fi calling, or visual voicemail. | Carrier packages are not in the catalog and Debloat Kit will not touch them. Removing them manually can break calling/SMS on some networks. |
+| **Any phone** | Your only launcher, keyboard, dialer, SMS app, camera, gallery; banking/2FA apps' dependencies; MDM/work-profile packages; password managers. | You will notice these missing, and some can lock you out of the phone or accounts. |
+
+Other OEMs (Huawei/Honor, OPPO, vivo, Realme, OnePlus, Motorola, Sony, Nothing, etc.): the catalog contains generic (`"oems": ["any"]`) entries such as Facebook, Microsoft Office mobile apps, Google media apps, and Amazon apps, plus Samsung- and Xiaomi-specific entries. OEM-specific packages for other brands will show as `unknown` under `scan --all` and will **not** be removed — the tool errs on the side of caution.
+
+---
+
+## Troubleshooting
+
+| Symptom | Likely cause | Fix |
+| --- | --- | --- |
+| `debloat` is not recognized / command not found | The Python scripts folder is not on `PATH`. | Run `python -m debloat ...` from the repo folder, or add your Python scripts folder to `PATH`. |
+| `error: ADB not found...` or `[FAIL] ADB not found.` | `adb` is not on `PATH` and the `ADB` variable is not set. | Finish [Step 1](#step-1--install-adb-platform-tools); reopen the terminal; check `adb version`. |
+| `adb` works in one terminal but not in the one running Debloat Kit | Environment variables are per-terminal. | Open a new terminal after `setx`, or set `$env:ADB = "C:\platform-tools\adb.exe"` in the current PowerShell window. |
+| `error: No Android device found...` | Cable/mode/driver/USB debugging. | Unlock the phone, replug, choose "File transfer" mode, try another USB port/cable; on Windows install the OEM USB driver; `adb kill-server` then `adb devices`. |
+| `Device ... is unauthorized` | The RSA prompt was not accepted. | Unlock the phone, accept **Allow USB debugging?**; if no prompt appears, **Developer options → Revoke USB debugging authorizations**, replug, and accept again. |
+| `Device ... is offline` | Connection glitch or phone rebooting. | Replug the cable, unlock the phone, `adb kill-server`, retry. |
+| `Multiple devices connected: ... Choose one with --device SERIAL.` | More than one phone or an emulator is connected. | Add `--device SERIAL` (from `adb devices`) to the command, or disconnect the others. |
+| `error: Device '...' is not connected.` | Wrong `--device` serial. | Copy the serial exactly from `adb devices`. |
+| `error: Unknown package(s) in --only: ...` | Typo or package not in the catalog. | Copy the exact package name from `scan`. Only catalog packages can be planned/applied. |
+| `[failed] <package>: Failure [DELETE_FAILED_INTERNAL_ERROR]` | The package is protected by the firmware, is a device admin, or cannot be removed for user 0. | Skip it. Trying to force it needs root — out of scope and unsafe. |
+| `[failed] <package>: Failure [not installed for 0]` | Already removed, or not installed for this user. | Nothing to do; it is already gone for user 0. |
+| Phone feels broken after `apply` (a feature/app is missing) | Something useful was removed. | Run `debloat android restore --all` (or restore the specific package), reboot, test again. |
+| `restore --all` says "Nothing to restore." | No removals recorded for this phone/serial (different computer, or `state.json` cleared). | Use `restore --backup <file>` from `~/.debloat-kit/backups/`, or the manual `install-existing` command. |
+| `[failed]` during `restore` | Package not on this firmware, or USB dropped. | Replug and retry; try the manual `cmd package install-existing`; Play Store for normal apps; factory reset as a last resort. |
+| Phone booted to a black screen / no launcher (manual removal only) | Launcher was removed by hand. | With USB debugging still enabled: `adb shell cmd package install-existing --user 0 <launcher-package>` from a PC. Otherwise a factory reset is usually needed. |
+| Battery not charging / phone very warm during `apply` | Usually unrelated; ADB work is light. | Pause, let the phone cool, keep it away from launchers/optimizers. |
+| PowerShell: `input` prompt looks stuck in some IDE terminals | `apply` waits for typing `apply`. | Run in a normal PowerShell/terminal window, or use `--yes` after reviewing the plan. |
+
+---
+
+## FAQ
+
+**Do I need root?**
+No. Debloat Kit uses only the normal ADB shell commands available with USB debugging.
+
+**Does it void my warranty or trip Knox?**
+It does not unlock the bootloader, flash anything, or root the phone, so it does not trip Samsung's Knox warranty fuse by itself. That said, OEMs and carriers have their own warranty terms about software changes; check yours if warranty matters to you. The tool only changes what is installed for your user, and everything it removes is restorable.
+
+**Will Android updates still work?**
+Removing packages for user 0 does not modify the system partition, so updates generally install fine. Two things to expect:
+- Major OS upgrades can **bring removed apps back** (the new system image re-registers them for user 0). Run `scan` and `plan` again after a big update.
+- If you removed critical components manually (outside the catalog), an update can fail. Debloat Kit's guard and catalog are designed to avoid that; stick to the catalog.
+
+**Does it free storage?**
+Yes, but not the full app size: the app's data and updates are freed, while the factory APK stays on the system partition. The result depends on how much data the app had (for example, Chrome can cache a lot over time). Removing bloat mostly helps by reducing clutter and background activity.
+
+**Will battery life improve?**
+Maybe, slightly, if removed apps were waking in the background. Do not expect dramatic gains, and be skeptical of tools that promise them.
+
+**Does it remove bloatware for all users on the phone?**
+No — user 0 only. Guest profiles, secondary users, or a work profile are unaffected. To remove bloatware for all users on Android, you would need root or OEM-specific provisioning, which is out of scope.
+
+**What happens to my data in a removed app?**
+`-k` keeps the app's data/cache on the device, and it is not deleted by `apply`. Restoring the app can bring it back as you left it. If you want to wipe a removed app's data, clear it from Settings → Apps **before** removing it.
+
+**Can I use Debloat Kit on a second phone?**
+Yes. Removals are recorded per device serial, so each phone has its own list and backups. If two phones are connected at once, choose one with `--device`.
+
+**I ran `apply` but some apps are still on the phone.**
+Check the `[failed]` lines and the backup's `failed` list. Apps that appear under a different package name than expected, or that are installed outside user 0, are not touched. Run `debloat android scan --all` and look at the package names.
+
+**Does a factory reset keep my changes?**
+No. A factory reset wipes user 0 completely and restores every preinstalled app. Re-run `debloat android apply` after setting the phone up again.
+
+**Is there a GUI?**
+No. Debloat Kit is a CLI by design, so it is scriptable and transparent. `--json` output makes it easy to build a report or a small front end on top.
+
+**Why is app X missing from the catalog?**
+The catalog only lists packages that were reviewed. New packages arrive through pull requests and issues. Run `debloat android scan --all` to see the full package name and open an issue with the name, what the app does, and why you think it should be rated `safe` or `advanced`.
+
+---
+
+## Manual package reference
+
+The full catalog lives in [`debloat/data/android_packages.json`](../debloat/data/android_packages.json) (68 entries in v0.1.0: 32 `safe`, 25 `advanced`, 2 `unsafe`, 9 `never`). Run `debloat android scan` to see which of them are installed on your phone. Highlights:
+
+| Package | App | Rating |
+| --- | --- | --- |
+| `com.facebook.katana` | Facebook | `safe` |
+| `com.facebook.orca` | Messenger | `safe` |
+| `com.facebook.appmanager` / `com.facebook.services` / `com.facebook.system` | Facebook support services | `safe` |
+| `com.instagram.android` | Instagram | `safe` |
+| `com.microsoft.office.word` / `excel` / `powerpoint` / `outlook` | Microsoft Office mobile apps | `safe` |
+| `com.microsoft.skydrive` | OneDrive | `safe` |
+| `com.linkedin.android` | LinkedIn | `safe` |
+| `com.netflix.mediaclient` | Netflix | `safe` |
+| `com.spotify.music` | Spotify | `safe` |
+| `com.amazon.mShop.android.shopping` / `com.amazon.avod.thirdpartyclient` / `com.amazon.kindle` | Amazon Shopping, Prime Video, Kindle | `safe` |
+| `com.amazon.appmanager` | Amazon Appstore | `advanced` |
+| `com.google.android.youtube` / `com.google.android.apps.youtube.music` / `com.google.android.videos` | YouTube, YouTube Music, Google TV | `safe` |
+| `com.google.android.apps.magazines` | Google News | `safe` |
+| `com.google.android.apps.podcasts` | Google Podcasts | `safe` |
+| `com.google.android.apps.tachyon` | Google Meet | `safe` |
+| `com.google.android.apps.maps` | Google Maps | `safe` |
+| `com.google.android.gm` | Gmail | `safe` |
+| `com.google.android.apps.docs` | Google Drive | `safe` |
+| `com.google.android.apps.googlevoice` | Google Voice | `safe` |
+| `com.google.android.apps.photos` | Google Photos | `advanced` |
+| `com.google.android.apps.wellbeing` | Digital Wellbeing | `advanced` |
+| `com.google.android.projection.gearhead` | Android Auto | `advanced` |
+| `com.google.android.googlequicksearchbox` | Google (Assistant/search) | `advanced` |
+| `com.samsung.android.app.spage` / `voc` / `app.tips` | Samsung Free, Members, Tips | `safe` (Samsung) |
+| `com.samsung.android.bixby.agent` / `bixby.wakeup` | Bixby Voice, Voice Wake-Up | `advanced` (Samsung) |
+| `com.samsung.android.game.gamehome` / `gametools` / `gos` | Game Launcher, Game Booster, Game Optimizing Service | `advanced` (Samsung) |
+| `com.samsung.android.scloud` / `com.sec.android.app.sbrowser` / `com.samsung.android.messaging` / `email.provider` / `calendar` / `app.notes` / `spay` / `oneconnect` / `app.watchmanager` / `com.sec.android.app.shealth` | Samsung Cloud, Internet, Messages, Email, Calendar, Notes, Wallet, SmartThings, Wearable, Health | `advanced` (Samsung) |
+| `com.samsung.knox.securefolder` | Secure Folder | `unsafe` (Samsung) |
+| `com.miui.msa.global` / `com.miui.analytics` | MSA, MIUI Analytics | `safe` (Xiaomi) |
+| `com.xiaomi.mipicks` / `com.mi.globalbrowser` / `com.miui.player` / `com.miui.videoplayer` / `com.xiaomi.glgm` | GetApps, Mi Browser, Mi Music, Mi Video, Xiaomi Games | `advanced` (Xiaomi) |
+| `com.xiaomi.account` | Xiaomi Account | `unsafe` (Xiaomi) |
+| `com.miui.securitycenter` / `com.miui.home` | Security, System Launcher | `never` (Xiaomi) |
+| `com.android.systemui` / `com.android.settings` / `com.android.phone` / `com.google.android.gms` / `com.android.vending` / `com.google.android.webview` / `com.android.webview` | Core system and Google services | `never` |
+
+To see the exact reason for any entry, run `debloat android plan --profile advanced` with only that package installed, or read the JSON file.
+
+---
+
+Back to the [guide hub](guide.md) · Windows guide: [windows.md](windows.md) · [README](../README.md)

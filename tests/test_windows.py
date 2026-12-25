@@ -1,0 +1,355 @@
+import io
+import json
+import os
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
+
+from debloat import cli
+from debloat.windows.catalog import WindowsApp, load_catalog
+from debloat.windows.planner import build_plan, find_installed, is_protected
+from debloat.windows.system import AppxPackage, Win32App
+
+
+class WindowsPlannerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.entries = load_catalog()
+        cls.catalog = {entry.id: entry for entry in cls.entries}
+
+    def test_protected_apps_and_frameworks(self):
+        for app_id in (
+            "Microsoft.WindowsStore",
+            "Microsoft.DesktopAppInstaller",
+            "Microsoft.Windows.SecHealthUI",
+            "Microsoft.Windows.StartMenuExperienceHost",
+            "Microsoft.MicrosoftEdge.Stable",
+            "Microsoft.VCLibs.140.00",
+            "Microsoft.UI.Xaml.2.8",
+            "Microsoft.NET.Native.Framework.1.7",
+            "Microsoft.WindowsAppRuntime.1.5",
+        ):
+            self.assertTrue(is_protected(app_id), app_id)
+        for app_id in ("Microsoft.BingNews", "Microsoft.GamingApp", "Dropbox.Dropbox", "Clipchamp.Clipchamp"):
+            self.assertFalse(is_protected(app_id), app_id)
+
+    def test_win32_display_name_matching(self):
+        dropbox = self.catalog["Dropbox.Dropbox"]
+        self.assertTrue(dropbox.matches_display_name(["Dropbox"]))
+        self.assertTrue(dropbox.matches_display_name(["Dropbox 281.4"]))
+        self.assertFalse(dropbox.matches_display_name(["WinRAR"]))
+        self.assertFalse(self.catalog["Microsoft.BingNews"].matches_display_name(["Microsoft News"]))
+
+    def test_find_installed(self):
+        appx_names = {"microsoft.bingnews": "Microsoft.BingNews", "Microsoft.GamingApp": "Microsoft.GamingApp"}
+        win32_apps = [Win32App("Dropbox", "1.0"), Win32App("Unrelated App", "2.0")]
+        found = find_installed(self.entries, appx_names.keys(), win32_apps)
+        self.assertEqual(set(found), {"Microsoft.BingNews", "Microsoft.GamingApp", "Dropbox.Dropbox"})
+        self.assertNotIn("Microsoft.XboxApp", found)
+        self.assertNotIn("Spotify.Spotify", found)
+
+    def test_safe_plan_skips_advanced_and_protected(self):
+        installed = {"Microsoft.BingNews", "Microsoft.GamingApp", "Microsoft.WindowsStore", "Dropbox.Dropbox"}
+        plan = build_plan(self.entries, installed, profile="safe")
+        planned = {c.entry.id for c in plan if c.planned}
+        self.assertEqual(planned, {"Microsoft.BingNews", "Dropbox.Dropbox"})
+        reasons = {c.entry.id: c.skip_reason for c in plan if not c.planned}
+        self.assertIn("advanced", reasons["Microsoft.GamingApp"])
+        self.assertEqual(reasons["Microsoft.WindowsStore"], "protected core app")
+
+    def test_advanced_plan_includes_optional_apps(self):
+        installed = {"Microsoft.BingNews", "Microsoft.GamingApp"}
+        plan = build_plan(self.entries, installed, profile="advanced")
+        self.assertEqual({c.entry.id for c in plan if c.planned}, {"Microsoft.BingNews", "Microsoft.GamingApp"})
+
+    def test_only_exclude_and_protected_guard(self):
+        installed = {"Microsoft.BingNews", "Microsoft.GamingApp", "Dropbox.Dropbox"}
+        plan = build_plan(
+            self.entries,
+            installed,
+            only={"Microsoft.BingNews", "Microsoft.GamingApp"},
+            exclude={"Microsoft.GamingApp"},
+        )
+        self.assertEqual({c.entry.id for c in plan if c.planned}, {"Microsoft.BingNews"})
+        reasons = {c.entry.id: c.skip_reason for c in plan if not c.planned}
+        self.assertEqual(reasons["Microsoft.GamingApp"], "excluded")
+        self.assertEqual(reasons["Dropbox.Dropbox"], "not selected")
+
+        fake_core = WindowsApp(
+            id="Microsoft.WindowsStore",
+            kind="appx",
+            name="Store",
+            vendor="Microsoft",
+            category="system",
+            rating="safe",
+            reason="test",
+        )
+        plan = build_plan([fake_core], {"Microsoft.WindowsStore"}, only={"Microsoft.WindowsStore"})
+        self.assertFalse(plan[0].planned)
+        self.assertEqual(plan[0].skip_reason, "protected core app")
+
+
+class FakeHost:
+    is_windows = True
+    powershell = "fake-powershell"
+    winget = "fake-winget"
+    ps_available = True
+    winget_available = True
+
+    def __init__(self, appx=(), win32=(), remove_fail=(), uninstall_fail=(), install_fail=()):
+        self.appx = {
+            name: AppxPackage(name=name, version="1.0.0.0", full_name=f"{name}_1.0.0.0_x64__test")
+            for name in appx
+        }
+        self.win32 = list(win32)
+        self.remove_fail = set(remove_fail)
+        self.uninstall_fail = set(uninstall_fail)
+        self.install_fail = set(install_fail)
+        self.remove_calls = []
+        self.uninstall_calls = []
+        self.install_appx_calls = []
+        self.install_win32_calls = []
+
+    def host_info(self):
+        return {"machine": "TEST-PC", "os": "Windows 11", "os_version": "10.0", "user": "tester"}
+
+    def powershell_version(self):
+        return "5.1"
+
+    def winget_version(self):
+        return "v1.30"
+
+    def installed_appx(self):
+        return dict(self.appx)
+
+    def installed_win32(self):
+        return list(self.win32)
+
+    def remove_appx(self, package):
+        self.remove_calls.append(package)
+        if package in self.remove_fail:
+            return False, "Removal failed"
+        self.appx.pop(package, None)
+        return True, "Removed"
+
+    def uninstall_win32(self, winget_id):
+        self.uninstall_calls.append(winget_id)
+        if winget_id in self.uninstall_fail:
+            return False, "winget failed"
+        if winget_id == "Dropbox.Dropbox":
+            self.win32 = [app for app in self.win32 if "dropbox" not in app.display_name.lower()]
+        return True, "Uninstalled"
+
+    def install_appx(self, store_id):
+        self.install_appx_calls.append(store_id)
+        if store_id in self.install_fail:
+            return False, "Store install failed"
+        return True, "Installed"
+
+    def install_win32(self, winget_id):
+        self.install_win32_calls.append(winget_id)
+        if winget_id in self.install_fail:
+            return False, "winget install failed"
+        if winget_id == "Dropbox.Dropbox":
+            self.win32.append(Win32App("Dropbox", "1.0"))
+        return True, "Installed"
+
+
+def run_cli(argv):
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        code = cli.main(argv)
+    return code, out.getvalue(), err.getvalue()
+
+
+class WindowsCliTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.env = patch.dict(os.environ, {"DEBLOAT_HOME": self.tmp.name})
+        self.env.start()
+        self.addCleanup(self.env.stop)
+        self.addCleanup(self.tmp.cleanup)
+
+    def run_with(self, host, argv):
+        with patch("debloat.windows.commands.get_host", return_value=host):
+            return run_cli(argv)
+
+    def plan_json(self, host, extra=()):
+        code, out, err = self.run_with(host, ["windows", "plan", "--json", *extra])
+        self.assertEqual(code, 0, err)
+        return json.loads(out)
+
+    def test_doctor(self):
+        host = FakeHost(appx=["Microsoft.BingNews"], win32=[Win32App("Dropbox")])
+        code, out, _ = self.run_with(host, ["windows", "doctor"])
+        self.assertEqual(code, 0)
+        self.assertIn("[ OK ] PowerShell", out)
+        self.assertIn("[ OK ] winget", out)
+        self.assertIn("Catalog apps detected on this PC: 2", out)
+
+        host.is_windows = False
+        code, out, _ = self.run_with(host, ["windows", "doctor"])
+        self.assertEqual(code, 1)
+        self.assertIn("[FAIL]", out)
+
+    def test_scan_default_and_all(self):
+        host = FakeHost(
+            appx=["Microsoft.BingNews", "Microsoft.GamingApp", "Vendor.UnknownApp"],
+            win32=[Win32App("Dropbox", "281.4"), Win32App("Something Else", "1.0")],
+        )
+        code, out, _ = self.run_with(host, ["windows", "scan"])
+        self.assertEqual(code, 0)
+        self.assertIn("Microsoft.BingNews", out)
+        self.assertIn("Microsoft.GamingApp", out)
+        self.assertIn("Dropbox.Dropbox", out)
+        self.assertNotIn("Vendor.UnknownApp", out)
+        self.assertNotIn("Something Else", out)
+
+        code, out, _ = self.run_with(host, ["windows", "scan", "--all"])
+        self.assertEqual(code, 0)
+        self.assertIn("Vendor.UnknownApp", out)
+        self.assertIn("Dropbox.Dropbox", out)
+
+        code, out, _ = self.run_with(host, ["windows", "scan", "--json"])
+        self.assertEqual(code, 0)
+        payload = json.loads(out)
+        self.assertEqual(payload["platform"], "windows")
+        self.assertEqual(payload["device"]["machine"], "TEST-PC")
+        ids = {row["id"] for row in payload["apps"]}
+        self.assertEqual(ids, {"Microsoft.BingNews", "Microsoft.GamingApp", "Dropbox.Dropbox"})
+
+    def test_plan_profiles_and_options(self):
+        appx = ["Microsoft.BingNews", "Microsoft.GamingApp", "Microsoft.WindowsStore"]
+        host = FakeHost(appx=appx, win32=[Win32App("Dropbox")])
+
+        payload = self.plan_json(host)
+        self.assertEqual({row["id"] for row in payload["planned"]}, {"Microsoft.BingNews", "Dropbox.Dropbox"})
+        skipped = {row["id"]: row["skip_reason"] for row in payload["skipped"]}
+        self.assertIn("advanced", skipped["Microsoft.GamingApp"])
+        self.assertEqual(skipped["Microsoft.WindowsStore"], "protected core app")
+
+        payload = self.plan_json(host, ["--profile", "advanced"])
+        self.assertEqual(
+            {row["id"] for row in payload["planned"]},
+            {"Microsoft.BingNews", "Microsoft.GamingApp", "Dropbox.Dropbox"},
+        )
+
+        payload = self.plan_json(host, ["--only", "microsoft.bingnews", "--exclude", "Dropbox.Dropbox"])
+        self.assertEqual([row["id"] for row in payload["planned"]], ["Microsoft.BingNews"])
+
+        code, _, err = self.run_with(host, ["windows", "plan", "--only", "Vendor.UnknownApp"])
+        self.assertEqual(code, 1)
+        self.assertIn("Unknown app id", err)
+
+    def test_apply_requires_confirmation(self):
+        host = FakeHost(appx=["Microsoft.BingNews"])
+        with patch("builtins.input", side_effect=EOFError):
+            code, out, _ = self.run_with(host, ["windows", "apply"])
+        self.assertEqual(code, 1)
+        self.assertIn("Aborted", out)
+        self.assertEqual(host.remove_calls, [])
+        self.assertFalse((Path(self.tmp.name) / "state.json").exists())
+
+    def test_apply_and_restore_roundtrip(self):
+        host = FakeHost(
+            appx=["Microsoft.BingNews", "Microsoft.GamingApp"],
+            win32=[Win32App("Dropbox", "281.4")],
+        )
+        code, out, err = self.run_with(host, ["windows", "apply", "--yes"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(host.remove_calls, ["Microsoft.BingNews"])
+        self.assertEqual(host.uninstall_calls, ["Dropbox.Dropbox"])
+        self.assertIn("[removed] Microsoft.BingNews", out)
+        self.assertIn("[removed] Dropbox.Dropbox", out)
+
+        backups = list((Path(self.tmp.name) / "backups").glob("backup-windows-TEST-PC-*.json"))
+        self.assertEqual(len(backups), 1)
+        backup = json.loads(backups[0].read_text(encoding="utf-8"))
+        self.assertEqual({row["id"] for row in backup["removed"]}, {"Microsoft.BingNews", "Dropbox.Dropbox"})
+
+        state = json.loads((Path(self.tmp.name) / "state.json").read_text(encoding="utf-8"))
+        bucket = state["devices"]["windows:TEST-PC"]
+        self.assertEqual({row["id"] for row in bucket["removed"]}, {"Microsoft.BingNews", "Dropbox.Dropbox"})
+
+        code, out, _ = self.run_with(host, ["windows", "restore", "--list"])
+        self.assertEqual(code, 0)
+        self.assertIn("Microsoft.BingNews", out)
+        self.assertIn("Dropbox.Dropbox", out)
+
+        code, out, err = self.run_with(host, ["windows", "restore", "--all"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(host.install_appx_calls, ["9WZDNCRFHVFW"])
+        self.assertEqual(host.install_win32_calls, ["Dropbox.Dropbox"])
+        self.assertIn("[restored] Microsoft.BingNews", out)
+        self.assertIn("[restored] Dropbox.Dropbox", out)
+        state = json.loads((Path(self.tmp.name) / "state.json").read_text(encoding="utf-8"))
+        self.assertEqual(state["devices"]["windows:TEST-PC"]["removed"], [])
+
+        code, out, _ = self.run_with(host, ["windows", "restore", "--all"])
+        self.assertEqual(code, 0)
+        self.assertIn("Nothing to restore.", out)
+
+    def test_apply_failure_is_recorded(self):
+        host = FakeHost(appx=["Microsoft.BingNews"], remove_fail={"Microsoft.BingNews"})
+        code, out, _ = self.run_with(host, ["windows", "apply", "--yes"])
+        self.assertEqual(code, 1)
+        self.assertIn("[failed]", out)
+        state = json.loads((Path(self.tmp.name) / "state.json").read_text(encoding="utf-8"))
+        self.assertEqual(state["devices"]["windows:TEST-PC"]["removed"], [])
+        backup_file = next((Path(self.tmp.name) / "backups").glob("backup-windows-TEST-PC-*.json"))
+        backup = json.loads(backup_file.read_text(encoding="utf-8"))
+        self.assertEqual(backup["failed"][0]["id"], "Microsoft.BingNews")
+
+    def test_restore_store_app_without_store_id_is_manual(self):
+        host = FakeHost(appx=["Microsoft.GetHelp"])
+        code, out, err = self.run_with(host, ["windows", "apply", "--yes"])
+        self.assertEqual(code, 0, err)
+        code, out, _ = self.run_with(host, ["windows", "restore", "--all"])
+        self.assertEqual(code, 1)
+        self.assertIn("[manual]   Microsoft.GetHelp", out)
+        self.assertIn("apps.microsoft.com/search", out)
+        self.assertEqual(host.install_appx_calls, [])
+        state = json.loads((Path(self.tmp.name) / "state.json").read_text(encoding="utf-8"))
+        self.assertEqual([row["id"] for row in state["devices"]["windows:TEST-PC"]["removed"]], ["Microsoft.GetHelp"])
+
+    def test_restore_failure_falls_back_to_manual(self):
+        host = FakeHost(appx=["Microsoft.BingNews"], install_fail={"9WZDNCRFHVFW"})
+        code, _, err = self.run_with(host, ["windows", "apply", "--yes"])
+        self.assertEqual(code, 0, err)
+        code, out, _ = self.run_with(host, ["windows", "restore", "--all"])
+        self.assertEqual(code, 1)
+        self.assertIn("[manual]   Microsoft.BingNews", out)
+
+    def test_restore_named_app_and_backup_file(self):
+        host = FakeHost(appx=["Microsoft.BingNews"], win32=[Win32App("Dropbox")])
+        code, _, err = self.run_with(host, ["windows", "apply", "--yes"])
+        self.assertEqual(code, 0, err)
+        backup_file = next((Path(self.tmp.name) / "backups").glob("*.json"))
+
+        fresh = FakeHost()
+        code, out, err = self.run_with(fresh, ["windows", "restore", "--backup", str(backup_file)])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(fresh.install_appx_calls, ["9WZDNCRFHVFW"])
+        self.assertEqual(fresh.install_win32_calls, ["Dropbox.Dropbox"])
+        self.assertIn("[restored]", out)
+
+        fresh2 = FakeHost()
+        code, out, err = self.run_with(fresh2, ["windows", "restore", "microsoft.bingnews"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(fresh2.install_appx_calls, ["9WZDNCRFHVFW"])
+
+        code, _, err = self.run_with(fresh2, ["windows", "restore", "Vendor.UnknownApp"])
+        self.assertEqual(code, 1)
+        self.assertIn("Unknown app id", err)
+
+    def test_restore_usage_errors(self):
+        host = FakeHost()
+        code, _, err = self.run_with(host, ["windows", "restore"])
+        self.assertEqual(code, 1)
+        self.assertIn("Nothing selected", err)
+
+
+if __name__ == "__main__":
+    unittest.main()

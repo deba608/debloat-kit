@@ -1,275 +1,268 @@
-# Android Debloat
+# Debloat Kit
 
-> A practical guide and CLI companion for removing preinstalled bloatware from Android phones — safely, reversibly, and without root.
+> Safely remove preinstalled bloatware from **Android phones** and **Windows PCs** — preview every change first, keep it reversible, and skip the root hacks and registry "optimizers".
 
-![status](https://img.shields.io/badge/status-README--first%20%C2%B7%20design%20phase-blue)
-![platform](https://img.shields.io/badge/platform-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-lightgrey)
+![version](https://img.shields.io/badge/version-0.1.0-blue)
+![platform](https://img.shields.io/badge/platform-Android%20%C2%B7%20Windows-lightgrey)
 ![root](https://img.shields.io/badge/root-not%20required-brightgreen)
+![license](https://img.shields.io/badge/license-MIT-green)
 
-**Android Debloat** helps you get rid of apps you never asked for — carrier junk, duplicate browsers, unused OEM apps, and ad or tracking services — using the same mechanism power users already trust:
-
-```bash
-adb shell pm uninstall -k --user 0 com.facebook.katana
-```
-
-And undo it just as easily:
+Debloat Kit is one command-line tool with one workflow for two platforms:
 
 ```bash
-adb shell cmd package install-existing --user 0 com.facebook.katana
+# Android phone over ADB (no root)
+debloat android doctor
+debloat android scan
+debloat android plan --profile safe
+debloat android apply
+debloat android restore --all
+
+# This Windows PC (Store apps + classic apps via winget)
+debloat windows doctor
+debloat windows scan
+debloat windows plan --profile safe
+debloat windows apply
+debloat windows restore --all
 ```
 
-No root. No custom ROM. No changes to the system partition. No warranty-voiding magic.
+Every command is **catalog-driven**: it only touches apps that have been rated and explained. Nothing is removed until you review the plan and confirm.
+
+**New here? Start with the full from-zero guides:**
+- [Android guide: docs/android.md](docs/android.md)
+- [Windows guide: docs/windows.md](docs/windows.md)
+- [Guide hub: docs/guide.md](docs/guide.md)
 
 ---
 
-## Status
+## How it removes apps
 
-This repository is **README-first**: we describe what we are building before any code lands.
+| Platform | Method | Scope | Undo |
+| --- | --- | --- | --- |
+| **Android** | `adb shell pm uninstall -k --user 0 <package>` | Removed for user 0 only. The APK stays on the read-only system partition; no root, no system modification. | `debloat android restore --all` (`cmd package install-existing --user 0`) |
+| **Windows — Store apps** | PowerShell `Remove-AppxPackage` | Removed for your Windows user only. Other accounts are untouched. No admin required. | `winget install --source msstore` when the catalog has a Store product ID; otherwise a Microsoft Store search link is printed |
+| **Windows — classic apps** | `winget uninstall --id <id> --exact --source winget` | Uninstalls the Win32 program (may show UAC or the vendor uninstaller). | `winget install --id <id> --exact --source winget` |
 
-- ✅ The **manual workflow** in [The guide](#the-guide-works-today) works right now.
-- 🚧 The **CLI** in [CLI (planned)](#cli-planned) is the intended interface and is under construction.
-- 🚧 The **package catalog** with safety ratings is not published yet.
-
-If you want to use this today, follow the manual guide. If you want to help shape the tool, open an issue.
-
----
-
-## Why another debloat project?
-
-There is no shortage of "debloat scripts" online. Most of them:
-
-- blindly uninstall packages by name, even though the same package can be essential on one OEM and junk on another;
-- differ by region, carrier, and Android version;
-- offer no dry run, no backup, and no restore path;
-- can bootloop a phone because one critical package was in the list.
-
-Android Debloat takes the opposite approach: **rate every package, explain every removal, default to a dry run, and make every action reversible.**
+**What it deliberately does not do:** no root, no custom ROMs, no deleting from `/system`, no registry edits, no disabling Windows services, scheduled tasks, Defender, Windows Update, Edge, the Microsoft Store, or Windows frameworks. That is why it stays reversible.
 
 ---
 
-## Design principles
+## Quick start
 
-1. **Reversible by default** — remove apps for the current user (`--user 0`), never delete from `/system`.
-2. **Dry run first** — nothing changes until you confirm; the exact commands are printed first.
-3. **Ratings, not guesses** — every catalog entry has a rating (`safe`, `advanced`, `unsafe`, `never`) and a short reason.
-4. **OEM-aware** — recommendations are scoped by manufacturer and Android version. A Samsung list is not a Xiaomi list.
-5. **Auditable and offline** — plain-text catalog, standard-library Python, zero telemetry.
-6. **Beginner-friendly** — if you can follow a checklist, you can use this.
+**Requirements:** Python 3.9+; ADB (Android SDK Platform-Tools) for Android; PowerShell + winget for Windows classic apps and Store restores.
 
----
+```bash
+git clone https://github.com/deba608/debloat-kit.git
+cd debloat-kit
 
-## Planned features
+# Run without installing anything
+python -m debloat --version
 
-- **Device scan** — detect connected phone, Android version, OEM, and installed packages.
-- **Rated catalog** — community-maintained list of known bloatware packages with safety ratings and explanations.
-- **Dry-run plan** — show exactly which packages would be removed and why.
-- **One-command apply** — uninstall selected packages for the primary user only.
-- **Backup and restore** — export what was removed and reinstall it with one command.
-- **Doctor checks** — catch missing ADB, unauthorized devices, or missing drivers before touching anything.
-- **Wireless ADB** — works over Wi-Fi on Android 11+.
-- **Guide** — step-by-step docs for Windows, macOS, and Linux, plus a no-PC route using Shizuku.
+# Or install the `debloat` command
+pipx install .
+# or: python -m pip install --user .
+debloat --version
+```
 
----
+> Not on PyPI yet. If `debloat` is not recognized after installing, use `python -m debloat` from the repo folder instead. On Windows, run PowerShell in the repo folder.
 
-## The guide (works today)
+### Android in 30 seconds
 
-A condensed version of the workflow. A full walkthrough will live in `docs/guide.md`; until then, these are the essential steps.
+1. Enable **Developer options → USB debugging** on the phone, plug it in, and accept the **Allow USB debugging?** prompt.
+2. Make sure `adb devices` lists your phone as `device` (install [Platform-Tools](https://developer.android.com/tools/releases/platform-tools) if needed).
+3. Run:
 
-### 1. Prepare the phone
+```bash
+debloat android doctor
+debloat android scan
+debloat android plan --profile safe
+debloat android apply              # asks you to type 'apply'
+debloat android restore --all      # undo everything recorded for this device
+```
 
-1. **Settings → About phone** → tap **Build number** 7 times to unlock Developer options.
-2. **Settings → System → Developer options** → enable **USB debugging**.
-3. Plug the phone into your computer with a data-capable USB cable.
-4. Accept the **Allow USB debugging?** prompt on the phone.
+Full walkthrough (drivers, wireless ADB, no-PC use, manual commands, troubleshooting): **[docs/android.md](docs/android.md)**
 
-### 2. Install ADB on the computer
+### Windows in 30 seconds
 
-Download the official **SDK Platform-Tools** from Google: <https://developer.android.com/tools/releases/platform-tools>
-
-Extract it and run ADB from that folder:
+1. Open **PowerShell** (no administrator needed for Store apps). Check `winget --version`; if winget is missing, install **App Installer** from the Microsoft Store.
+2. Run:
 
 ```powershell
-# Windows PowerShell
-.\adb.exe devices
+debloat windows doctor
+debloat windows scan
+debloat windows plan --profile safe
+debloat windows apply              # asks you to type 'apply'
+debloat windows restore --all      # reinstall what was removed
 ```
 
-```bash
-# macOS / Linux
-./adb devices
-```
-
-The phone should show up as `<serial>    device`. If it says `unauthorized`, accept the prompt on the phone. If it says `offline`, unplug and reconnect.
-
-### 3. Inventory packages
-
-```bash
-adb shell pm list packages -s                    # system packages
-adb shell pm list packages -3                    # user-installed packages
-adb shell pm list packages | grep -i facebook    # macOS/Linux filter
-```
-
-```powershell
-adb shell pm list packages | Select-String "facebook"   # Windows PowerShell
-```
-
-**Identify before you remove.** Use [Universal Android Debloater Next Generation (UAD-NG)](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation) or [Canta](https://github.com/samolego/Canta) as references for safety ratings.
-
-### 4. Back up the package list
-
-```bash
-adb shell pm list packages -s > packages_before.txt
-```
-
-### 5. Remove bloatware (reversible)
-
-```bash
-adb shell pm uninstall -k --user 0 com.facebook.katana
-```
-
-Prefer something even safer? Disable instead:
-
-```bash
-adb shell pm disable-user --user 0 com.facebook.katana
-```
-
-Reboot and test calls, SMS, camera, Wi-Fi, mobile data, Bluetooth, keyboard, and notifications.
-
-### 6. Restore anything that breaks
-
-```bash
-adb shell cmd package install-existing --user 0 com.facebook.katana
-adb shell pm enable --user 0 com.facebook.katana
-```
-
-A **factory reset** always restores every preinstalled app.
-
-### Command cheat sheet
-
-| Task | Command |
-| --- | --- |
-| List connected devices | `adb devices` |
-| List system packages | `adb shell pm list packages -s` |
-| List user-installed packages | `adb shell pm list packages -3` |
-| Remove for your user | `adb shell pm uninstall -k --user 0 <package>` |
-| Fallback uninstall | `adb shell cmd package uninstall --user 0 <package>` |
-| Disable an app | `adb shell pm disable-user --user 0 <package>` |
-| Restore a removed app | `adb shell cmd package install-existing --user 0 <package>` |
-| Re-enable a disabled app | `adb shell pm enable --user 0 <package>` |
-| Stop and clear an app | `adb shell am force-stop <package>` / `adb shell pm clear <package>` |
-| APK location | `adb shell pm path <package>` |
-| Reset ADB | `adb kill-server` then `adb start-server` |
-
-### No computer?
-
-Use **Shizuku** (runs ADB-level operations on the phone via wireless debugging) together with **Canta** or **App Manager**. No PC required on Android 11+.
+Full walkthrough (manual PowerShell, OEM trials like McAfee/Norton, all-users removal, deeper cleanup, troubleshooting): **[docs/windows.md](docs/windows.md)**
 
 ---
 
-## Safety ratings (planned catalog)
+## What's in v0.1.0
 
-Every package in the catalog will carry one of these ratings:
+- **Android**
+  - 68 catalog packages: 32 `safe`, 25 `advanced`, 2 `unsafe`, 9 `never` (AOSP/Google, Samsung, Xiaomi, plus common preloads from Meta, Microsoft, Google, Amazon, Netflix, Spotify, LinkedIn).
+  - ADB wrapper with fallbacks (`pm uninstall` → `cmd package uninstall`; `cmd package install-existing` → `pm install-existing`).
+  - Works over USB or wireless debugging (Android 11+).
+- **Windows**
+  - 56 catalog apps: 53 Store (Appx) packages + 3 classic Win32 apps; 27 `safe`, 17 `advanced`, 12 `never`.
+  - PowerShell 5.1+ backend; no admin needed to remove Store apps for your user.
+  - Store restores use `winget --source msstore` when a product ID is recorded; otherwise you get a Store search link.
+- **Shared**
+  - `doctor`, `scan`, `plan`, `apply`, `restore`.
+  - `--profile safe|advanced`, `--only ID`, `--exclude ID`, `--json` on `scan`/`plan`.
+  - Confirmation prompt before any change, backup written before the first removal, state recorded after each app.
+  - 54 unit tests that run without a phone, and Windows tests that run without touching a real PC.
+
+**Not in scope (v0.1.0):** registry tweaks, disabling services/tasks/telemetry policies, all-users Windows deprovisioning (covered manually in the guide), rooting/flashing, macOS/Linux/iOS debloat.
+
+---
+
+## Safety model
+
+Every catalog entry carries one of four ratings:
 
 | Rating | Meaning | What the tool does |
 | --- | --- | --- |
-| `safe` | Clearly optional bloatware; OS features do not depend on it. | Included in the default profile. |
-| `advanced` | Optional feature most people don't need, but some do. | Only removed when explicitly selected. |
-| `unsafe` | System-critical or breaks common features. | Never removed automatically. |
-| `never` | Core OS, security, or boot-critical package. | Never touched, listed only for reference. |
+| `safe` | Clearly optional bloatware; OS features do not depend on it. | Included in `--profile safe`. |
+| `advanced` | Optional feature some people use (e.g., Xbox app, Phone Link, Bixby, Game Launcher). | Only included in `--profile advanced`. |
+| `unsafe` | Removing it breaks common features or tied services. | Never removed. |
+| `never` | Core OS, security, shell, or framework component. | Never removed, listed only for reference. |
 
-Each entry is plain text and reviewable:
-
-```yaml
-- package: com.facebook.katana
-  name: Facebook
-  vendor: Meta
-  category: social
-  rating: safe
-  oem: any
-  reason: Preinstalled social app; not required for OS features.
-```
-
-> Ratings are guidance, not a guarantee. Package behavior varies by OEM, region, and Android version. Always review the dry-run output.
-
----
-
-## CLI (planned)
+`safe` means "safe for the OS", not "you won't miss it". That is why `plan` always shows the full list before anything changes, and why `--exclude` exists:
 
 ```bash
-# Check your setup and connected device
-debloat doctor
-
-# Inventory installed packages
-debloat scan
-
-# Preview what would be removed (changes nothing)
-debloat plan --profile safe
-
-# Apply the reviewed plan
-debloat apply --profile safe --yes
-
-# See and undo previous removals
-debloat restore --all
+# Keep YouTube out of an otherwise safe plan
+debloat android plan --profile safe --exclude com.google.android.youtube
+debloat android apply --profile safe --exclude com.google.android.youtube
 ```
 
-The CLI will ship as a single Python package with no dependencies beyond ADB and the standard library.
+Matching is by package/app ID, not by who installed it. A catalog app you installed yourself (for example Netflix or Spotify) can appear in a plan too — always read the plan and `--exclude` anything you chose to install.
+
+Two layers of protection:
+
+1. **Ratings gate** — only `safe` (default) or `safe` + `advanced` can ever be planned.
+2. **Hard-coded guard** — a list of core packages/prefixes that is refused even if a catalog entry were wrong or someone passed `--only`. `--only` narrows the plan; it never upgrades a rating. An `advanced` app still needs `--profile advanced`.
 
 ---
 
 ## Never remove
 
-The tool will refuse to touch these, and you should too:
+**Android (blocked by the guard):** `com.android.systemui`, `com.android.settings`, `com.android.phone`, `com.android.shell`, `com.android.packageinstaller`, `com.google.android.packageinstaller`, `com.android.runtime`, `com.android.keychain`, `com.android.certinstaller`, `com.android.bluetooth`, `com.android.server.telecom`, `com.android.externalstorage`, `com.android.localtransport`, `com.google.android.gms` (Play services), `com.android.vending` (Play Store), anything WebView, `com.android.providers.*`, `com.android.wifi*`, `com.android.networkstack*`, `com.android.internal.*`, `android`, and vendor firmware prefixes (`com.qualcomm.*`, `com.mediatek.*`, `org.codeaurora.*`).
 
-- `com.android.systemui`, `com.android.settings`, `com.android.phone`, `com.android.server.telecom`, `com.android.providers.*`, `com.android.shell`, `com.android.packageinstaller`, `com.android.runtime`, `com.android.keychain`, `com.android.bluetooth`, `com.android.networkstack`, `com.android.wifi*`
-- `com.google.android.gms` (Play services), `com.google.android.webview` / `com.android.webview` / Trichrome
-- `com.android.vending` (Play Store), unless you are certain you don't need Play apps
-- Your only launcher, keyboard, dialer, SMS app, camera, or gallery
-- Samsung Knox packages (`com.samsung.android.knox.*`) if you use Secure Folder or a work profile
-- Xiaomi/MIUI system components (`com.miui.securitycenter`, `com.miui.home`, `com.xiaomi.account`) — permissions, battery management, and Find Device depend on them
-- Carrier apps if you rely on VoLTE, Wi-Fi calling, or visual voicemail — test calling afterward
+Also keep: your only launcher, keyboard, dialer, SMS app, camera, or gallery; Samsung Knox/Secure Folder packages if you use Secure Folder or a work profile; Xiaomi `com.miui.securitycenter`, `com.miui.home`, and usually `com.xiaomi.account`; carrier apps if you rely on VoLTE, Wi-Fi calling, or visual voicemail.
 
-**Rule of thumb:** if you don't know what a package does, disable it instead of uninstalling it.
+**Windows (blocked by the guard):** Microsoft Store, App Installer (winget), Store Purchase App, Windows Security, Windows Search, Shell Experience Host, Start Menu Experience Host, the legacy Cortana search host, Microsoft Edge, AAD BrokerPlugin (Microsoft account sign-in), AccountsControl (UAC), LockApp, and runtime frameworks (`Microsoft.VCLibs.*`, `Microsoft.UI.Xaml.*`, `Microsoft.NET.Native.*`, `Microsoft.WindowsAppRuntime.*`).
+
+Also keep: Windows Terminal, Notepad, Paint, Photos, Snipping Tool, Calculator, Camera, Clock if you use them; Microsoft 365/Office desktop if licensed; your OEM's driver/BIOS updater unless you have another update path.
 
 ---
 
-## Troubleshooting
+## Catalogs
 
-| Problem | Fix |
+Catalogs are plain JSON, reviewed in pull requests, and validated by tests (`rating`, unique IDs, valid Store IDs, no removable entry may be protected).
+
+- Android: [`debloat/data/android_packages.json`](debloat/data/android_packages.json)
+
+```json
+{
+  "package": "com.facebook.katana",
+  "name": "Facebook",
+  "vendor": "Meta",
+  "category": "social",
+  "rating": "safe",
+  "oems": ["any"],
+  "reason": "Preinstalled social app; OS features do not depend on it."
+}
+```
+
+- Windows: [`debloat/data/windows_apps.json`](debloat/data/windows_apps.json)
+
+```json
+{
+  "id": "Microsoft.BingNews",
+  "kind": "appx",
+  "name": "Microsoft News",
+  "vendor": "Microsoft",
+  "category": "news",
+  "rating": "safe",
+  "store_id": "9WZDNCRFHVFW",
+  "reason": "Preinstalled news feed app; optional. Reinstall from the Microsoft Store if needed."
+}
+```
+
+Android entries can scope themselves to an OEM with `"oems": ["samsung"]` or `["xiaomi"]`; `"any"` applies everywhere. Windows `win32` entries add `"match": ["Display name token"]` and use their `id` as the winget ID.
+
+See something missing or misrated? Open an issue or PR with the ID, rating, reason, and the device/Windows build you verified it on.
+
+---
+
+## Backups and state
+
+Everything is stored under `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` on Windows):
+
+```
+~/.debloat-kit/
+  state.json                              # per-device list of removed apps
+  backups/
+    backup-android-<serial>-<time>.json   # plan, removed, failed
+    backup-windows-<machine>-<time>.json
+```
+
+- A backup is written **before** the first removal and updated after each app.
+- Restore from a backup: `debloat android restore --backup FILE` or `debloat windows restore --backup FILE`.
+- Override the location with the `DEBLOAT_HOME` environment variable.
+- Android removals restore automatically with `restore --all`. Windows Store apps restore automatically when the catalog has a Store product ID; otherwise `restore` prints a direct Microsoft Store search link and exits non-zero so you know a manual step remains. Classic apps restore through winget.
+
+---
+
+## Documentation
+
+| Document | What it covers |
 | --- | --- |
-| `unauthorized` | Accept the USB debugging prompt on the phone; if it doesn't appear, revoke USB debugging authorizations and replug. |
-| `offline` | Unplug/replug the cable, or run `adb kill-server` then `adb start-server`. |
-| `no devices found` | Check the cable/port, install the OEM USB driver, or switch USB mode to File Transfer. |
-| `DELETE_FAILED_INTERNAL_ERROR` | Try `adb shell cmd package uninstall --user 0 <package>`. If it is a device admin, deactivate it in Settings first. |
-| App or feature broke | Reinstall the last removed package with `cmd package install-existing`, or re-enable it. |
-| Phone won't boot | Try Safe Mode; otherwise boot to Recovery (Power + Volume key combo) and factory reset. |
+| [docs/guide.md](docs/guide.md) | Guide hub, shared concepts, choosing a profile, what the tool will not do |
+| [docs/android.md](docs/android.md) | Android from zero: ADB setup on Windows/macOS/Linux, drivers, wireless debugging, scan/plan/apply/restore, manual commands, Shizuku + Canta, OEM notes, troubleshooting, FAQ |
+| [docs/windows.md](docs/windows.md) | Windows from zero: PowerShell/winget checks, scan/plan/apply/restore, manual Appx and winget commands, all-users deprovisioning, McAfee/Norton/Office trials, optional settings cleanup, troubleshooting, FAQ |
 
 ---
 
 ## Roadmap
 
-- [x] README with design principles and manual guide
-- [ ] Full guide in `docs/guide.md` (Windows, macOS, Linux, no-PC)
-- [ ] Catalog v1: rated packages for common OEMs
-- [ ] CLI: `doctor`, `scan`, `plan`, `apply`, `restore`
-- [ ] Backup format and import/export
-- [ ] Automated tests against emulators and real devices
-- [ ] First tagged release
+- [x] Cross-platform `debloat` CLI: `doctor`, `scan`, `plan`, `apply`, `restore`
+- [x] Android catalog v1 (68 packages) and Windows catalog v1 (56 apps)
+- [x] Backups, per-device state, restore, confirmation prompts, JSON output
+- [x] Full from-zero guides for Android and Windows
+- [x] Unit tests for catalog, planner, state, backend wrappers, and CLI
+- [ ] Larger Windows catalog (more OEM trials and classic apps with verified winget IDs)
+- [ ] Android `--profile minimal` and per-category filters
+- [ ] Windows deprovisioning option (`--all-users`) with an explicit admin warning
+- [ ] Optional `--dry-run` alias and shell completion
+- [ ] Tagged release and changelog
 
 ---
 
 ## Contributing
 
-Issues and pull requests are welcome — especially catalog entries with a clear reason and source for the rating, and reports from real devices (brand, model, Android version, region).
+Issues and pull requests are welcome. Especially useful:
 
-Before adding a package as `safe`, include why it is safe, what breaks if it is removed, and which devices you verified it on.
+- **Catalog entries** — include the exact package/app ID, proposed rating, one-line reason, and what you verified it on.
+- **Device reports** — brand, model, Android version, region, what you removed, and whether anything broke.
+- **Windows app IDs** — if a classic app has a reliable winget ID, or a Store app has a product ID for restore, send it along.
+
+Before adding an entry as `safe`, say why it is safe, what stops working without it, and which devices/builds you checked. Run the tests before opening a PR:
+
+```bash
+python -m unittest discover -s tests -t .
+```
 
 ---
 
 ## Disclaimer
 
-Use at your own risk. Removing system packages can break features or, if you ignore the warnings, prevent the phone from booting. The project only uses the documented, reversible `--user 0` method, but you are responsible for the packages you choose to remove. Always keep a backup and verify one or two removals before doing a large batch.
+Use at your own risk. Removing apps can remove features you rely on, and removing packages outside the catalog or ignoring the warnings can break a phone or a Windows installation. Debloat Kit only uses documented, per-user, reversible mechanisms, but you are responsible for the packages you choose to remove. Always keep backups, review the plan, and remove a few items at a time.
 
 ---
 
 ## License
 
-MIT — a `LICENSE` file will be added with the first code drop.
+[MIT](LICENSE)

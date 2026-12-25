@@ -1,0 +1,528 @@
+{
+  "version": 1,
+  "updated": "2026-12-25",
+  "apps": [
+    {
+      "id": "Microsoft.BingNews",
+      "kind": "appx",
+      "name": "Microsoft News",
+      "vendor": "Microsoft",
+      "category": "news",
+      "rating": "safe",
+      "store_id": "9WZDNCRFHVFW",
+      "reason": "Preinstalled news feed app; optional. Reinstall from the Microsoft Store if needed."
+    },
+    {
+      "id": "Microsoft.BingWeather",
+      "kind": "appx",
+      "name": "MSN Weather",
+      "vendor": "Microsoft",
+      "category": "weather",
+      "rating": "safe",
+      "store_id": "9WZDNCRFJ3Q2",
+      "reason": "Preinstalled weather app; optional. Reinstall from the Microsoft Store if needed."
+    },
+    {
+      "id": "Microsoft.BingFinance",
+      "kind": "appx",
+      "name": "MSN Money",
+      "vendor": "Microsoft",
+      "category": "finance",
+      "rating": "safe",
+      "reason": "Legacy finance app on older Windows 10 builds; optional."
+    },
+    {
+      "id": "Microsoft.BingSports",
+      "kind": "appx",
+      "name": "MSN Sports",
+      "vendor": "Microsoft",
+      "category": "sports",
+      "rating": "safe",
+      "reason": "Legacy sports app on older Windows 10 builds; optional."
+    },
+    {
+      "id": "Microsoft.MicrosoftSolitaireCollection",
+      "kind": "appx",
+      "name": "Microsoft Solitaire Collection",
+      "vendor": "Microsoft",
+      "category": "games",
+      "rating": "safe",
+      "reason": "Preinstalled card game with ads; optional."
+    },
+    {
+      "id": "Microsoft.MicrosoftOfficeHub",
+      "kind": "appx",
+      "name": "Microsoft 365 (Office) hub",
+      "vendor": "Microsoft",
+      "category": "productivity",
+      "rating": "safe",
+      "reason": "Hub that links to Microsoft 365 web apps; optional if you use desktop Office or another suite."
+    },
+    {
+      "id": "Microsoft.SkypeApp",
+      "kind": "appx",
+      "name": "Skype",
+      "vendor": "Microsoft",
+      "category": "communication",
+      "rating": "safe",
+      "reason": "Legacy Skype client; optional."
+    },
+    {
+      "id": "Microsoft.windowscommunicationsapps",
+      "kind": "appx",
+      "name": "Mail and Calendar",
+      "vendor": "Microsoft",
+      "category": "productivity",
+      "rating": "safe",
+      "reason": "Legacy Mail and Calendar app; optional and retired on newer Windows 11 builds."
+    },
+    {
+      "id": "Microsoft.549981C3F5F10",
+      "kind": "appx",
+      "name": "Cortana",
+      "vendor": "Microsoft",
+      "category": "assistant",
+      "rating": "safe",
+      "reason": "Legacy Cortana app; optional and retired on newer builds."
+    },
+    {
+      "id": "Microsoft.MixedReality.Portal",
+      "kind": "appx",
+      "name": "Mixed Reality Portal",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "safe",
+      "reason": "Portal for Windows Mixed Reality headsets; optional and removed on newer builds."
+    },
+    {
+      "id": "Microsoft.Microsoft3DViewer",
+      "kind": "appx",
+      "name": "3D Viewer",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "safe",
+      "reason": "Viewer for 3D models; optional."
+    },
+    {
+      "id": "Microsoft.Print3D",
+      "kind": "appx",
+      "name": "Print 3D",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "safe",
+      "reason": "Legacy 3D printing app; optional."
+    },
+    {
+      "id": "Microsoft.Getstarted",
+      "kind": "appx",
+      "name": "Tips",
+      "vendor": "Microsoft",
+      "category": "oem",
+      "rating": "safe",
+      "reason": "Tips app; optional."
+    },
+    {
+      "id": "Microsoft.GetHelp",
+      "kind": "appx",
+      "name": "Get Help",
+      "vendor": "Microsoft",
+      "category": "support",
+      "rating": "safe",
+      "reason": "Support app; optional."
+    },
+    {
+      "id": "Microsoft.WindowsFeedbackHub",
+      "kind": "appx",
+      "name": "Feedback Hub",
+      "vendor": "Microsoft",
+      "category": "feedback",
+      "rating": "safe",
+      "store_id": "9NBLGGH4R32N",
+      "reason": "Feedback and diagnostics app; optional. Reinstall from the Microsoft Store if needed."
+    },
+    {
+      "id": "Microsoft.XboxApp",
+      "kind": "appx",
+      "name": "Xbox Console Companion",
+      "vendor": "Microsoft",
+      "category": "gaming",
+      "rating": "safe",
+      "reason": "Legacy Xbox companion app; optional."
+    },
+    {
+      "id": "Microsoft.YourPhone",
+      "kind": "appx",
+      "name": "Phone Link",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "advanced",
+      "reason": "Syncs notifications, calls and photos with your phone; keep if you link a phone."
+    },
+    {
+      "id": "Microsoft.GamingApp",
+      "kind": "appx",
+      "name": "Xbox",
+      "vendor": "Microsoft",
+      "category": "gaming",
+      "rating": "advanced",
+      "store_id": "9MV0B5HZVK9Z",
+      "reason": "Xbox app for PC gaming and Game Pass; keep if you play Xbox games."
+    },
+    {
+      "id": "Microsoft.XboxGamingOverlay",
+      "kind": "appx",
+      "name": "Xbox Game Bar",
+      "vendor": "Microsoft",
+      "category": "gaming",
+      "rating": "advanced",
+      "reason": "Win+G overlay and game capture; optional if you do not use Xbox Game Bar."
+    },
+    {
+      "id": "Microsoft.XboxSpeechToTextOverlay",
+      "kind": "appx",
+      "name": "Xbox Speech-to-Text",
+      "vendor": "Microsoft",
+      "category": "gaming",
+      "rating": "advanced",
+      "reason": "Voice-to-text overlay for Xbox party chat; optional."
+    },
+    {
+      "id": "Microsoft.XboxGameOverlay",
+      "kind": "appx",
+      "name": "Xbox Game Overlay",
+      "vendor": "Microsoft",
+      "category": "gaming",
+      "rating": "advanced",
+      "reason": "Overlay for Xbox games; optional."
+    },
+    {
+      "id": "Microsoft.ZuneMusic",
+      "kind": "appx",
+      "name": "Media Player",
+      "vendor": "Microsoft",
+      "category": "media",
+      "rating": "advanced",
+      "reason": "Media Player for audio and video; it may be the default music player, so install another player first if you remove it."
+    },
+    {
+      "id": "Microsoft.ZuneVideo",
+      "kind": "appx",
+      "name": "Movies & TV",
+      "vendor": "Microsoft",
+      "category": "media",
+      "rating": "advanced",
+      "store_id": "9WZDNCRFJ3P2",
+      "reason": "Movies & TV store and player; optional."
+    },
+    {
+      "id": "Microsoft.WindowsMaps",
+      "kind": "appx",
+      "name": "Windows Maps",
+      "vendor": "Microsoft",
+      "category": "navigation",
+      "rating": "advanced",
+      "reason": "Offline maps and navigation app; optional if you use your phone or another map app."
+    },
+    {
+      "id": "Microsoft.WindowsAlarms",
+      "kind": "appx",
+      "name": "Alarms & Clock",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "advanced",
+      "reason": "Alarms, clock and timer app; optional."
+    },
+    {
+      "id": "Microsoft.WindowsSoundRecorder",
+      "kind": "appx",
+      "name": "Sound Recorder",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "advanced",
+      "store_id": "9WZDNCRFHWKN",
+      "reason": "Voice and audio recorder; optional."
+    },
+    {
+      "id": "Microsoft.WindowsCamera",
+      "kind": "appx",
+      "name": "Camera",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "advanced",
+      "reason": "Camera app for webcams and photos; optional if you never use the Camera app."
+    },
+    {
+      "id": "Microsoft.MicrosoftStickyNotes",
+      "kind": "appx",
+      "name": "Microsoft Sticky Notes",
+      "vendor": "Microsoft",
+      "category": "productivity",
+      "rating": "advanced",
+      "store_id": "9NBLGGH4QGHW",
+      "reason": "Sticky notes app; keep if you have existing notes."
+    },
+    {
+      "id": "Clipchamp.Clipchamp",
+      "kind": "appx",
+      "name": "Microsoft Clipchamp",
+      "vendor": "Microsoft",
+      "category": "media",
+      "rating": "advanced",
+      "store_id": "9P1J8S7CCWWT",
+      "reason": "Video editor; optional if you use another editor."
+    },
+    {
+      "id": "MicrosoftTeams",
+      "kind": "appx",
+      "name": "Microsoft Teams (classic / personal)",
+      "vendor": "Microsoft",
+      "category": "communication",
+      "rating": "safe",
+      "reason": "Older personal/classic Teams client; optional if you use the new Teams or a work account."
+    },
+    {
+      "id": "MSTeams",
+      "kind": "appx",
+      "name": "Microsoft Teams (new)",
+      "vendor": "Microsoft",
+      "category": "communication",
+      "rating": "advanced",
+      "reason": "New Microsoft Teams; keep if you use Teams for work, school or personal calls."
+    },
+    {
+      "id": "Microsoft.Copilot",
+      "kind": "appx",
+      "name": "Copilot",
+      "vendor": "Microsoft",
+      "category": "assistant",
+      "rating": "advanced",
+      "reason": "Windows Copilot assistant; optional if you do not use it."
+    },
+    {
+      "id": "Microsoft.OutlookForWindows",
+      "kind": "appx",
+      "name": "Outlook for Windows",
+      "vendor": "Microsoft",
+      "category": "productivity",
+      "rating": "advanced",
+      "store_id": "9NRX63209R7B",
+      "reason": "New Outlook mail client; keep if it is your mail app."
+    },
+    {
+      "id": "Microsoft.PowerAutomateDesktop",
+      "kind": "appx",
+      "name": "Power Automate",
+      "vendor": "Microsoft",
+      "category": "productivity",
+      "rating": "advanced",
+      "store_id": "9NFTCH6J7FHV",
+      "reason": "Desktop workflow automation app; optional."
+    },
+    {
+      "id": "SpotifyAB.SpotifyMusic",
+      "kind": "appx",
+      "name": "Spotify",
+      "vendor": "Spotify",
+      "category": "media",
+      "rating": "safe",
+      "store_id": "9NCBCSZSJRSB",
+      "reason": "Spotify Store app often preloaded by OEMs; optional."
+    },
+    {
+      "id": "Disney.37853FC22B2CE",
+      "kind": "appx",
+      "name": "Disney+",
+      "vendor": "Disney",
+      "category": "media",
+      "rating": "safe",
+      "reason": "Disney+ streaming app sometimes preloaded by OEMs; optional."
+    },
+    {
+      "id": "4DF9E0F8.Netflix",
+      "kind": "appx",
+      "name": "Netflix",
+      "vendor": "Netflix",
+      "category": "media",
+      "rating": "safe",
+      "store_id": "9WZDNCRFJ3TJ",
+      "reason": "Netflix Store app sometimes preloaded by OEMs; optional."
+    },
+    {
+      "id": "BytedancePte.Ltd.TikTok",
+      "kind": "appx",
+      "name": "TikTok",
+      "vendor": "TikTok",
+      "category": "social",
+      "rating": "safe",
+      "reason": "TikTok Store app sometimes preloaded by OEMs; optional."
+    },
+    {
+      "id": "AmazonVideo.PrimeVideo",
+      "kind": "appx",
+      "name": "Prime Video",
+      "vendor": "Amazon",
+      "category": "media",
+      "rating": "safe",
+      "store_id": "9P6RC76MSMMJ",
+      "reason": "Prime Video Store app sometimes preloaded by OEMs; optional."
+    },
+    {
+      "id": "7EE7776C.LinkedInforWindows",
+      "kind": "appx",
+      "name": "LinkedIn",
+      "vendor": "LinkedIn",
+      "category": "social",
+      "rating": "safe",
+      "store_id": "9WZDNCRFJ4Q7",
+      "reason": "LinkedIn Store app sometimes preloaded by OEMs; optional."
+    },
+    {
+      "id": "Facebook.Facebook",
+      "kind": "appx",
+      "name": "Facebook",
+      "vendor": "Meta",
+      "category": "social",
+      "rating": "safe",
+      "store_id": "9WZDNCRFJ2WL",
+      "reason": "Facebook Store app sometimes preloaded by OEMs; optional."
+    },
+    {
+      "id": "Dropbox.Dropbox",
+      "kind": "win32",
+      "name": "Dropbox",
+      "vendor": "Dropbox",
+      "category": "cloud",
+      "rating": "safe",
+      "match": ["Dropbox"],
+      "reason": "Cloud sync client sometimes preloaded by OEMs; optional. Reinstall with 'winget install --id Dropbox.Dropbox' if needed."
+    },
+    {
+      "id": "Spotify.Spotify",
+      "kind": "win32",
+      "name": "Spotify (desktop)",
+      "vendor": "Spotify",
+      "category": "media",
+      "rating": "safe",
+      "match": ["Spotify"],
+      "reason": "Classic desktop Spotify client sometimes preloaded by OEMs; optional."
+    },
+    {
+      "id": "ExpressVPN.ExpressVPN",
+      "kind": "win32",
+      "name": "ExpressVPN",
+      "vendor": "ExpressVPN",
+      "category": "security",
+      "rating": "safe",
+      "match": ["ExpressVPN"],
+      "reason": "VPN client sometimes preloaded as an OEM trial; keep it if you have an active subscription."
+    },
+    {
+      "id": "Microsoft.WindowsStore",
+      "kind": "appx",
+      "name": "Microsoft Store",
+      "vendor": "Microsoft",
+      "category": "system",
+      "rating": "never",
+      "reason": "The Store app itself; removing it breaks installing and updating Store apps."
+    },
+    {
+      "id": "Microsoft.DesktopAppInstaller",
+      "kind": "appx",
+      "name": "App Installer (winget)",
+      "vendor": "Microsoft",
+      "category": "system",
+      "rating": "never",
+      "reason": "Provides winget and app installer support; core for managing Store apps and used by restore."
+    },
+    {
+      "id": "Microsoft.StorePurchaseApp",
+      "kind": "appx",
+      "name": "Store Purchase App",
+      "vendor": "Microsoft",
+      "category": "system",
+      "rating": "never",
+      "reason": "Backend for Microsoft Store purchases; required by the Store."
+    },
+    {
+      "id": "Microsoft.Windows.SecHealthUI",
+      "kind": "appx",
+      "name": "Windows Security",
+      "vendor": "Microsoft",
+      "category": "system",
+      "rating": "never",
+      "reason": "Windows Security UI; core security component."
+    },
+    {
+      "id": "Microsoft.Windows.Search",
+      "kind": "appx",
+      "name": "Windows Search",
+      "vendor": "Microsoft",
+      "category": "system",
+      "rating": "never",
+      "reason": "Start menu search and search host; core shell component."
+    },
+    {
+      "id": "Microsoft.Windows.ShellExperienceHost",
+      "kind": "appx",
+      "name": "Shell Experience Host",
+      "vendor": "Microsoft",
+      "category": "system",
+      "rating": "never",
+      "reason": "Core Windows shell UI host."
+    },
+    {
+      "id": "Microsoft.Windows.StartMenuExperienceHost",
+      "kind": "appx",
+      "name": "Start Menu Experience Host",
+      "vendor": "Microsoft",
+      "category": "system",
+      "rating": "never",
+      "reason": "Start menu host; removing it breaks the Start menu."
+    },
+    {
+      "id": "Microsoft.Windows.Cortana",
+      "kind": "appx",
+      "name": "Windows Search (legacy Cortana)",
+      "vendor": "Microsoft",
+      "category": "system",
+      "rating": "never",
+      "reason": "Legacy search host on older Windows 10 builds; part of the shell."
+    },
+    {
+      "id": "Microsoft.MicrosoftEdge.Stable",
+      "kind": "appx",
+      "name": "Microsoft Edge",
+      "vendor": "Microsoft",
+      "category": "system",
+      "rating": "never",
+      "reason": "System browser and WebView runtime; keep it even if you use another browser."
+    },
+    {
+      "id": "Microsoft.AAD.BrokerPlugin",
+      "kind": "appx",
+      "name": "Microsoft Account Control",
+      "vendor": "Microsoft",
+      "category": "system",
+      "rating": "never",
+      "reason": "Handles Microsoft account and work/school sign-in prompts."
+    },
+    {
+      "id": "Microsoft.AccountsControl",
+      "kind": "appx",
+      "name": "User Account Control (UAC)",
+      "vendor": "Microsoft",
+      "category": "system",
+      "rating": "never",
+      "reason": "Backs UAC elevation prompts; removing it can lock you out of admin actions."
+    },
+    {
+      "id": "Microsoft.LockApp",
+      "kind": "appx",
+      "name": "Windows Lock Screen",
+      "vendor": "Microsoft",
+      "category": "system",
+      "rating": "never",
+      "reason": "Lock screen app; core shell component."
+    }
+  ]
+}
