@@ -266,6 +266,10 @@ Everything is stored under `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` on W
 
 ---
 
+## Releases
+
+Maintainers can [run the Release workflow](https://github.com/deba608/debloat-kit/actions/workflows/release.yml) on main. See [version options and preview instructions](docs/packaging.md#publish-from-github-actions).
+
 ## Roadmap
 
 - [x] Cross-platform `debloat` CLI: `doctor`, `scan`, `plan`, `apply`, `restore`
