@@ -228,10 +228,7 @@ class WindowsHost:
             "Write-Output 'Removed.' "
             "} catch { Write-Output $_.Exception.Message; exit 1 }"
         )
-        try:
-            proc = self._run_ps_raw(script, timeout=180)
-        except WinHostError as exc:
-            return False, str(exc)
+        proc = self._run_ps_raw(script, timeout=180)
         output = _summarize(_combined(proc))
         if proc.returncode == 0:
             return True, "Removed"

@@ -10,7 +10,7 @@ from unittest.mock import patch
 from debloat import cli
 from debloat.windows.catalog import WindowsApp, load_catalog
 from debloat.windows.planner import build_plan, find_installed, is_protected, undo_status
-from debloat.windows.system import AppxPackage, Win32App
+from debloat.windows.system import AppxPackage, Win32App, WindowsHost, WinHostError
 
 
 class WindowsPlannerTests(unittest.TestCase):
@@ -103,7 +103,8 @@ class FakeHost:
     ps_available = True
     winget_available = True
 
-    def __init__(self, appx=(), win32=(), remove_fail=(), uninstall_fail=(), install_fail=()):
+    def __init__(self, appx=(), win32=(), remove_fail=(), uninstall_fail=(), install_fail=(),
+                 uninstall_raise=None, install_raise=None, rescan_fails=False):
         self.appx = {
             name: AppxPackage(name=name, version="1.0.0.0", full_name=f"{name}_1.0.0.0_x64__test")
             for name in appx
@@ -112,6 +113,9 @@ class FakeHost:
         self.remove_fail = set(remove_fail)
         self.uninstall_fail = set(uninstall_fail)
         self.install_fail = set(install_fail)
+        self.uninstall_raise = dict(uninstall_raise or {})
+        self.install_raise = dict(install_raise or {})
+        self.rescan_fails = rescan_fails
         self.remove_calls = []
         self.uninstall_calls = []
         self.install_appx_calls = []
@@ -126,14 +130,22 @@ class FakeHost:
     def winget_version(self):
         return "v1.30"
 
+    def _check_rescan(self):
+        if self.rescan_fails and (self.remove_calls or self.uninstall_calls):
+            raise WinHostError("Command timed out: rescan")
+
     def installed_appx(self):
+        self._check_rescan()
         return dict(self.appx)
 
     def installed_win32(self):
+        self._check_rescan()
         return list(self.win32)
 
     def remove_appx(self, package):
         self.remove_calls.append(package)
+        if package in self.uninstall_raise:
+            raise self.uninstall_raise[package]
         if package in self.remove_fail:
             return False, "Removal failed"
         self.appx.pop(package, None)
@@ -141,6 +153,8 @@ class FakeHost:
 
     def uninstall_win32(self, winget_id):
         self.uninstall_calls.append(winget_id)
+        if winget_id in self.uninstall_raise:
+            raise self.uninstall_raise[winget_id]
         if winget_id in self.uninstall_fail:
             return False, "winget failed"
         if winget_id == "Dropbox.Dropbox":
@@ -149,12 +163,16 @@ class FakeHost:
 
     def install_appx(self, store_id):
         self.install_appx_calls.append(store_id)
+        if store_id in self.install_raise:
+            raise self.install_raise[store_id]
         if store_id in self.install_fail:
             return False, "Store install failed"
         return True, "Installed"
 
     def install_win32(self, winget_id):
         self.install_win32_calls.append(winget_id)
+        if winget_id in self.install_raise:
+            raise self.install_raise[winget_id]
         if winget_id in self.install_fail:
             return False, "winget install failed"
         if winget_id == "Dropbox.Dropbox":
@@ -326,6 +344,74 @@ class WindowsCliTests(unittest.TestCase):
         backup_file = next((Path(self.tmp.name) / "backups").glob("backup-windows-TEST-PC-*.json"))
         backup = json.loads(backup_file.read_text(encoding="utf-8"))
         self.assertEqual(backup["failed"][0]["id"], "Microsoft.BingNews")
+
+    def read_backup(self):
+        path = next((Path(self.tmp.name) / "backups").glob("*.json"))
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    def recorded(self):
+        state = json.loads((Path(self.tmp.name) / "state.json").read_text(encoding="utf-8"))
+        return [row["id"] for row in state["devices"]["windows:TEST-PC"]["removed"]]
+
+    def news_and_dropbox(self, **kwargs):
+        return FakeHost(appx=["Microsoft.BingNews"], win32=[Win32App("Dropbox")], **kwargs)
+
+    def test_apply_continues_after_timeout(self):
+        host = self.news_and_dropbox(uninstall_raise={"Microsoft.BingNews": WinHostError("Command timed out")})
+        code, _, _ = self.run_with(host, ["windows", "apply", "--yes"])
+        self.assertEqual(code, 1)
+        backup = self.read_backup()
+        self.assertEqual([row["id"] for row in backup["failed"]], ["Microsoft.BingNews"])
+        self.assertEqual([row["id"] for row in backup["removed"]], ["Dropbox.Dropbox"])
+        self.assertEqual(self.recorded(), ["Dropbox.Dropbox"])
+
+    def test_timeout_but_app_gone_is_removed(self):
+        class GoneHost(FakeHost):
+            def uninstall_win32(self, winget_id):
+                self.win32 = [Win32App("Something Else")]
+                raise WinHostError("Command timed out")
+
+        host = GoneHost(win32=[Win32App("Dropbox"), Win32App("Something Else")])
+        code, out, err = self.run_with(host, ["windows", "apply", "--yes"])
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(self.recorded(), ["Dropbox.Dropbox"])
+
+    def test_timeout_and_rescan_fails(self):
+        host = FakeHost(
+            win32=[Win32App("Dropbox")],
+            uninstall_raise={"Dropbox.Dropbox": WinHostError("Command timed out")},
+            rescan_fails=True,
+        )
+        code, _, _ = self.run_with(host, ["windows", "apply", "--yes"])
+        self.assertEqual(code, 1)
+        self.assertIn("status unknown", self.read_backup()["failed"][0]["error"])
+        self.assertEqual(self.recorded(), [])
+
+    def test_empty_rescan_is_not_proof_of_removal(self):
+        class EmptyHost(FakeHost):
+            def remove_appx(self, package):
+                self.appx.clear()
+                raise WinHostError("Command timed out")
+
+        code, _, _ = self.run_with(EmptyHost(appx=["Microsoft.BingNews"]), ["windows", "apply", "--yes"])
+        self.assertEqual(code, 1)
+        self.assertIn("status unknown", self.read_backup()["failed"][0]["error"])
+
+    def test_ctrl_c_records_status(self):
+        host = self.news_and_dropbox(uninstall_raise={"Microsoft.BingNews": KeyboardInterrupt()})
+        code, _, _ = self.run_with(host, ["windows", "apply", "--yes"])
+        self.assertEqual(code, 130)
+        backup = self.read_backup()
+        self.assertEqual([row["id"] for row in backup["failed"]], ["Microsoft.BingNews"])
+        self.assertEqual([row["id"] for row in backup["not_attempted"]], ["Dropbox.Dropbox"])
+
+    def test_remove_appx_raises_on_timeout(self):
+        class TimeoutHost(WindowsHost):
+            def _run_ps_raw(self, script, timeout=None):
+                raise WinHostError("Command timed out")
+
+        with self.assertRaises(WinHostError):
+            TimeoutHost("fake", "fake").remove_appx("Microsoft.BingNews")
 
     def test_restore_store_app_without_store_id_is_manual(self):
         host = FakeHost(appx=["Microsoft.GetHelp"])

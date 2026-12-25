@@ -265,6 +265,24 @@ def cmd_plan(args) -> int:
     return 0
 
 
+def _status_after_error(host: WindowsHost, entry: WindowsApp, error: str) -> tuple[bool, str]:
+    """Check whether an app is really gone after its removal was cut short."""
+    try:
+        if entry.kind == "appx":
+            inventory = host.installed_appx()
+            present = entry.id.lower() in {name.lower() for name in inventory}
+        else:
+            inventory = host.installed_win32()
+            present = match_win32_app(entry, inventory) is not None
+    except WinHostError:
+        inventory = None
+    if not inventory:
+        return False, f"{error}; status unknown"
+    if present:
+        return False, error
+    return True, "Removed"
+
+
 def cmd_apply(args) -> int:
     host = _host_for_command()
     info = host.host_info()
@@ -307,12 +325,19 @@ def cmd_apply(args) -> int:
     removed = 0
     failures = 0
     print()
-    for candidate in planned:
+    for index, candidate in enumerate(planned):
         entry = candidate.entry
-        if entry.kind == "appx":
-            ok, message = host.remove_appx(entry.id)
-        else:
-            ok, message = host.uninstall_win32(entry.id)
+        interrupt = None
+        try:
+            if entry.kind == "appx":
+                ok, message = host.remove_appx(entry.id)
+            else:
+                ok, message = host.uninstall_win32(entry.id)
+        except WinHostError as exc:
+            ok, message = _status_after_error(host, entry, str(exc))
+        except KeyboardInterrupt as exc:
+            interrupt = exc
+            ok, message = _status_after_error(host, entry, "interrupted")
         timestamp = state_store.utc_now()
         if ok:
             removed += 1
@@ -332,8 +357,13 @@ def cmd_apply(args) -> int:
                 {"kind": entry.kind, "id": entry.id, "error": message, "failed_at": timestamp}
             )
             print(f"[failed]  {entry.id}: {message}")
+        if interrupt is not None:
+            backup["not_attempted"] = planned_records[index + 1:]
         state_store.save_backup(backup, backup_path)
         state_store.save_state(state)
+        if interrupt is not None:
+            print(f"\nStopped. {len(backup['not_attempted'])} app(s) not attempted. Backup: {backup_path}")
+            raise interrupt
 
     print(f"\nRemoved {removed} of {len(planned)} app(s).")
     print(f"Backup: {backup_path}")

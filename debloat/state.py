@@ -127,6 +127,7 @@ def create_backup(
         "planned": planned,
         "removed": [],
         "failed": [],
+        "not_attempted": [],
     }
 
 

@@ -244,6 +244,26 @@ def cmd_plan(args) -> int:
     return 0
 
 
+def _status_after_error(adb: Adb, serial: str, package: str, error: str) -> tuple[bool, str]:
+    """Check whether a package is really gone after its removal was cut short."""
+    try:
+        installed = adb.installed_packages(serial)
+    except AdbError:
+        installed = set()
+    if not installed:
+        return False, f"{error}; status unknown"
+    if package in installed:
+        return False, error
+    return True, "Removed"
+
+
+def _still_connected(adb: Adb, serial: str) -> bool:
+    try:
+        return any(item.serial == serial and item.state == "device" for item in adb.devices())
+    except AdbError:
+        return False
+
+
 def cmd_apply(args) -> int:
     adb = get_adb()
     device, candidates, system = _load_plan_data(adb, args)
@@ -285,9 +305,16 @@ def cmd_apply(args) -> int:
     removed = 0
     failures = 0
     print()
-    for candidate in planned:
+    for index, candidate in enumerate(planned):
         entry = candidate.entry
-        ok, message = adb.uninstall_user(device.serial, entry.package)
+        interrupt = None
+        try:
+            ok, message = adb.uninstall_user(device.serial, entry.package)
+        except AdbError as exc:
+            ok, message = _status_after_error(adb, device.serial, entry.package, str(exc))
+        except KeyboardInterrupt as exc:
+            interrupt = exc
+            ok, message = _status_after_error(adb, device.serial, entry.package, "interrupted")
         timestamp = state_store.utc_now()
         if ok:
             removed += 1
@@ -306,10 +333,21 @@ def cmd_apply(args) -> int:
                 {"package": entry.package, "error": message, "failed_at": timestamp}
             )
             print(f"[failed]  {entry.package}: {message}")
+        disconnected = not ok and interrupt is None and not _still_connected(adb, device.serial)
+        if interrupt is not None or disconnected:
+            backup["not_attempted"] = planned_records[index + 1:]
         state_store.save_backup(backup, backup_path)
         state_store.save_state(state)
+        if interrupt is not None:
+            print(f"\nStopped. {len(backup['not_attempted'])} package(s) not attempted. Backup: {backup_path}")
+            raise interrupt
+        if disconnected:
+            print("\nPhone disconnected. Reconnect it, then run the command again.")
+            break
 
     print(f"\nRemoved {removed} of {len(planned)} package(s).")
+    if backup["not_attempted"]:
+        print(f"{len(backup['not_attempted'])} package(s) not attempted.")
     print(f"Backup: {backup_path}")
     if failures:
         print(f"{failures} removal(s) failed. Review the messages above.")
