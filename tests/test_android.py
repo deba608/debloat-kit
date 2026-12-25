@@ -57,6 +57,13 @@ class AdbParsingTests(unittest.TestCase):
             ("emulator-5554", "offline"),
         ])
 
+    def test_parse_devices_with_spaces_in_serial(self):
+        output = "List of devices attached\nadb-R5 (2)._adb-tls-connect._tcp\tdevice\n"
+        self.assertEqual(
+            [(d.serial, d.state) for d in parse_devices(output)],
+            [("adb-R5 (2)._adb-tls-connect._tcp", "device")],
+        )
+
     def test_parse_package_list(self):
         output = "package:com.facebook.katana\npackage:com.google.android.gms\nnoise\npackage:\n"
         self.assertEqual(parse_package_list(output), {"com.facebook.katana", "com.google.android.gms"})
@@ -223,6 +230,8 @@ class FakeAdb:
         return device
 
     def installed_packages(self, serial):
+        if not self.device_list:
+            raise AdbError("error: device not found")
         if self.rescan_fails and self.uninstall_calls:
             raise AdbError("ADB command timed out: rescan")
         return set(self.installed)
@@ -489,6 +498,82 @@ class AndroidCliTests(unittest.TestCase):
         self.assertEqual([row["package"] for row in backup["not_attempted"]], rest)
         self.assertIn("Phone disconnected", out)
         self.assertIn("2 package(s) not attempted", out)
+        self.assertIn("status unknown", backup["failed"][0]["error"])
+
+    def test_returned_failure_but_app_gone_is_removed(self):
+        class GoneAdb(FakeAdb):
+            def uninstall_user(self, serial, package):
+                self.installed.discard(package)
+                return False, "Failure [not installed for 0]"
+
+        fake = GoneAdb(installed={"com.facebook.katana", "com.example.other"})
+        code, out, err = self.run_with(fake, ["android", "apply", "--yes"])
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(self.recorded(), ["com.facebook.katana"])
+
+    def test_ctrl_c_with_app_gone_records_removal(self):
+        class GoneAdb(FakeAdb):
+            def uninstall_user(self, serial, package):
+                self.installed.discard(package)
+                raise KeyboardInterrupt
+
+        code, _, _ = self.run_with(GoneAdb(installed=SAFE_THREE), ["android", "apply", "--yes"])
+        self.assertEqual(code, 130)
+        self.assertEqual(len(self.recorded()), 1)
+        self.assertEqual(len(self.read_backup()["not_attempted"]), 2)
+
+    def test_ctrl_c_during_status_check_is_recorded(self):
+        class InterruptedCheckAdb(FakeAdb):
+            def installed_packages(self, serial):
+                if self.uninstall_calls:
+                    raise KeyboardInterrupt
+                return super().installed_packages(serial)
+
+        for error in (KeyboardInterrupt(), AdbError("ADB command timed out")):
+            with self.subTest(error=error), tempfile.TemporaryDirectory() as home:
+                with patch.dict(os.environ, {"DEBLOAT_HOME": home}):
+                    fake = InterruptedCheckAdb(
+                        installed=SAFE_THREE, uninstall_raise={package: error for package in SAFE_THREE}
+                    )
+                    code, _, _ = self.run_with(fake, ["android", "apply", "--yes"])
+                    backup = json.loads(next((Path(home) / "backups").glob("*.json")).read_text(encoding="utf-8"))
+                self.assertEqual(code, 130)
+                self.assertIn("status unknown", backup["failed"][0]["error"])
+                self.assertEqual(len(backup["not_attempted"]), 2)
+
+    def test_ctrl_c_during_connection_check_is_recorded(self):
+        class InterruptedCheckAdb(FakeAdb):
+            def devices(self):
+                if self.uninstall_calls:
+                    raise KeyboardInterrupt
+                return super().devices()
+
+        fake = InterruptedCheckAdb(installed=SAFE_THREE, uninstall_fail=SAFE_THREE)
+        code, _, _ = self.run_with(fake, ["android", "apply", "--yes"])
+        self.assertEqual(code, 130)
+        self.assertEqual(len(self.read_backup()["failed"]), 1)
+        self.assertEqual(len(self.read_backup()["not_attempted"]), 2)
+
+    def test_backup_write_failure_keeps_state_record(self):
+        from debloat import state as state_store
+        real = state_store.save_backup
+
+        def fail_update(backup, path=None):
+            if path is not None:
+                raise state_store.StateError("Could not write backup")
+            return real(backup, path)
+
+        with patch("debloat.state.save_backup", fail_update):
+            code, _, _ = self.run_with(FakeAdb(installed={"com.facebook.katana"}), ["android", "apply", "--yes"])
+        self.assertEqual(code, 1)
+        self.assertEqual(self.recorded(), ["com.facebook.katana"])
+
+    def test_wireless_serial_with_spaces_reaches_plan(self):
+        serial = "adb-R5 (2)._adb-tls-connect._tcp"
+        fake = FakeAdb(installed={"com.facebook.katana"}, devices=parse_devices(f"{serial}\tdevice\n"))
+        code, out, err = self.run_with(fake, ["android", "plan", "--device", serial])
+        self.assertEqual(code, 0, err)
+        self.assertIn(f'apply --device "{serial}"', out)
 
     def test_ctrl_c_records_status(self):
         fake = FakeAdb(installed=SAFE_THREE)

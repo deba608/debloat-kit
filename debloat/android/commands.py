@@ -257,6 +257,23 @@ def _status_after_error(adb: Adb, serial: str, package: str, error: str) -> tupl
     return True, "Removed"
 
 
+def _remove(adb: Adb, serial: str, package: str) -> tuple[bool, str, KeyboardInterrupt | None]:
+    """Remove a package. After any failure, check whether it is really still there."""
+    interrupt = None
+    try:
+        ok, message = adb.uninstall_user(serial, package)
+    except AdbError as exc:
+        ok, message = False, str(exc)
+    except KeyboardInterrupt as exc:
+        ok, message, interrupt = False, "interrupted", exc
+    if not ok:
+        try:
+            ok, message = _status_after_error(adb, serial, package, message)
+        except KeyboardInterrupt as exc:
+            message, interrupt = f"{message}; status unknown", exc
+    return ok, message, interrupt
+
+
 def _still_connected(adb: Adb, serial: str) -> bool:
     try:
         return any(item.serial == serial and item.state == "device" for item in adb.devices())
@@ -307,14 +324,7 @@ def cmd_apply(args) -> int:
     print()
     for index, candidate in enumerate(planned):
         entry = candidate.entry
-        interrupt = None
-        try:
-            ok, message = adb.uninstall_user(device.serial, entry.package)
-        except AdbError as exc:
-            ok, message = _status_after_error(adb, device.serial, entry.package, str(exc))
-        except KeyboardInterrupt as exc:
-            interrupt = exc
-            ok, message = _status_after_error(adb, device.serial, entry.package, "interrupted")
+        ok, message, interrupt = _remove(adb, device.serial, entry.package)
         timestamp = state_store.utc_now()
         if ok:
             removed += 1
@@ -333,11 +343,18 @@ def cmd_apply(args) -> int:
                 {"package": entry.package, "error": message, "failed_at": timestamp}
             )
             print(f"[failed]  {entry.package}: {message}")
-        disconnected = not ok and interrupt is None and not _still_connected(adb, device.serial)
+        disconnected = False
+        if not ok and interrupt is None:
+            try:
+                disconnected = not _still_connected(adb, device.serial)
+            except KeyboardInterrupt as exc:
+                interrupt = exc
         if interrupt is not None or disconnected:
             backup["not_attempted"] = planned_records[index + 1:]
-        state_store.save_backup(backup, backup_path)
-        state_store.save_state(state)
+        try:
+            state_store.save_state(state)
+        finally:
+            state_store.save_backup(backup, backup_path)
         if interrupt is not None:
             print(f"\nStopped. {len(backup['not_attempted'])} package(s) not attempted. Backup: {backup_path}")
             raise interrupt
