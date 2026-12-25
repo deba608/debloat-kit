@@ -1,25 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -8 1042.97 272" width="1042.97" height="272" role="img" aria-labelledby="dk-title dk-desc">
   <title id="dk-title">Debloat Kit</title>
-  <desc id="dk-desc">Rounded gradient app icon with three white app tiles and a check mark, next to the wordmark Debloat Kit.</desc>
+  <desc id="dk-desc">A blue D with a mint minus sign across its left edge beside the Debloat Kit wordmark.</desc>
   <defs>
-    <linearGradient id="dk-bg" x1="22" y1="14" x2="236" y2="246" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#3567FF"/>
-      <stop offset="0.52" stop-color="#0E9CDB"/>
-      <stop offset="1" stop-color="#10B981"/>
-    </linearGradient>
-    <linearGradient id="dk-sheen" x1="128" y1="0" x2="128" y2="256" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.24"/>
-      <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0"/>
+    <linearGradient id="dk-blue" x1="40" y1="16" x2="200" y2="236" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#408AFF"/>
+      <stop offset="1" stop-color="#204FE8"/>
     </linearGradient>
   </defs>
-  <rect width="256" height="256" rx="60" fill="url(#dk-bg)"/>
-  <rect width="256" height="256" rx="60" fill="url(#dk-sheen)"/>
-  <g fill="#FFFFFF">
-    <rect x="50" y="50" width="66" height="66" rx="19"/>
-    <rect x="50" y="140" width="66" height="66" rx="19"/>
-    <rect x="140" y="140" width="66" height="66" rx="19"/>
-  </g>
-  <path d="M143 88 L165 110 L208 62" fill="none" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+  <path fill="url(#dk-blue)" d="M32 88V32Q32 8 56 8H128C198 8 248 58 248 128S198 248 128 248H56Q32 248 32 224V168H92V192H128C164 192 188 166 188 128S164 64 128 64H92V88Z"/>
+  <rect x="0" y="106" width="136" height="44" rx="22" fill="#12CE99"/>
   <defs>
     <linearGradient id="dk-kit" x1="838.04" y1="76.45" x2="1026.97" y2="175.78" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#2E63F6"/>
