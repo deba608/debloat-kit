@@ -105,14 +105,15 @@ Full walkthrough (manual PowerShell, OEM trials like McAfee/Norton, all-users re
   - ADB wrapper with fallbacks (`pm uninstall` → `cmd package uninstall`; `cmd package install-existing` → `pm install-existing`).
   - Works over USB or wireless debugging (Android 11+).
 - **Windows**
-  - 56 catalog apps: 53 Store (Appx) packages + 3 classic Win32 apps; 27 `safe`, 17 `advanced`, 12 `never`.
+  - 61 catalog apps: 53 Store (Appx) packages + 8 classic Win32 apps; 30 `safe`, 19 `advanced`, 12 `never`.
+  - Classic apps use verified exact winget IDs: Dropbox, Spotify, ExpressVPN, Mailbird, Webroot SecureAnywhere, WinZip, Microsoft OneDrive, and Opera.
   - PowerShell 5.1+ backend; no admin needed to remove Store apps for your user.
-  - Store restores use `winget --source msstore` when a product ID is recorded; otherwise you get a Store search link.
+  - Store restores use `winget --source msstore` when a product ID is recorded (19 Store apps have one); otherwise you get a Store search link.
 - **Shared**
   - `doctor`, `scan`, `plan`, `apply`, `restore`.
   - `--profile safe|advanced`, `--only ID`, `--exclude ID`, `--json` on `scan`/`plan`.
   - Confirmation prompt before any change, backup written before the first removal, state recorded after each app.
-  - 54 unit tests that run without a phone, and Windows tests that run without touching a real PC.
+  - 56 unit tests that run without a phone, and Windows tests that run without touching a real PC.
 
 **Not in scope (v0.1.0):** registry tweaks, disabling services/tasks/telemetry policies, all-users Windows deprovisioning (covered manually in the guide), rooting/flashing, macOS/Linux/iOS debloat.
 
@@ -223,21 +224,22 @@ Everything is stored under `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` on W
 | [docs/guide.md](docs/guide.md) | Guide hub, shared concepts, choosing a profile, what the tool will not do |
 | [docs/android.md](docs/android.md) | Android from zero: ADB setup on Windows/macOS/Linux, drivers, wireless debugging, scan/plan/apply/restore, manual commands, Shizuku + Canta, OEM notes, troubleshooting, FAQ |
 | [docs/windows.md](docs/windows.md) | Windows from zero: PowerShell/winget checks, scan/plan/apply/restore, manual Appx and winget commands, all-users deprovisioning, McAfee/Norton/Office trials, optional settings cleanup, troubleshooting, FAQ |
+| [CHANGELOG.md](CHANGELOG.md) | Release history and what changed in each version |
 
 ---
 
 ## Roadmap
 
 - [x] Cross-platform `debloat` CLI: `doctor`, `scan`, `plan`, `apply`, `restore`
-- [x] Android catalog v1 (68 packages) and Windows catalog v1 (56 apps)
+- [x] Android catalog v1 (68 packages) and Windows catalog v1 (61 apps)
 - [x] Backups, per-device state, restore, confirmation prompts, JSON output
 - [x] Full from-zero guides for Android and Windows
 - [x] Unit tests for catalog, planner, state, backend wrappers, and CLI
-- [ ] Larger Windows catalog (more OEM trials and classic apps with verified winget IDs)
+- [x] Larger Windows catalog: 8 classic apps with verified winget IDs and Store product IDs for 19 Store apps
 - [ ] Android `--profile minimal` and per-category filters
 - [ ] Windows deprovisioning option (`--all-users`) with an explicit admin warning
 - [ ] Optional `--dry-run` alias and shell completion
-- [ ] Tagged release and changelog
+- [x] Tagged release and changelog ([v0.1.0](https://github.com/deba608/debloat-kit/releases/tag/v0.1.0))
 
 ---
 

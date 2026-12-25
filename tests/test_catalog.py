@@ -63,6 +63,51 @@ class WindowsCatalogTests(unittest.TestCase):
             if entry.rating in ("safe", "advanced"):
                 self.assertFalse(windows_protected(entry.id), f"{entry.id} is removable but protected")
 
+    def test_verified_classic_entries(self):
+        lookup = {entry.id: entry for entry in self.entries}
+        expected = {
+            "Dropbox.Dropbox": "safe",
+            "Spotify.Spotify": "safe",
+            "ExpressVPN.ExpressVPN": "safe",
+            "Mailbird.Mailbird": "safe",
+            "Webroot.SecureAnywhere": "safe",
+            "Corel.WinZip": "safe",
+            "Microsoft.OneDrive": "advanced",
+            "Opera.Opera": "advanced",
+        }
+        for app_id, rating in expected.items():
+            self.assertIn(app_id, lookup)
+            self.assertEqual(lookup[app_id].kind, "win32")
+            self.assertEqual(lookup[app_id].rating, rating)
+
+    def test_store_ids_for_restore(self):
+        lookup = {entry.id: entry for entry in self.entries}
+        expected = {
+            "Microsoft.BingNews": "9WZDNCRFHVFW",
+            "Microsoft.BingWeather": "9WZDNCRFJ3Q2",
+            "Microsoft.BingFinance": "9WZDNCRFHV4V",
+            "Microsoft.WindowsFeedbackHub": "9NBLGGH4R32N",
+            "Microsoft.GamingApp": "9MV0B5HZVK9Z",
+            "Microsoft.ZuneMusic": "9WZDNCRFJ3PT",
+            "Microsoft.ZuneVideo": "9WZDNCRFJ3P2",
+            "Microsoft.WindowsAlarms": "9WZDNCRFJ3PR",
+            "Microsoft.WindowsSoundRecorder": "9WZDNCRFHWKN",
+            "Microsoft.WindowsCamera": "9WZDNCRFJBBG",
+            "Microsoft.MicrosoftStickyNotes": "9NBLGGH4QGHW",
+            "Clipchamp.Clipchamp": "9P1J8S7CCWWT",
+            "Microsoft.OutlookForWindows": "9NRX63209R7B",
+            "Microsoft.PowerAutomateDesktop": "9NFTCH6J7FHV",
+            "SpotifyAB.SpotifyMusic": "9NCBCSZSJRSB",
+            "4DF9E0F8.Netflix": "9WZDNCRFJ3TJ",
+            "AmazonVideo.PrimeVideo": "9P6RC76MSMMJ",
+            "7EE7776C.LinkedInforWindows": "9WZDNCRFJ4Q7",
+            "Facebook.Facebook": "9WZDNCRFJ2WL",
+        }
+        for app_id, store_id in expected.items():
+            self.assertIn(app_id, lookup)
+            self.assertEqual(lookup[app_id].kind, "appx")
+            self.assertEqual(lookup[app_id].store_id, store_id)
+
 
 if __name__ == "__main__":
     unittest.main()

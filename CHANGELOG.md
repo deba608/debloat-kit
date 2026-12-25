@@ -1,0 +1,56 @@
+# Changelog
+
+All notable changes to Debloat Kit are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+Nothing yet. See the [roadmap](README.md#roadmap) for what is planned next.
+
+## [0.1.0] - 2026-12-25
+
+First public release. One command-line tool and one workflow for **Android phones** and **Windows PCs**.
+
+### Added
+
+- **CLI** — `debloat` with platform subcommands:
+  - `debloat android {doctor,scan,plan,apply,restore}`
+  - `debloat windows {doctor,scan,plan,apply,restore}`
+  - `--profile safe|advanced`, repeatable `--only` / `--exclude`, `--json` on `scan`/`plan`, `--yes` on `apply`, and `--device SERIAL` on Android.
+  - Run from source with `python -m debloat`, or install the `debloat` script from the repository (`pipx install .` or `pip install --user .`).
+- **Android support (no root)**
+  - Removes packages for user 0 with `pm uninstall -k --user 0` (fallback: `cmd package uninstall --user 0`).
+  - Restores with `cmd package install-existing --user 0` (fallback: `pm install-existing --user 0`).
+  - Catalog with 68 packages: 32 `safe`, 25 `advanced`, 2 `unsafe`, 9 `never`, covering AOSP/Google, Samsung, Xiaomi, and common preloads from Meta, Microsoft, Google, Amazon, Netflix, Spotify, and LinkedIn.
+  - OEM-scoped entries (`oems: ["samsung"]`, `["xiaomi"]`) and a hard-coded guard for core packages, providers, WebView, network stack, and vendor firmware prefixes.
+- **Windows support (PowerShell + winget)**
+  - Removes Store (Appx) apps for the current user with `Remove-AppxPackage`; no admin required.
+  - Detects classic (Win32) apps via the uninstall registry keys and removes/restores them with `winget --id <id> --exact`.
+  - Restores Store apps with `winget install --source msstore` when a Microsoft Store product ID is recorded, otherwise prints a Store search link.
+  - Catalog with 61 apps: 53 Store (`appx`) + 8 classic (`win32`); 30 `safe`, 19 `advanced`, 12 `never`.
+  - Verified classic winget IDs: `Dropbox.Dropbox`, `Spotify.Spotify`, `ExpressVPN.ExpressVPN`, `Mailbird.Mailbird`, `Webroot.SecureAnywhere`, `Corel.WinZip`, `Microsoft.OneDrive` (`advanced`), and `Opera.Opera` (`advanced`).
+  - Microsoft Store product IDs recorded for 19 Store apps, including News, Weather, MSN Money, Feedback Hub, Xbox, Media Player, Movies & TV, Alarms & Clock, Sound Recorder, Camera, Sticky Notes, Clipchamp, Outlook for Windows, Power Automate, Spotify, Netflix, Prime Video, LinkedIn, and Facebook.
+  - Hard-coded guard for Store, App Installer (winget), Store Purchase App, Windows Security, Search/shell hosts, Edge, account/UAC/lock-screen components, and runtime frameworks.
+- **Shared safety and state**
+  - Ratings gate (`safe` / `advanced` only) plus a hard-coded protected-package guard that wins even over `--only`.
+  - Interactive `apply` confirmation (`Type 'apply' to continue`), with `--yes` for reviewed scripts.
+  - Backup written before the first removal and updated after each app under `~/.debloat-kit/backups/` (`DEBLOAT_HOME` overrides the location).
+  - Per-platform, per-device removal log in `~/.debloat-kit/state.json`; `restore --list`, `--all`, `--backup FILE`, and named restores.
+- **Documentation**
+  - [README](README.md) and the [guide hub](docs/guide.md).
+  - [Android guide from zero](docs/android.md): ADB setup on Windows/macOS/Linux, drivers, wireless debugging, command walkthrough, manual commands, Shizuku + Canta, OEM/carrier notes, troubleshooting, FAQ, package reference.
+  - [Windows guide from zero](docs/windows.md): PowerShell/winget checks, command walkthrough, manual commands, all-users deprovisioning, OEM trials (McAfee/Norton/Office), safe Settings cleanup, troubleshooting, FAQ, app reference.
+- **Packaging and tests**
+  - `pyproject.toml` with console script `debloat` and bundled catalog data; MIT license.
+  - 56 `unittest` tests covering catalogs, planners, ADB parsing/wrappers, Windows host logic, state/backups, and both CLIs using fake ADB and fake Windows hosts.
+
+### Known limitations
+
+- Windows classic-app coverage is limited to winget IDs verified at release time; other OEM trials are documented for manual removal.
+- Windows deprovisioning for all users (`--all-users`) is not automated; the Windows guide covers the manual elevated-PowerShell procedure.
+- Matching is by package/app ID, so a catalog app installed by the user (for example Spotify or Netflix) can appear in a plan; review plans and use `--exclude`.
+- Debloat Kit is not on PyPI; install it from the repository.
+
+[Unreleased]: https://github.com/deba608/debloat-kit/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/deba608/debloat-kit/releases/tag/v0.1.0

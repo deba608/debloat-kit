@@ -29,6 +29,7 @@
       "vendor": "Microsoft",
       "category": "finance",
       "rating": "safe",
+      "store_id": "9WZDNCRFHV4V",
       "reason": "Legacy finance app on older Windows 10 builds; optional."
     },
     {
@@ -202,6 +203,7 @@
       "vendor": "Microsoft",
       "category": "media",
       "rating": "advanced",
+      "store_id": "9WZDNCRFJ3PT",
       "reason": "Media Player for audio and video; it may be the default music player, so install another player first if you remove it."
     },
     {
@@ -230,6 +232,7 @@
       "vendor": "Microsoft",
       "category": "tools",
       "rating": "advanced",
+      "store_id": "9WZDNCRFJ3PR",
       "reason": "Alarms, clock and timer app; optional."
     },
     {
@@ -249,6 +252,7 @@
       "vendor": "Microsoft",
       "category": "tools",
       "rating": "advanced",
+      "store_id": "9WZDNCRFJBBG",
       "reason": "Camera app for webcams and photos; optional if you never use the Camera app."
     },
     {
@@ -415,6 +419,56 @@
       "rating": "safe",
       "match": ["ExpressVPN"],
       "reason": "VPN client sometimes preloaded as an OEM trial; keep it if you have an active subscription."
+    },
+    {
+      "id": "Mailbird.Mailbird",
+      "kind": "win32",
+      "name": "Mailbird",
+      "vendor": "Mailbird",
+      "category": "productivity",
+      "rating": "safe",
+      "match": ["Mailbird"],
+      "reason": "Email client trial sometimes bundled with new PCs; optional. Keep it if you use Mailbird for your mail."
+    },
+    {
+      "id": "Webroot.SecureAnywhere",
+      "kind": "win32",
+      "name": "Webroot SecureAnywhere",
+      "vendor": "Webroot",
+      "category": "security",
+      "rating": "safe",
+      "match": ["Webroot SecureAnywhere"],
+      "reason": "Antivirus trial sometimes bundled with new PCs; optional. Windows Security (Defender) takes over once it is gone; keep it if you have an active Webroot subscription."
+    },
+    {
+      "id": "Corel.WinZip",
+      "kind": "win32",
+      "name": "WinZip",
+      "vendor": "Corel",
+      "category": "tools",
+      "rating": "safe",
+      "match": ["WinZip"],
+      "reason": "WinZip trial sometimes bundled with new PCs; optional archiver. Windows can still open ZIP files without it."
+    },
+    {
+      "id": "Microsoft.OneDrive",
+      "kind": "win32",
+      "name": "Microsoft OneDrive",
+      "vendor": "Microsoft",
+      "category": "cloud",
+      "rating": "advanced",
+      "match": ["Microsoft OneDrive"],
+      "reason": "OneDrive sync client is preinstalled on Windows; optional. Uninstalling does not delete your local files, but syncing stops - keep it if you use OneDrive."
+    },
+    {
+      "id": "Opera.Opera",
+      "kind": "win32",
+      "name": "Opera",
+      "vendor": "Opera",
+      "category": "browser",
+      "rating": "advanced",
+      "match": ["Opera Stable"],
+      "reason": "Alternative browser sometimes preloaded as an OEM trial; optional. Keep it if Opera is your main browser."
     },
     {
       "id": "Microsoft.WindowsStore",

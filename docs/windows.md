@@ -31,7 +31,7 @@ Debloat Kit handles two kinds of Windows apps differently:
 | Kind | Examples | Removed with | Scope | Undo by the tool |
 | --- | --- | --- | --- | --- |
 | **Store app** (`appx`) | Microsoft News, MSN Weather, Xbox, Phone Link, Solitaire, Clipchamp, Spotify (Store) | PowerShell `Remove-AppxPackage` | **Your Windows user only.** Other accounts keep the app. No admin needed. | `winget install --source msstore --id <Store product ID>` when the catalog has one; otherwise a Microsoft Store search link |
-| **Classic app** (`win32`) | Dropbox, Spotify (desktop), ExpressVPN | `winget uninstall --id <id> --exact --source winget` | The program on this PC (may show a UAC prompt or the vendor's uninstaller) | `winget install --id <id> --exact --source winget` |
+| **Classic app** (`win32`) | Dropbox, Spotify (desktop), ExpressVPN, Mailbird, Webroot SecureAnywhere, WinZip, Microsoft OneDrive, Opera | `winget uninstall --id <id> --exact --source winget` | The program on this PC (may show a UAC prompt or the vendor's uninstaller) | `winget install --id <id> --exact --source winget` |
 
 Store apps are found with `Get-AppxPackage` (fast, no admin) and matched by exact package name. Classic apps are found by reading the standard Windows uninstall registry keys and matching the program's display name against the catalog's `match` tokens.
 
@@ -168,7 +168,7 @@ appx   never      Microsoft.AAD.BrokerPlugin                   Microsoft Account
 What `scan` checks:
 
 - Store packages with `Get-AppxPackage` (current user).
-- Classic programs by reading the uninstall registry keys under HKLM (64-bit and 32-bit) and HKCU, then matching display names against the three verified classic catalog entries (Dropbox, Spotify, ExpressVPN).
+- Classic programs by reading the uninstall registry keys under HKLM (64-bit and 32-bit) and HKCU, then matching display names against the eight classic catalog entries (Dropbox, Spotify, ExpressVPN, Mailbird, Webroot SecureAnywhere, WinZip, Microsoft OneDrive, Opera).
 
 ### 3. `plan` — preview exactly what would be removed
 
@@ -390,7 +390,7 @@ Notes and warnings:
 
 ## OEM trials: McAfee, Norton, Office, and friends
 
-New PCs often ship with trial software that is **not** in Debloat Kit's catalog. In v0.1.0 the Windows catalog only contains classic apps whose **winget IDs were verified** (Dropbox, Spotify, ExpressVPN). Common OEM trials are often Store apps, are delivered by the OEM's own updater, or use several different winget IDs depending on the bundle, so they are left for careful manual removal.
+New PCs often ship with trial software. Debloat Kit's classic-app catalog only contains apps whose **exact winget IDs were verified**: Dropbox, Spotify, ExpressVPN, Mailbird, Webroot SecureAnywhere, WinZip, Microsoft OneDrive, and Opera. Other common OEM trials (McAfee, Norton, Office, vendor-specific bundles) are **not** in the catalog: they may be Store apps, be delivered by the OEM's own updater, or have several different winget IDs depending on the bundle, so they are left for careful manual removal.
 
 ### Find out what trial you have
 
@@ -408,7 +408,7 @@ New PCs often ship with trial software that is **not** in Debloat Kit's catalog.
    winget uninstall --id <exact-id> --exact --source winget --disable-interactivity --accept-source-agreements
    ```
    (IDs vary between consumer products and trial bundles, which is why they are not in the catalog.)
-3. If the vendor uninstaller is missing or fails, download the **removal tool from the vendor's official website** (for example McAfee's MCPR or Norton's Remove & Reinstall tool) and follow its instructions.
+3. If the vendor uninstaller is missing or fails, use the vendor's official removal tool — for example Norton's Remove & Reinstall tool from Norton's website, or McAfee's MCPR, which is available in winget as `McAfee.MCPR` (`winget install --id McAfee.MCPR --exact --source winget`) — and follow its instructions.
 4. Reboot and confirm the app is gone from Settings → Apps and that no trial subscription prompt appears at sign-in.
 
 ### Office trials and Microsoft 365
@@ -434,7 +434,7 @@ Debloat Kit stays deliberately narrow. After `apply`, the safest remaining impro
 - **Notification suggestions:** Settings → System → Notifications → **Additional settings** → turn off the suggestion/reminder options you don't want.
 - **Settings app suggestions:** Settings → Privacy & security → General → turn off **"Show me suggested content in the Settings app"**; you can also turn off the advertising ID options there.
 - **Startup bloat:** Settings → Apps → Startup → turn off apps you don't need at sign-in (disable, don't uninstall, if unsure).
-- **OneDrive:** not a Store app and not in the catalog. If you don't use it, uninstall **Microsoft OneDrive** from Settings → Apps → Installed apps (unlink sync first if you have files in OneDrive).
+- **OneDrive:** catalog entry `Microsoft.OneDrive` (classic, `advanced`), so `--profile safe` leaves it alone. If you don't use it, remove it with `debloat windows apply --profile advanced --only Microsoft.OneDrive`, or uninstall **Microsoft OneDrive** from Settings → Apps → Installed apps. Unlink sync or back up files first if you have files in OneDrive; local files stay on disk.
 - **Widgets / news feeds:** right-click the taskbar → Taskbar settings, or Settings → Personalization → Widgets (on Windows 11) to hide them.
 - **Disk space (not bloatware):** Settings → System → Storage → **Storage Sense** / Temporary files, or Disk Cleanup. This removes junk files, not apps.
 - **Review other preinstalled apps:** Settings → Apps → Installed apps → sort by install date and uninstall things you recognize and don't use (OEM trials, extra browsers, coupon/utility apps, duplicate PDF tools). If you don't recognize something, search its publisher first.
@@ -463,7 +463,7 @@ Debloat Kit stays deliberately narrow. After `apply`, the safest remaining impro
 | A removed app came back for a new user account / after a feature update | The app was provisioned for all users / re-registered by the update. | Normal for some apps. Rerun `scan`/`plan`/`apply`, or see the all-users section. Don't fight OS upgrades. |
 | Removed app still shows in the Start menu or Search | Cached Start layout or search index. | Sign out and back in, or reboot. The app is gone from `Get-AppxPackage`. |
 | `winget uninstall` says "no installed package found" | The program was installed outside winget (or already removed). | Uninstall it from Settings → Apps → Installed apps, or use the vendor's uninstaller. |
-| `[failed]` during `apply` on Dropbox/Spotify/ExpressVPN | winget couldn't find the exact installed product or UAC was cancelled. | Retry from an interactive PowerShell window; if it still fails, remove it from Settings → Apps. |
+| `[failed]` during `apply` on a classic app (Dropbox, OneDrive, Webroot, …) | winget couldn't find the exact installed product or UAC was cancelled. | Retry from an interactive PowerShell window; if it still fails, remove it from Settings → Apps. |
 | `[manual]` lines after `restore` and exit code 1 | Store app has no recorded Store product ID, winget is missing, or the Store install failed; classic app winget install failed. | Follow the printed Microsoft Store search link or vendor/winget hint. Then rerun `restore --all` to clear it from the list. |
 | `restore --all` says "Nothing to restore." after renaming the PC or on a new PC | State is keyed by computer name. | Use `restore --backup <path>` with a file from `%USERPROFILE%\.debloat-kit\backups\`. |
 | `apply` seems to hang waiting | It is waiting for you to type `apply` at the prompt. | Type `apply` and press Enter, or run `plan` and use `--yes` only when you are sure. |
@@ -495,7 +495,7 @@ They are rated `advanced`, so `--profile safe` leaves them alone. Decide whether
 
 **What about Microsoft Edge, OneDrive, Store, Defender, or winget?**
 - Edge, Store, App Installer/winget, Windows Security, and shell components are protected and rated `never`. The tool will never remove them.
-- OneDrive is not a Store app and not in the catalog. Uninstall it manually from Settings → Apps → Installed apps if you don't use it.
+- OneDrive is the classic `Microsoft.OneDrive` entry, rated `advanced`: `--profile safe` leaves it alone. Use `--profile advanced --only Microsoft.OneDrive` (or Settings → Apps → Installed apps) if you don't use it. Uninstalling stops syncing but does not delete local files.
 
 **What happens if I install one of the catalog apps myself (Spotify, Netflix, Dropbox)?**
 It matches by ID/name, so it can appear in `plan` even though you installed it. Use `--exclude` for apps you chose to install, or run with `--only` for the OEM stuff you actually want gone.
@@ -512,8 +512,8 @@ Python, PowerShell, and winget run on ARM64 Windows. Appx removal for your user 
 **Can I clean up temp files, old Windows installs, or junk with Debloat Kit?**
 No. Debloat Kit only removes preinstalled apps. Use **Settings → System → Storage → Storage Sense / Temporary files** for junk.
 
-**Why does the catalog only have 3 classic apps?**
-Because classical app removal is delegated to winget, and every entry needs a verified exact winget ID. For v0.1.0 only Dropbox, Spotify, and ExpressVPN were verified. More will be added as IDs are confirmed. Meanwhile, uninstall other classic programs from Settings → Apps → Installed apps.
+**Why does the catalog only have 8 classic apps?**
+Because classic app removal is delegated to winget, and every entry needs a verified exact winget ID. In v0.1.0 these were verified: Dropbox, Spotify, ExpressVPN, Mailbird, Webroot SecureAnywhere, WinZip, Microsoft OneDrive, and Opera. More will be added as IDs are confirmed. Meanwhile, uninstall other classic programs from Settings → Apps → Installed apps.
 
 **Why is app X not in the catalog?**
 Catalog entries are added when reviewed. Store apps are easy to verify (package name + optional Microsoft Store product ID for restore). Open an issue with the exact app ID (from `debloat windows scan --all` or `Get-AppxPackage`), what it is, and why you think it should be rated `safe` or `advanced`.
@@ -522,7 +522,7 @@ Catalog entries are added when reviewed. Store apps are easy to verify (package 
 
 ## App reference
 
-The full catalog is in [`debloat/data/windows_apps.json`](../debloat/data/windows_apps.json) — 56 entries in v0.1.0: 53 Store (`appx`) + 3 classic (`win32`); 27 `safe`, 17 `advanced`, 12 `never`. Run `debloat windows scan` to see which are installed on your PC.
+The full catalog is in [`debloat/data/windows_apps.json`](../debloat/data/windows_apps.json) — 61 entries in v0.1.0: 53 Store (`appx`) + 8 classic (`win32`); 30 `safe`, 19 `advanced`, 12 `never`. Run `debloat windows scan` to see which are installed on your PC.
 
 ### Store (Appx) apps
 
@@ -530,7 +530,7 @@ The full catalog is in [`debloat/data/windows_apps.json`](../debloat/data/window
 | --- | --- | --- | --- |
 | `Microsoft.BingNews` | Microsoft News | `safe` | `9WZDNCRFHVFW` |
 | `Microsoft.BingWeather` | MSN Weather | `safe` | `9WZDNCRFJ3Q2` |
-| `Microsoft.BingFinance` | MSN Money (legacy) | `safe` | — |
+| `Microsoft.BingFinance` | MSN Money (legacy) | `safe` | `9WZDNCRFHV4V` |
 | `Microsoft.BingSports` | MSN Sports (legacy) | `safe` | — |
 | `Microsoft.MicrosoftSolitaireCollection` | Microsoft Solitaire Collection | `safe` | — |
 | `Microsoft.MicrosoftOfficeHub` | Microsoft 365 (Office) hub | `safe` | — |
@@ -557,12 +557,12 @@ The full catalog is in [`debloat/data/windows_apps.json`](../debloat/data/window
 | `Microsoft.XboxGamingOverlay` | Xbox Game Bar | `advanced` | — |
 | `Microsoft.XboxSpeechToTextOverlay` | Xbox Speech-to-Text | `advanced` | — |
 | `Microsoft.XboxGameOverlay` | Xbox Game Overlay | `advanced` | — |
-| `Microsoft.ZuneMusic` | Media Player | `advanced` | — |
+| `Microsoft.ZuneMusic` | Media Player | `advanced` | `9WZDNCRFJ3PT` |
 | `Microsoft.ZuneVideo` | Movies & TV | `advanced` | `9WZDNCRFJ3P2` |
 | `Microsoft.WindowsMaps` | Windows Maps | `advanced` | — |
-| `Microsoft.WindowsAlarms` | Alarms & Clock | `advanced` | — |
+| `Microsoft.WindowsAlarms` | Alarms & Clock | `advanced` | `9WZDNCRFJ3PR` |
 | `Microsoft.WindowsSoundRecorder` | Sound Recorder | `advanced` | `9WZDNCRFHWKN` |
-| `Microsoft.WindowsCamera` | Camera | `advanced` | — |
+| `Microsoft.WindowsCamera` | Camera | `advanced` | `9WZDNCRFJBBG` |
 | `Microsoft.MicrosoftStickyNotes` | Microsoft Sticky Notes | `advanced` | `9NBLGGH4QGHW` |
 | `Clipchamp.Clipchamp` | Microsoft Clipchamp | `advanced` | `9P1J8S7CCWWT` |
 | `MSTeams` | Microsoft Teams (new) | `advanced` | — |
@@ -591,6 +591,11 @@ A `—` in the Store ID column means the app has no recorded Store product ID, s
 | `Dropbox.Dropbox` | Dropbox | `safe` | `Dropbox` |
 | `Spotify.Spotify` | Spotify (desktop) | `safe` | `Spotify` |
 | `ExpressVPN.ExpressVPN` | ExpressVPN | `safe` | `ExpressVPN` |
+| `Mailbird.Mailbird` | Mailbird | `safe` | `Mailbird` |
+| `Webroot.SecureAnywhere` | Webroot SecureAnywhere | `safe` | `Webroot SecureAnywhere` |
+| `Corel.WinZip` | WinZip | `safe` | `WinZip` |
+| `Microsoft.OneDrive` | Microsoft OneDrive | `advanced` | `Microsoft OneDrive` |
+| `Opera.Opera` | Opera | `advanced` | `Opera Stable` |
 
 For the exact reason on any entry, read the JSON file or run `debloat windows plan --profile advanced`.
 
