@@ -1,0 +1,88 @@
+$ windows plan --profile advanced --json
+exit 0
+--- stdout
+{
+  "platform": "windows",
+  "device": {
+    "machine": "TEST-PC",
+    "os": "Windows 11",
+    "os_version": "10.0",
+    "user": "tester"
+  },
+  "profile": "advanced",
+  "planned": [
+    {
+      "kind": "appx",
+      "id": "Microsoft.BingNews",
+      "name": "Microsoft News",
+      "vendor": "Microsoft",
+      "category": "news",
+      "rating": "safe",
+      "reason": "Preinstalled news feed app; optional. Reinstall from the Microsoft Store if needed.",
+      "store_id": "9WZDNCRFHVFW",
+      "undo": "automatic",
+      "data_warning": null,
+      "planned": true,
+      "skip_reason": null
+    },
+    {
+      "kind": "appx",
+      "id": "Microsoft.GetHelp",
+      "name": "Get Help",
+      "vendor": "Microsoft",
+      "category": "support",
+      "rating": "safe",
+      "reason": "Support app; optional.",
+      "store_id": null,
+      "undo": "manual",
+      "data_warning": null,
+      "planned": true,
+      "skip_reason": null
+    },
+    {
+      "kind": "appx",
+      "id": "Microsoft.MicrosoftStickyNotes",
+      "name": "Microsoft Sticky Notes",
+      "vendor": "Microsoft",
+      "category": "productivity",
+      "rating": "advanced",
+      "reason": "Sticky notes app; keep if you have existing notes.",
+      "store_id": "9NBLGGH4QGHW",
+      "undo": "automatic",
+      "data_warning": "Back up or sync your notes first. Removing the app can delete notes stored on this PC.",
+      "planned": true,
+      "skip_reason": null
+    },
+    {
+      "kind": "win32",
+      "id": "Dropbox.Dropbox",
+      "name": "Dropbox",
+      "vendor": "Dropbox",
+      "category": "cloud",
+      "rating": "safe",
+      "reason": "Cloud sync client sometimes preloaded by OEMs; optional. Reinstall with 'winget install --id Dropbox.Dropbox' if needed.",
+      "store_id": null,
+      "undo": "automatic",
+      "data_warning": null,
+      "planned": true,
+      "skip_reason": null
+    }
+  ],
+  "skipped": [
+    {
+      "kind": "appx",
+      "id": "Microsoft.WindowsStore",
+      "name": "Microsoft Store",
+      "vendor": "Microsoft",
+      "category": "system",
+      "rating": "never",
+      "reason": "The Store app itself; removing it breaks installing and updating Store apps.",
+      "store_id": null,
+      "undo": "manual",
+      "data_warning": null,
+      "planned": false,
+      "skip_reason": "protected core app"
+    }
+  ]
+}
+--- stderr

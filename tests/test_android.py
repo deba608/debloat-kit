@@ -1,17 +1,15 @@
-import io
 import json
 import os
 import tempfile
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from debloat import cli
 from debloat.android.adb import Adb, AdbError, Device, parse_devices, parse_package_list
 from debloat.android.catalog import AndroidPackage
 from debloat.android.planner import build_plan, is_protected, undo_status
+from tests.fakes import SAFE_THREE, FakeAdb, run_cli
 
 
 def make_entry(package, rating="safe", oems=("any",)):
@@ -197,78 +195,6 @@ class AndroidPlannerTests(unittest.TestCase):
     def test_undo_status(self):
         self.assertEqual(undo_status("com.test.a", set()), "uncertain")
         self.assertEqual(undo_status("com.test.a", {"com.test.a"}), "automatic")
-
-
-SAFE_THREE = {"com.facebook.katana", "com.facebook.appmanager", "com.netflix.mediaclient"}
-
-
-class FakeAdb:
-    available = True
-    executable = "fake-adb"
-
-    def __init__(self, installed=(), devices=None, uninstall_fail=(), install_fail=(), system=None,
-                 uninstall_raise=None, install_raise=None, disconnect_on=None, rescan_fails=False):
-        self.installed = set(installed)
-        self.system = set(installed) if system is None else set(system)
-        self.device_list = devices or [Device("SERIAL1", "device", "samsung", "SM-G991B", "14")]
-        self.fail_uninstall = set(uninstall_fail)
-        self.fail_install = set(install_fail)
-        self.uninstall_raise = dict(uninstall_raise or {})
-        self.install_raise = dict(install_raise or {})
-        self.disconnect_on = disconnect_on
-        self.rescan_fails = rescan_fails
-        self.uninstall_calls = []
-        self.install_calls = []
-
-    def version(self):
-        return "Android Debug Bridge version 1.0.41"
-
-    def devices(self):
-        return list(self.device_list)
-
-    def hydrate(self, device):
-        return device
-
-    def installed_packages(self, serial):
-        if not self.device_list:
-            raise AdbError("error: device not found")
-        if self.rescan_fails and self.uninstall_calls:
-            raise AdbError("ADB command timed out: rescan")
-        return set(self.installed)
-
-    def system_packages(self, serial):
-        return set(self.system)
-
-    def uninstall_user(self, serial, package):
-        self.uninstall_calls.append(package)
-        if package == self.disconnect_on:
-            self.device_list = []
-            return False, "error: device not found"
-        if package in self.uninstall_raise:
-            raise self.uninstall_raise[package]
-        if package in self.fail_uninstall:
-            return False, "Failure [DELETE_FAILED_INTERNAL_ERROR]"
-        self.installed.discard(package)
-        return True, "Success"
-
-    def install_existing(self, serial, package):
-        self.install_calls.append(package)
-        if package == self.disconnect_on:
-            self.device_list = []
-            return False, "error: device not found"
-        if package in self.install_raise:
-            raise self.install_raise[package]
-        if package in self.fail_install:
-            return False, "Failure [not installed for 0]"
-        self.installed.add(package)
-        return True, f"Package {package} installed for user: 0"
-
-
-def run_cli(argv):
-    out, err = io.StringIO(), io.StringIO()
-    with redirect_stdout(out), redirect_stderr(err):
-        code = cli.main(argv)
-    return code, out.getvalue(), err.getvalue()
 
 
 class AndroidCliTests(unittest.TestCase):

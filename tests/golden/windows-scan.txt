@@ -1,0 +1,15 @@
+$ windows scan
+exit 0
+--- stdout
+Computer: TEST-PC (Windows 11)
+Catalog matches installed: 5 (4 Store packages, 1 classic programs scanned)
+
+KIND   RATING     ID                                           NAME
+appx   safe       Microsoft.BingNews                           Microsoft News
+appx   safe       Microsoft.GetHelp                            Get Help
+win32  safe       Dropbox.Dropbox                              Dropbox
+appx   advanced   Microsoft.MicrosoftStickyNotes               Microsoft Sticky Notes
+appx   never      Microsoft.WindowsStore                       Microsoft Store
+
+Run 'debloat windows plan --profile safe' to preview removals. Nothing has been changed.
+--- stderr

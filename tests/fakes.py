@@ -1,0 +1,163 @@
+"""Fake phone and Windows PC used by the tests. Nothing here touches a real device."""
+
+import io
+from contextlib import redirect_stderr, redirect_stdout
+
+from debloat import cli
+from debloat.android.adb import AdbError, Device
+from debloat.windows.system import AppxPackage, Win32App, WinHostError
+
+SAFE_THREE = {"com.facebook.katana", "com.facebook.appmanager", "com.netflix.mediaclient"}
+
+
+class FakeAdb:
+    available = True
+    executable = "fake-adb"
+
+    def __init__(self, installed=(), devices=None, uninstall_fail=(), install_fail=(), system=None,
+                 uninstall_raise=None, install_raise=None, disconnect_on=None, rescan_fails=False):
+        self.installed = set(installed)
+        self.system = set(installed) if system is None else set(system)
+        self.device_list = devices or [Device("SERIAL1", "device", "samsung", "SM-G991B", "14")]
+        self.fail_uninstall = set(uninstall_fail)
+        self.fail_install = set(install_fail)
+        self.uninstall_raise = dict(uninstall_raise or {})
+        self.install_raise = dict(install_raise or {})
+        self.disconnect_on = disconnect_on
+        self.rescan_fails = rescan_fails
+        self.uninstall_calls = []
+        self.install_calls = []
+
+    def version(self):
+        return "Android Debug Bridge version 1.0.41"
+
+    def devices(self):
+        return list(self.device_list)
+
+    def hydrate(self, device):
+        return device
+
+    def installed_packages(self, serial):
+        if not self.device_list:
+            raise AdbError("error: device not found")
+        if self.rescan_fails and self.uninstall_calls:
+            raise AdbError("ADB command timed out: rescan")
+        return set(self.installed)
+
+    def system_packages(self, serial):
+        return set(self.system)
+
+    def uninstall_user(self, serial, package):
+        self.uninstall_calls.append(package)
+        if package == self.disconnect_on:
+            self.device_list = []
+            return False, "error: device not found"
+        if package in self.uninstall_raise:
+            raise self.uninstall_raise[package]
+        if package in self.fail_uninstall:
+            return False, "Failure [DELETE_FAILED_INTERNAL_ERROR]"
+        self.installed.discard(package)
+        return True, "Success"
+
+    def install_existing(self, serial, package):
+        self.install_calls.append(package)
+        if package == self.disconnect_on:
+            self.device_list = []
+            return False, "error: device not found"
+        if package in self.install_raise:
+            raise self.install_raise[package]
+        if package in self.fail_install:
+            return False, "Failure [not installed for 0]"
+        self.installed.add(package)
+        return True, f"Package {package} installed for user: 0"
+
+
+class FakeHost:
+    is_windows = True
+    powershell = "fake-powershell"
+    winget = "fake-winget"
+    ps_available = True
+    winget_available = True
+
+    def __init__(self, appx=(), win32=(), remove_fail=(), uninstall_fail=(), install_fail=(),
+                 uninstall_raise=None, install_raise=None, rescan_fails=False):
+        self.appx = {
+            name: AppxPackage(name=name, version="1.0.0.0", full_name=f"{name}_1.0.0.0_x64__test")
+            for name in appx
+        }
+        self.win32 = list(win32)
+        self.remove_fail = set(remove_fail)
+        self.uninstall_fail = set(uninstall_fail)
+        self.install_fail = set(install_fail)
+        self.uninstall_raise = dict(uninstall_raise or {})
+        self.install_raise = dict(install_raise or {})
+        self.rescan_fails = rescan_fails
+        self.remove_calls = []
+        self.uninstall_calls = []
+        self.install_appx_calls = []
+        self.install_win32_calls = []
+
+    def host_info(self):
+        return {"machine": "TEST-PC", "os": "Windows 11", "os_version": "10.0", "user": "tester"}
+
+    def powershell_version(self):
+        return "5.1"
+
+    def winget_version(self):
+        return "v1.30"
+
+    def _check_rescan(self):
+        if self.rescan_fails and (self.remove_calls or self.uninstall_calls):
+            raise WinHostError("Command timed out: rescan")
+
+    def installed_appx(self):
+        self._check_rescan()
+        return dict(self.appx)
+
+    def installed_win32(self):
+        self._check_rescan()
+        return list(self.win32)
+
+    def remove_appx(self, package):
+        self.remove_calls.append(package)
+        if package in self.uninstall_raise:
+            raise self.uninstall_raise[package]
+        if package in self.remove_fail:
+            return False, "Removal failed"
+        self.appx.pop(package, None)
+        return True, "Removed"
+
+    def uninstall_win32(self, winget_id):
+        self.uninstall_calls.append(winget_id)
+        if winget_id in self.uninstall_raise:
+            raise self.uninstall_raise[winget_id]
+        if winget_id in self.uninstall_fail:
+            return False, "winget failed"
+        if winget_id == "Dropbox.Dropbox":
+            self.win32 = [app for app in self.win32 if "dropbox" not in app.display_name.lower()]
+        return True, "Uninstalled"
+
+    def install_appx(self, store_id):
+        self.install_appx_calls.append(store_id)
+        if store_id in self.install_raise:
+            raise self.install_raise[store_id]
+        if store_id in self.install_fail:
+            return False, "Store install failed"
+        return True, "Installed"
+
+    def install_win32(self, winget_id):
+        self.install_win32_calls.append(winget_id)
+        if winget_id in self.install_raise:
+            raise self.install_raise[winget_id]
+        if winget_id in self.install_fail:
+            return False, "winget install failed"
+        if winget_id == "Dropbox.Dropbox":
+            self.win32.append(Win32App("Dropbox", "1.0"))
+        return True, "Installed"
+
+
+def run_cli(argv):
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        code = cli.main(argv)
+    return code, out.getvalue(), err.getvalue()

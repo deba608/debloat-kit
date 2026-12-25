@@ -1,0 +1,125 @@
+$ windows apply --yes
+exit 0
+--- stdout
+Computer: TEST-PC (Windows 11)
+Profile: safe
+
+Planned removals (3):
+  - Microsoft.BingNews (Microsoft News, Store, safe)
+         Undo: automatic restore available
+  - Microsoft.GetHelp (Get Help, Store, safe)
+         Undo: manual reinstall from the Microsoft Store
+  - Dropbox.Dropbox (Dropbox, Win32, safe)
+         Undo: automatic restore available
+
+Store apps are removed for your Windows user only. Classic apps are uninstalled with winget and may show a UAC prompt.
+Restore later with 'debloat windows restore --all'.
+
+[removed] Microsoft.BingNews (Microsoft News, Store)
+[removed] Microsoft.GetHelp (Get Help, Store)
+[removed] Dropbox.Dropbox (Dropbox, Win32)
+
+Removed 3 of 3 app(s).
+Backup: <HOME>/backups/backup-windows-TEST-PC-<TIME>.json
+Restore with 'debloat windows restore --all' if anything breaks or you want an app back.
+--- stderr
+
+=== backups/backup-windows-TEST-PC-<TIME>.json
+{
+  "version": 1,
+  "platform": "windows",
+  "device_id": "TEST-PC",
+  "device": {
+    "machine": "TEST-PC",
+    "os": "Windows 11",
+    "os_version": "10.0",
+    "user": "tester"
+  },
+  "profile": "safe",
+  "created_at": "<TIME>",
+  "planned": [
+    {
+      "kind": "appx",
+      "id": "Microsoft.BingNews",
+      "name": "Microsoft News",
+      "rating": "safe"
+    },
+    {
+      "kind": "appx",
+      "id": "Microsoft.GetHelp",
+      "name": "Get Help",
+      "rating": "safe"
+    },
+    {
+      "kind": "win32",
+      "id": "Dropbox.Dropbox",
+      "name": "Dropbox",
+      "rating": "safe"
+    }
+  ],
+  "removed": [
+    {
+      "kind": "appx",
+      "id": "Microsoft.BingNews",
+      "name": "Microsoft News",
+      "rating": "safe",
+      "removed_at": "<TIME>"
+    },
+    {
+      "kind": "appx",
+      "id": "Microsoft.GetHelp",
+      "name": "Get Help",
+      "rating": "safe",
+      "removed_at": "<TIME>"
+    },
+    {
+      "kind": "win32",
+      "id": "Dropbox.Dropbox",
+      "name": "Dropbox",
+      "rating": "safe",
+      "removed_at": "<TIME>"
+    }
+  ],
+  "failed": [],
+  "not_attempted": []
+}
+
+=== state.json
+{
+  "version": 1,
+  "devices": {
+    "windows:TEST-PC": {
+      "platform": "windows",
+      "device_id": "TEST-PC",
+      "device": {
+        "machine": "TEST-PC",
+        "os": "Windows 11",
+        "os_version": "10.0",
+        "user": "tester"
+      },
+      "removed": [
+        {
+          "kind": "appx",
+          "id": "Microsoft.BingNews",
+          "name": "Microsoft News",
+          "rating": "safe",
+          "removed_at": "<TIME>"
+        },
+        {
+          "kind": "appx",
+          "id": "Microsoft.GetHelp",
+          "name": "Get Help",
+          "rating": "safe",
+          "removed_at": "<TIME>"
+        },
+        {
+          "kind": "win32",
+          "id": "Dropbox.Dropbox",
+          "name": "Dropbox",
+          "rating": "safe",
+          "removed_at": "<TIME>"
+        }
+      ]
+    }
+  }
+}
