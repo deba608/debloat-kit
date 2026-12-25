@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/deba608/debloat-kit/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/version-1.0.0-blue" alt="version 1.0.0"></a>
+  <a href="https://github.com/deba608/debloat-kit/releases/tag/v1.1.0"><img src="https://img.shields.io/badge/version-1.1.0-blue" alt="version 1.1.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%20%C2%B7%20Windows-lightgrey" alt="platform: Android and Windows">
   <img src="https://img.shields.io/badge/root-not%20required-brightgreen" alt="root not required">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="license: MIT">
@@ -19,7 +19,7 @@
 
 ---
 
-Use the [local browser interface](#browser-ui-windows-and-android) to review and remove apps on Windows and Android. This checkout adds Android browser support and a [Windows executable build](docs/packaging.md) beyond the published v1.0.0 release.
+Use the [local browser interface](#browser-ui-windows-and-android) to review and remove apps on Windows and Android. Download the [Windows executable and checksum](https://github.com/deba608/debloat-kit/releases/tag/v1.1.0).
 
 The command line supports both platforms too.
 
@@ -62,7 +62,7 @@ Every command is **catalog-driven**: it only touches apps that have been rated a
 
 ## Quick start
 
-**Windows test build** — Verify the [unsigned executable](docs/packaging.md) and double-click `DebloatKit.exe`. No Python installation is needed.
+**Windows x64** — Verify the [unsigned executable](docs/packaging.md) and double-click `DebloatKit.exe`. No Python installation is needed.
 
 **From source** — Python 3.9+; ADB (Android SDK Platform-Tools) for Android; PowerShell + winget for Windows classic apps and Store restores.
 
@@ -278,11 +278,11 @@ Everything is stored under `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` on W
 - [x] Local browser UI for Windows, `debloat ui` ([plan](docs/superpowers/plans/2026-12-25-local-ui.md))
 - [x] Android phones in the browser UI
 - [x] [Windows executable build](docs/packaging.md) that opens the UI without installing Python
-- [ ] Validate real removal and restore on test devices and publish the verified executable and checksum
+- [ ] Validate real removal and restore on test devices
 - [ ] Android `--profile minimal` and per-category filters
 - [ ] Windows deprovisioning option (`--all-users`) with an explicit admin warning
 - [ ] Optional `--dry-run` alias and shell completion
-- [x] Tagged release and changelog ([v1.0.0](https://github.com/deba608/debloat-kit/releases/tag/v1.0.0))
+- [x] Tagged release and changelog ([v1.1.0](https://github.com/deba608/debloat-kit/releases/tag/v1.1.0))
 
 ---
 

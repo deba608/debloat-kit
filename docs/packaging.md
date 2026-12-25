@@ -1,6 +1,6 @@
 # Windows executable
 
-The Windows build opens the local browser interface for this PC and Android phones. Python is included. ADB, PowerShell and winget are external tools. The published v1.0.0 release is source-only. The executable in this checkout is an **unsigned test build** pending checks on a disposable Windows VM and a real test phone.
+The Windows build opens the local browser interface for this PC and Android phones. Python is included. ADB, PowerShell and winget are external tools. The [v1.1.0 Windows x64 executable](https://github.com/deba608/debloat-kit/releases/tag/v1.1.0) is **unsigned**. Removal and restore have been tested with simulated devices. Validation on a disposable Windows VM and a real Android phone is still pending.
 
 ## Verify and open
 
