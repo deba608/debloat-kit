@@ -260,6 +260,11 @@ Everything is stored under `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` on W
 - [x] Full from-zero guides for Android and Windows
 - [x] Unit tests for catalog, planner, state, backend wrappers, and CLI
 - [x] Larger Windows catalog: 8 classic apps with verified winget IDs and Store product IDs for 19 Store apps
+- [x] Reliability: undo status in plans, recovery from timeouts and disconnects, progress saved after each app
+- [x] Automated tests on Windows and Linux (GitHub Actions)
+- [ ] Shared engine for the CLI and the UI ([plan](docs/superpowers/plans/2026-12-25-shared-engine.md))
+- [ ] Local browser UI, `debloat ui`: Windows first, then Android ([plan](docs/superpowers/plans/2026-12-25-local-ui.md))
+- [ ] Windows `.exe` that opens the UI without installing Python
 - [ ] Android `--profile minimal` and per-category filters
 - [ ] Windows deprovisioning option (`--all-users`) with an explicit admin warning
 - [ ] Optional `--dry-run` alias and shell completion
