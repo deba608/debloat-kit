@@ -78,10 +78,15 @@ def main():
     )
     host.winget_available = not args.no_winget
     host.ps_available = not args.no_powershell
+    os.environ.pop("ADB", None)
+
+    def fake_install():
+        phone.available = True
+
     with tempfile.TemporaryDirectory() as home:
         os.environ["DEBLOAT_HOME"] = home
         quit_event = threading.Event()
-        run_ui(open_browser=False, api=Api(quit_event, make_host=lambda: host, make_adb=lambda: phone), quit_event=quit_event)
+        run_ui(open_browser=False, api=Api(quit_event, make_host=lambda: host, make_adb=lambda: phone, installer=fake_install), quit_event=quit_event)
 
 
 if __name__ == "__main__":

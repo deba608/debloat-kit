@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Add optional one-click Android Platform-Tools installation with license consent, archive verification and automatic device detection.
+
 ## [1.1.0] - 2026-12-26
 
 ### Added

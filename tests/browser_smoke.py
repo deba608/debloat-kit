@@ -16,9 +16,11 @@ from tests.ui_demo import DemoHost, demo_phone
 def check(browser, mode, expected):
     with tempfile.TemporaryDirectory() as home:
         os.environ["DEBLOAT_HOME"] = home
+        os.environ.pop("ADB", None)
         phone = demo_phone(mode)
         session = Session()
-        api = Api(threading.Event(), make_host=lambda: DemoHost(appx=["Microsoft.GetHelp"]), make_adb=lambda: phone)
+        api = Api(threading.Event(), make_host=lambda: DemoHost(appx=["Microsoft.GetHelp"]), make_adb=lambda: phone,
+                  installer=lambda: setattr(phone, "available", True))
         with make_server(session, api) as server, ExitStack() as cleanup:
             cleanup.callback(server.shutdown)
             threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -34,9 +36,12 @@ def check(browser, mode, expected):
             click("Check again")
             see(expected)
             if mode == "missing":
+                page.get_by_text("Set up manually").click()
                 page.locator("#adb-folder").fill(home)
                 click("Save folder and check")
                 see("Enter the full path to the Platform-Tools")
+                click("Agree and install ADB")
+                see("Use phone SERIAL1")
             if mode in ("before", "stale", "unplug"):
                 click("Use phone SERIAL1")
                 see("2 selected")

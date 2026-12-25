@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import os
 import secrets
 import threading
 from dataclasses import asdict
 
+from ..android import setup
 from ..android.adb import Adb, AdbError
 from .. import settings, state as state_store
 from ..engine import AndroidBackend, BusyError, SelectionError, WindowsBackend, list_history, run_apply, run_restore
@@ -27,14 +29,18 @@ def _id_list(value: object) -> list[str]:
 
 
 class Api:
-    def __init__(self, quit_event: threading.Event, make_host=lambda: WindowsHost(shield=True), make_adb=Adb):
+    def __init__(self, quit_event: threading.Event, make_host=lambda: WindowsHost(shield=True),
+                 make_adb=Adb, installer=setup.install):
         self._quit = quit_event
         self._make_host = make_host
         self._make_adb = make_adb
+        self._installer = installer
         self.jobs = Jobs()
+        self._install_lock = threading.Lock()
         self._review: dict | None = None  # only the newest review can be applied
         self._review_lock = threading.Lock()
         self._handlers = {
+            "/api/adb-install": self._install_adb,
             "/api/adb-folder": self._adb_folder,
             "/api/devices": self._devices,
             "/api/apps": self._apps,
@@ -51,7 +57,7 @@ class Api:
 
     @property
     def busy(self) -> bool:
-        return self.jobs.busy
+        return self.jobs.busy or self._install_lock.locked()
 
     def handle(self, route: str, body: dict) -> tuple[int, dict]:
         try:
@@ -112,7 +118,22 @@ class Api:
         }
         return {"devices": [device, *self._phones()]}
 
+    def _install_adb(self, body: dict) -> dict:
+        if body.get("accepted") is not True:
+            raise ApiError(400, "Accept the Android SDK license before downloading.")
+        if os.environ.get("ADB"):
+            raise ApiError(409, "Clear or correct the ADB environment variable and restart Debloat Kit.")
+        if self.jobs.busy or not self._install_lock.acquire(blocking=False):
+            raise ApiError(409, "Wait for the current operation to finish.")
+        try:
+            self._installer()
+        finally:
+            self._install_lock.release()
+        return {}
+
     def _adb_folder(self, body: dict) -> dict:
+        if self.busy:
+            raise ApiError(409, "Wait for the current operation to finish.")
         folder = body.get("folder")
         if not settings.adb_path(folder):
             raise ApiError(400, "Enter the full path to the Platform-Tools folder containing adb or adb.exe.")
@@ -124,12 +145,12 @@ class Api:
         base = dict(platform="android", device_id="", label="Android phone", detail="USB",
                     ready=False, can_restore=False)
         if not adb.available:
-            return [dict(base, problem="ADB was not found.", setup=True,
+            return [dict(base, problem="ADB was not found.", setup=True, automatic=not os.environ.get("ADB"),
                          fix="Install Android SDK Platform-Tools or check the ADB environment variable.")]
         try:
             phones = adb.devices()
         except AdbError as exc:
-            return [dict(base, problem=str(exc), setup=True,
+            return [dict(base, problem=str(exc), setup=True, automatic=not os.environ.get("ADB"),
                          fix="Check your Platform-Tools installation and try again.")]
         if not phones:
             return [dict(base, problem="No phone detected.",
@@ -205,6 +226,8 @@ class Api:
         return {"runs": runs, "warning": warning}
 
     def _restore(self, body: dict) -> dict:
+        if self.busy:
+            raise ApiError(409, "Wait for the current operation to finish.")
         ids = _id_list(body.get("ids"))
         backend = self._backend(body)
         target = backend.target

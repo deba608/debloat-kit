@@ -50,7 +50,7 @@ function draw() {
     if (id === tab && state.device) find(id).setAttribute("aria-current", "page");
     else find(id).removeAttribute("aria-current");
   }
-  find("quit").disabled = state.screen === "progress" || state.screen === "closed";
+  find("quit").disabled = state.screen === "loading" || state.screen === "progress" || state.screen === "closed";
   find("device").textContent = state.device ? `${state.device.label} (${state.device.detail})` : "";
 }
 
@@ -175,6 +175,12 @@ async function start(folder) {
 
 const actions = {
   start,
+  installAdb: () => attempt(async () => {
+    wait("Downloading and verifying Platform-Tools");
+    await post("/api/adb-install", { accepted: true }, 0);
+    await start();
+  }, (error) => show("device", { device: null, error })),
+
   choose: (device) => {
     Object.assign(state, { device, selected: null, query: "", showLocked: false });
     return attempt(() => loadApps(), (error) => show("device", { device: null, error }));
