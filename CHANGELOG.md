@@ -16,6 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The CLI runs on a new shared engine (`debloat/engine`), which the planned UI will also use. Output and file formats are unchanged.
+- Only one `apply` or `restore` can run at a time.
 - Android apps that were not preinstalled are skipped unless named with `--only`.
 
 ### Fixed

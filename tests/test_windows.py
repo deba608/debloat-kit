@@ -8,6 +8,7 @@ from unittest.mock import patch
 from debloat.windows.catalog import WindowsApp, load_catalog
 from debloat.windows.planner import build_plan, find_installed, is_protected, undo_status
 from debloat.windows.system import Win32App, WindowsHost, WinHostError
+from debloat.engine import RunLock
 from tests.fakes import FakeHost, run_cli
 
 
@@ -445,6 +446,14 @@ class WindowsCliTests(unittest.TestCase):
         _, out, _ = self.run_with(host, ["windows", "restore", "--all"])
         self.assertIn("Reason: Store install failed", out)
         self.assertIn("Reason: winget install failed", out)
+
+    def test_apply_refuses_while_another_run_is_active(self):
+        fake = FakeHost(appx=["Microsoft.BingNews"])
+        with RunLock():
+            code, _, err = self.run_with(fake, ["windows", "apply", "--yes"])
+        self.assertEqual(code, 1)
+        self.assertIn("Another Debloat Kit removal or restore is running", err)
+        self.assertEqual(fake.remove_calls, [])
 
     def test_restore_usage_errors(self):
         host = FakeHost()

@@ -9,6 +9,7 @@ from unittest.mock import patch
 from debloat.android.adb import Adb, AdbError, Device, parse_devices, parse_package_list
 from debloat.android.catalog import AndroidPackage
 from debloat.android.planner import build_plan, is_protected, undo_status
+from debloat.engine import RunLock
 from tests.fakes import SAFE_THREE, FakeAdb, run_cli
 
 
@@ -557,6 +558,14 @@ class AndroidCliTests(unittest.TestCase):
         self.assertEqual(fake.install_calls, order[:1])
         self.assertEqual(self.recorded(), order)
         self.assertIn("Phone disconnected", out)
+
+    def test_apply_refuses_while_another_run_is_active(self):
+        fake = FakeAdb(installed={"com.facebook.katana"})
+        with RunLock():
+            code, _, err = self.run_with(fake, ["android", "apply", "--yes"])
+        self.assertEqual(code, 1)
+        self.assertIn("Another Debloat Kit removal or restore is running", err)
+        self.assertEqual(fake.uninstall_calls, [])
 
     def test_restore_usage_errors(self):
         fake = FakeAdb(installed=set())

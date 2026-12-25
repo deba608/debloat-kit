@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 import json
-from urllib.parse import quote_plus
 
 from .. import __version__
 from .. import state as state_store
 from .. import undo
 from ..catalog import RATING_ORDER
+from ..engine import Event, RunInterrupted, WindowsBackend, run_apply, run_restore
 from ..errors import DebloatError
 from ..hints import apply_command
-from .catalog import WindowsApp, by_id, load_catalog
+from .catalog import WindowsApp, load_catalog
 from .planner import Candidate, build_plan, find_installed, match_win32_app, undo_status
 from .system import WinHostError, WindowsHost
 
@@ -265,44 +265,6 @@ def cmd_plan(args) -> int:
     return 0
 
 
-def _status_after_error(host: WindowsHost, entry: WindowsApp, error: str) -> tuple[bool, str]:
-    """Check whether an app is really gone after its removal was cut short."""
-    try:
-        if entry.kind == "appx":
-            inventory = host.installed_appx()
-            present = entry.id.lower() in {name.lower() for name in inventory}
-        else:
-            inventory = host.installed_win32()
-            present = match_win32_app(entry, inventory) is not None
-    except WinHostError:
-        inventory = None
-    if not inventory:
-        return False, f"{error}; status unknown"
-    if present:
-        return False, error
-    return True, "Removed"
-
-
-def _remove(host: WindowsHost, entry: WindowsApp) -> tuple[bool, str, KeyboardInterrupt | None]:
-    """Remove an app. After any failure, check whether it is really still there."""
-    interrupt = None
-    try:
-        if entry.kind == "appx":
-            ok, message = host.remove_appx(entry.id)
-        else:
-            ok, message = host.uninstall_win32(entry.id)
-    except WinHostError as exc:
-        ok, message = False, str(exc)
-    except KeyboardInterrupt as exc:
-        ok, message, interrupt = False, "interrupted", exc
-    if not ok:
-        try:
-            ok, message = _status_after_error(host, entry, message)
-        except KeyboardInterrupt as exc:
-            message, interrupt = f"{message}; status unknown", exc
-    return ok, message, interrupt
-
-
 def cmd_apply(args) -> int:
     host = _host_for_command()
     info = host.host_info()
@@ -332,55 +294,27 @@ def cmd_apply(args) -> int:
             print("Aborted. Nothing was changed.")
             return 1
 
-    device_id = info.get("machine") or "windows-pc"
-    planned_records = [
-        {"kind": item.entry.kind, "id": item.entry.id, "name": item.entry.name, "rating": item.entry.rating}
-        for item in planned
-    ]
-    state = state_store.load_state()
-    backup = state_store.create_backup("windows", device_id, info, args.profile, planned_records)
-    backup_path = state_store.save_backup(backup)
-    bucket = state_store.ensure_bucket(state, "windows", device_id, info)
+    def show(event: Event) -> None:
+        if event.type == "started":
+            print()
+        elif event.status == "removed":
+            kind = planned[event.index].entry.kind
+            print(f"[removed] {event.app_id} ({event.name}, {KIND_LABEL.get(kind, kind)})")
+        elif event.status == "failed":
+            print(f"[failed]  {event.app_id}: {event.message}")
 
-    removed = 0
-    failures = 0
-    print()
-    for index, candidate in enumerate(planned):
-        entry = candidate.entry
-        ok, message, interrupt = _remove(host, entry)
-        timestamp = state_store.utc_now()
-        if ok:
-            removed += 1
-            record = {
-                "kind": entry.kind,
-                "id": entry.id,
-                "name": entry.name,
-                "rating": entry.rating,
-                "removed_at": timestamp,
-            }
-            backup["removed"].append(record)
-            state_store.record_removed(bucket, record)
-            print(f"[removed] {entry.id} ({entry.name}, {KIND_LABEL.get(entry.kind, entry.kind)})")
-        else:
-            failures += 1
-            backup["failed"].append(
-                {"kind": entry.kind, "id": entry.id, "error": message, "failed_at": timestamp}
-            )
-            print(f"[failed]  {entry.id}: {message}")
-        if interrupt is not None:
-            backup["not_attempted"] = planned_records[index + 1:]
-        try:
-            state_store.save_state(state)
-        finally:
-            state_store.save_backup(backup, backup_path)
-        if interrupt is not None:
-            print(f"\nStopped. {len(backup['not_attempted'])} app(s) not attempted. Backup: {backup_path}")
-            raise interrupt
+    backend = WindowsBackend(host)
+    try:
+        result = run_apply(backend, backend.describe([item.entry for item in planned]), args.profile, show)
+    except RunInterrupted as exc:
+        stopped = exc.result
+        print(f"\nStopped. {len(stopped.not_attempted)} app(s) not attempted. Backup: {stopped.backup_path}")
+        raise
 
-    print(f"\nRemoved {removed} of {len(planned)} app(s).")
-    print(f"Backup: {backup_path}")
-    if failures:
-        print(f"{failures} removal(s) failed. Review the messages above.")
+    print(f"\nRemoved {len(result.done)} of {len(planned)} app(s).")
+    print(f"Backup: {result.backup_path}")
+    if result.failed:
+        print(f"{len(result.failed)} removal(s) failed. Review the messages above.")
         return 1
     print("Restore with 'debloat windows restore --all' if anything breaks or you want an app back.")
     return 0
@@ -391,7 +325,6 @@ def cmd_restore(args) -> int:
     info = host.host_info()
     device_id = info.get("machine") or "windows-pc"
     entries = load_catalog()
-    catalog = by_id(entries)
     catalog_ci = {entry.id.lower(): entry for entry in entries}
 
     state = state_store.load_state()
@@ -446,70 +379,28 @@ def cmd_restore(args) -> int:
         print("Nothing to restore.")
         return 0
 
-    appx_now = host.installed_appx()
-    appx_now_lower = {name.lower() for name in appx_now}
-    win32_now = host.installed_win32() if any(record.get("kind") == "win32" for record in records) else []
-    win32_display = [app.display_name for app in win32_now]
-
-    restored = 0
-    manual = 0
-    failures = 0
-
-    for record in records:
-        kind = record.get("kind")
-        app_id = record["id"]
-        entry = catalog.get(app_id) or catalog_ci.get(str(app_id).lower())
-        name = record.get("name") or (entry.name if entry else "") or app_id
-
-        if kind == "appx":
-            if str(app_id).lower() in appx_now_lower:
-                print(f"[already installed] {app_id}")
-                state_store.save_restored(state, bucket, {"kind": "appx", "id": app_id})
-                continue
-            store_id = entry.store_id if entry else None
-            if store_id:
-                try:
-                    ok, message = host.install_appx(store_id)
-                except WinHostError as exc:
-                    ok, message = False, str(exc)
+    def show(event: Event) -> None:
+        if event.status == "already_installed":
+            print(f"[already installed] {event.app_id}")
+        elif event.status == "restored":
+            print(f"[restored] {event.app_id} ({event.name})")
+        elif event.status == "manual":
+            if event.link:
+                how = f"reinstall it from the Microsoft Store - {event.link}"
             else:
-                ok, message = False, "No Microsoft Store product ID is recorded for this app."
-            if ok:
-                restored += 1
-                print(f"[restored] {app_id} ({name})")
-                state_store.save_restored(state, bucket, {"kind": "appx", "id": app_id})
-            else:
-                manual += 1
-                link = "https://apps.microsoft.com/search?query=" + quote_plus(name)
-                print(f"[manual]   {app_id} ({name}): reinstall it from the Microsoft Store - {link}")
-                print(f"           Reason: {message}")
-        elif kind == "win32":
-            if entry is not None and entry.matches_display_name(win32_display):
-                print(f"[already installed] {app_id}")
-                state_store.save_restored(state, bucket, {"kind": "win32", "id": app_id})
-                continue
-            try:
-                ok, message = host.install_win32(app_id)
-            except WinHostError as exc:
-                ok, message = False, str(exc)
-            if ok:
-                restored += 1
-                print(f"[restored] {app_id} ({name})")
-                state_store.save_restored(state, bucket, {"kind": "win32", "id": app_id})
-            else:
-                manual += 1
-                print(
-                    f"[manual]   {app_id} ({name}): reinstall it from the vendor's website, or run "
-                    f"'winget install --id {app_id} --exact --source winget'."
+                how = (
+                    "reinstall it from the vendor's website, or run "
+                    f"'winget install --id {event.app_id} --exact --source winget'."
                 )
-                print(f"           Reason: {message}")
-        else:
-            failures += 1
-            print(f"[failed]   {app_id}: unknown app kind '{kind}'.")
+            print(f"[manual]   {event.app_id} ({event.name}): {how}")
+            print(f"           Reason: {event.message}")
+        elif event.status == "failed":
+            print(f"[failed]   {event.app_id}: {event.message}")
 
+    result = run_restore(WindowsBackend(host), records, show)
+    restored = sum(1 for row in result.done if row["status"] == "restored")
+    manual = sum(1 for row in result.failed if row["status"] == "manual")
     print(f"\nRestored {restored} of {len(records)} app(s).")
     if manual:
         print(f"{manual} app(s) still need a manual reinstall (see [manual] lines above).")
-    if manual or failures:
-        return 1
-    return 0
+    return 1 if result.failed else 0
