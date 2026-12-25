@@ -1,1 +1,262 @@
-/* placeholder */
+// State, navigation and server calls. Drawing happens in views.js.
+
+import { ClosedError, post, signIn } from "./api.js";
+import * as views from "./views.js";
+
+const DONE = "debloat-done-job";
+const find = (id) => document.getElementById(id);
+
+const state = {
+  screen: "loading",
+  loading: "Starting",
+  devices: [],
+  device: null,
+  apps: [],
+  selected: new Set(),
+  query: "",
+  showLocked: false,
+  review: null,
+  job: null,
+  history: null,
+  error: "",
+  quit: false,
+};
+
+let visit = 0; // goes up on every move, so a slow reply cannot replace a newer screen
+
+function draw() {
+  const { view, bar } = views[state.screen](state, actions);
+  const focused = [...find("bar").querySelectorAll("button")].indexOf(document.activeElement);
+  find("view").replaceChildren(...view.flat().filter(Boolean));
+  find("bar").replaceChildren(...(bar || []));
+  find("bar").hidden = !bar;
+  if (focused >= 0) {
+    // A redraw replaces the focused button, so give focus to its replacement.
+    const button = find("bar").querySelectorAll("button")[focused];
+    if (button && !button.disabled) button.focus();
+    else find("view").querySelector("h1").focus({ preventScroll: true });
+  }
+
+  const locked = ["loading", "progress", "closed"].includes(state.screen);
+  const tab = state.screen === "history" ? "nav-history" : "nav-apps";
+  for (const id of ["nav-apps", "nav-history"]) {
+    find(id).disabled = locked || !state.device;
+    if (id === tab) find(id).setAttribute("aria-current", "page");
+    else find(id).removeAttribute("aria-current");
+  }
+  find("quit").disabled = state.screen === "progress" || state.screen === "closed";
+  find("device").textContent = state.device ? `${state.device.label} (${state.device.detail})` : "";
+}
+
+function show(screen, changes = {}) {
+  visit += 1;
+  Object.assign(state, { error: "" }, changes, { screen });
+  draw();
+  const heading = find("view").querySelector("h1");
+  document.title = `${heading.textContent} - Debloat Kit`;
+  window.scrollTo(0, 0);
+  heading.focus({ preventScroll: true });
+}
+
+const wait = (text) => show("loading", { loading: text });
+
+/** Run a step. A closed server ends the session; other errors go to onError. */
+async function attempt(step, onError) {
+  try {
+    await step();
+  } catch (error) {
+    if (error instanceof ClosedError) {
+      if (state.screen !== "closed") show("closed");
+    } else {
+      await attempt(async () => onError(error.message), () => show("closed"));
+    }
+  }
+}
+
+const target = () => ({ platform: state.device.platform, device_id: state.device.device_id });
+
+async function loadApps({ keep = false, error = "" } = {}) {
+  wait("Reading your apps");
+  const mine = visit;
+  const { apps } = await post("/api/apps", target());
+  if (mine !== visit) return;
+  const open = apps.filter((app) => app.selectable);
+  const ticked = open.filter((app) => (keep ? state.selected.has(app.id) : app.preselected));
+  show("apps", { apps, selected: new Set(ticked.map((app) => app.id)), error });
+}
+
+/** Follow a job until it ends, starting with every event so far. */
+async function follow(job) {
+  show(job.running ? "progress" : "results", { job });
+  while (state.job.running) {
+    await new Promise((done) => setTimeout(done, 500));
+    const { job: next } = await post("/api/job", { after: state.job.next });
+    if (!next || next.job_id !== state.job.job_id) return start();
+    const fresh = next.events;
+    const changed = fresh.length || next.stopping !== state.job.stopping || !next.running;
+    state.job = { ...next, total: next.total || state.job.total, events: [...state.job.events, ...fresh] };
+    for (const event of fresh) {
+      if (event.type === "app_done") find("live").textContent = `${event.name || event.app_id}: ${event.status.replace("_", " ")}`;
+    }
+    if (!next.running) show("results");
+    else if (changed) draw();
+  }
+}
+
+async function currentJob() {
+  const { job } = await post("/api/job", { after: 0 });
+  return job;
+}
+
+async function startJob(route, body, onError) {
+  try {
+    await post(route, body);
+  } catch (error) {
+    if (error instanceof ClosedError) throw error;
+    const job = await currentJob();
+    // Another tab may already be running it: show that instead of an error.
+    if (!job || !job.running) return onError(error.message);
+  }
+  return follow(await currentJob());
+}
+
+async function start() {
+  await attempt(
+    async () => {
+      wait("Looking at this device");
+      const { devices } = await post("/api/devices");
+      const device = devices.find((item) => item.ready) || null;
+      Object.assign(state, { devices, device });
+      const job = await currentJob();
+      if (device && job && (job.running || job.job_id !== sessionStorage.getItem(DONE))) return follow(job);
+      if (!device) return show("device");
+      return loadApps({ keep: state.selected.size > 0 });
+    },
+    (error) => show("device", { error }),
+  );
+}
+
+const actions = {
+  start,
+
+  review: () =>
+    attempt(
+      async () => {
+        const ids = [...state.selected];
+        wait("Checking your selection");
+        const mine = visit;
+        const review = await post("/api/review", { ...target(), ids });
+        if (mine === visit) show("review", { review });
+      },
+      (error) => loadApps({ keep: true, error }),
+    ),
+
+  backToApps: () => show("apps"),
+
+  apply: () =>
+    attempt(
+      () => startJob("/api/apply", { review_id: state.review.review_id }, (error) => loadApps({ keep: true, error })),
+      (error) => show("device", { error }),
+    ),
+
+  stop: () =>
+    attempt(
+      async () => {
+        await post("/api/job/stop");
+        state.job.stopping = true;
+        draw();
+      },
+      (error) => {
+        state.error = error;
+        draw();
+      },
+    ),
+
+  restore: (ids) =>
+    attempt(
+      () => {
+        wait("Starting the restore");
+        return startJob("/api/restore", { ...target(), ids }, (error) => openHistory(error));
+      },
+      (error) => show("device", { error }),
+    ),
+
+  done: () => {
+    sessionStorage.setItem(DONE, state.job.job_id);
+    state.selected.clear();
+    return attempt(loadApps, (error) => show("device", { error }));
+  },
+};
+
+async function openHistory(error = "") {
+  wait("Reading your history");
+  const mine = visit;
+  const history = await post("/api/history", target());
+  if (mine === visit) show("history", { history, error });
+}
+
+const leaveResults = () => {
+  if (state.screen === "results") sessionStorage.setItem(DONE, state.job.job_id);
+};
+
+find("nav-apps").addEventListener("click", () => {
+  if (state.screen === "apps") return;
+  leaveResults();
+  attempt(() => loadApps({ keep: state.screen !== "results" && state.selected.size > 0 }), (error) => show("device", { error }));
+});
+
+find("nav-history").addEventListener("click", () => {
+  leaveResults();
+  attempt(openHistory, (error) => show("device", { error }));
+});
+
+find("theme").addEventListener("click", () => {
+  const root = document.documentElement;
+  const light = root.dataset.theme === "dark";
+  root.dataset.theme = light ? "light" : "dark";
+  find("theme").textContent = light ? "Dark theme" : "Light theme";
+  sessionStorage.setItem("debloat-theme", root.dataset.theme);
+});
+
+find("quit").addEventListener("click", () =>
+  attempt(
+    async () => {
+      await post("/api/quit");
+      show("closed", { quit: true });
+    },
+    (error) => {
+      state.error = error;
+      draw();
+    },
+  ),
+);
+
+// Shortcuts never remove or restore anything.
+document.addEventListener("keydown", (event) => {
+  if (event.ctrlKey || event.altKey || event.metaKey) return;
+  if (state.screen === "review" && event.key === "Escape") return actions.backToApps();
+  if (state.screen !== "apps" || !state.apps.length) return;
+  const search = find("search");
+  const boxes = [...find("view").querySelectorAll("li:not([hidden]) input[type=checkbox]")];
+  const at = boxes.indexOf(document.activeElement);
+  if (event.key === "/" && document.activeElement !== search) {
+    event.preventDefault();
+    search.focus();
+  } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    const next = boxes[event.key === "ArrowDown" ? at + 1 : at - 1];
+    if (next) next.focus();
+    else if (event.key === "ArrowUp") search.focus();
+    event.preventDefault();
+  }
+});
+
+setInterval(() => {
+  if (state.screen !== "closed") attempt(() => post("/api/heartbeat"), () => {});
+}, 15000);
+
+if (sessionStorage.getItem("debloat-theme") === "light") find("theme").click();
+draw();
+attempt(async () => {
+  await signIn();
+  await start();
+}, () => show("closed"));

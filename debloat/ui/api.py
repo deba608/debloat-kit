@@ -97,6 +97,7 @@ class Api:
             "label": name,
             "detail": info.get("os", "Windows"),
             "ready": ready,
+            "can_restore": ready and host.winget_available,
             "problem": problem,
             "fix": fix,
         }
@@ -142,7 +143,13 @@ class Api:
         return {}
 
     def _history(self, body: dict) -> dict:
-        return {"runs": [asdict(run) for run in list_history(self._backend(body).target)]}
+        runs = [asdict(run) for run in list_history(self._backend(body).target)]
+        try:
+            state_store.load_state()
+            warning = ""
+        except state_store.StateError as exc:
+            warning = f"Apps cannot be restored from here, because the removal record is damaged. {exc}"
+        return {"runs": runs, "warning": warning}
 
     def _restore(self, body: dict) -> dict:
         ids = _id_list(body.get("ids"))

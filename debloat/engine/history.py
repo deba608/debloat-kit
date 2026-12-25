@@ -15,6 +15,12 @@ class HistoryRun:
     removed: list[dict]  # each record gains "restorable"
     failed: list[dict]
     not_attempted: list[dict]
+    unknown: list[dict]  # planned, but the run was cut off before it recorded them
+
+
+def _unaccounted(planned: list[dict], *recorded: list[dict]) -> list[dict]:
+    known = [record_key(row) for rows in recorded for row in rows]
+    return [row for row in planned if record_key(row) not in known]
 
 
 def _rows(backup: dict, key: str) -> list[dict]:
@@ -25,33 +31,41 @@ def _rows(backup: dict, key: str) -> list[dict]:
 
 
 def list_history(target: Target) -> list[HistoryRun]:
-    """Past removals for this device, newest first. Unreadable backups are skipped."""
+    """Past removals for this device, newest first.
+
+    Unreadable backups are skipped. Recorded removals that no readable backup
+    lists come last, in a run without a date. If the state file is damaged,
+    past runs are still listed, but nothing in them is restorable.
+    """
     runs = []
     for path in state_store.backup_dir().glob("*.json"):
         try:
             backup = state_store.load_backup(path)
             if (backup.get("platform"), backup.get("device_id")) != (target.platform, target.device_id):
                 continue
-            runs.append(
-                HistoryRun(
-                    str(backup.get("created_at", "")),
-                    _rows(backup, "removed"),
-                    _rows(backup, "failed"),
-                    _rows(backup, "not_attempted"),
-                )
-            )
+            outcomes = [_rows(backup, key) for key in ("removed", "failed", "not_attempted")]
+            planned = _rows(backup, "planned")
+            unknown = _unaccounted(planned, *outcomes)
+            for row in outcomes[1]:  # failures are saved without a name
+                row.setdefault("name", next((p.get("name", "") for p in planned if record_key(p) == record_key(row)), ""))
+            runs.append(HistoryRun(str(backup.get("created_at", "")), *outcomes, unknown))
         except (state_store.StateError, ValueError):
             continue
     runs.sort(key=lambda run: run.created_at, reverse=True)
 
-    bucket = state_store.get_bucket(state_store.load_state(), target.platform, target.device_id) or {}
-    still_removed = [record_key(row) for row in bucket.get("removed", [])]
+    try:
+        state = state_store.load_state()
+    except state_store.StateError:
+        state = {}
+    bucket = state_store.get_bucket(state, target.platform, target.device_id) or {}
+    still_removed = list(bucket.get("removed", []))
     for run in runs:
         for position, row in enumerate(run.removed):
-            key = record_key(row)
             # Offer each app once, in the newest run that removed it.
-            restorable = key in still_removed
-            if restorable:
-                still_removed.remove(key)
-            run.removed[position] = {**row, "restorable": restorable}
+            key = record_key(row)
+            remaining = [other for other in still_removed if record_key(other) != key]
+            run.removed[position] = {**row, "restorable": len(remaining) < len(still_removed)}
+            still_removed = remaining
+    if still_removed:
+        runs.append(HistoryRun("", [{**row, "restorable": True} for row in still_removed], [], [], []))
     return runs

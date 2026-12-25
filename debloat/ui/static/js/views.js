@@ -1,1 +1,354 @@
-/* placeholder */
+// Screens. Each function returns { view, bar } and never talks to the server.
+// Text from catalogs and tools is only ever added as text nodes.
+
+export function h(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (value === undefined || value === false) continue;
+    if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else if (key in node && typeof value !== "string") node[key] = value;
+    else node.setAttribute(key, value);
+  }
+  node.append(...children.flat().filter((child) => child !== null && child !== undefined && child !== ""));
+  return node;
+}
+
+const plural = (count, word = "app") => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+const button = (text, onclick, kind = "", props = {}) => h("button", { type: "button", class: kind, onclick, ...props }, text);
+
+const intro = (title, ...text) =>
+  h("div", { class: "intro" }, h("h1", { tabindex: "-1" }, title), text.filter(Boolean).map((line) => h("p", {}, line)));
+
+const note = (title, text, bad = false, ...actions) =>
+  h(
+    "div",
+    { class: bad ? "note bad" : "note", role: bad ? "alert" : undefined },
+    h("strong", {}, title),
+    text ? h("p", {}, text) : "",
+    actions.length ? h("div", { class: "actions" }, actions) : "",
+  );
+
+const errorNote = (state) => (state.error ? note("That did not work.", state.error, true) : "");
+
+const group = (title, text, rows) =>
+  h("section", { class: "group" }, h("header", {}, h("h2", {}, title), text ? h("p", {}, text) : ""), h("ul", { class: "lines" }, rows));
+
+/** One line of a list that has no checkbox. */
+const line = (look, sign, name, id, side = "", about = "", warn = false) =>
+  h(
+    "li",
+    { class: `row flat ${look}` },
+    h("span", { class: "sign", "aria-hidden": "true" }, sign),
+    h("span", { class: "name" }, name),
+    h("span", { class: "id" }, id),
+    h("span", { class: "side" }, side),
+    about ? h("span", { class: warn ? "about warn" : "about" }, about) : "",
+  );
+
+const recordId = (record) => record.package || record.id;
+const recordName = (record) => record.name || recordId(record);
+
+function undoText(app, device) {
+  if (app.undo === "manual") return "Reinstall from Microsoft Store";
+  if (app.undo !== "automatic") return "May not be possible to restore";
+  return device.can_restore ? "Can be restored" : "Reinstall by hand (no winget)";
+}
+
+export function loading(state) {
+  return { view: [intro(state.loading), h("p", { class: "empty" }, "This can take up to a minute.")] };
+}
+
+export function closed(state) {
+  return {
+    view: [
+      state.quit
+        ? intro("Debloat Kit has closed.", "You can close this tab.")
+        : intro("Debloat Kit has closed. Open it again to continue.", "If a removal was running, it finishes on its own. Check History next time."),
+    ],
+  };
+}
+
+export function device(state, actions) {
+  const blocked = state.devices.filter((item) => !item.ready);
+  return {
+    view: [
+      intro("This device is not ready yet"),
+      errorNote(state),
+      blocked.map((item) => note(`${item.label}: ${item.problem}`, item.fix)),
+      h("div", { class: "actions" }, button("Check again", actions.start, "main")),
+    ],
+  };
+}
+
+export function apps(state, actions) {
+  const { device: target, selected } = state;
+  const rows = [];
+
+  const row = (app) => {
+    const box = h("input", { type: "checkbox", checked: selected.has(app.id), "aria-label": app.name });
+    const sign = h("span", { class: "sign", "aria-hidden": "true" });
+    const node = h(
+      "label",
+      { class: "row" },
+      sign,
+      box,
+      h("span", { class: "name" }, app.name),
+      h("span", { class: "id" }, app.id),
+      h("span", { class: "side" }, undoText(app, target)),
+      h("span", { class: "about" }, app.kind === "win32" ? `Classic desktop app. ${app.reason}` : app.reason),
+      app.data_warning ? h("span", { class: "about warn" }, app.data_warning) : "",
+    );
+    const paint = () => {
+      node.classList.toggle("gone", box.checked);
+      sign.textContent = box.checked ? "-" : "";
+    };
+    box.addEventListener("change", () => {
+      if (box.checked) selected.add(app.id);
+      else selected.delete(app.id);
+      paint();
+      update();
+    });
+    paint();
+    const item = h("li", {}, node);
+    rows.push({ app, item, box, paint });
+    return item;
+  };
+
+  const open = state.apps.filter((app) => app.selectable);
+  const safe = open.filter((app) => app.rating === "safe");
+  const optional = open.filter((app) => app.rating !== "safe");
+  const locked = state.apps.filter((app) => !app.selectable);
+  const groups = [];
+  if (safe.length) groups.push(group(`Safe to remove (${safe.length})`, "Preinstalled Store apps start selected.", safe.map(row)));
+  if (optional.length) groups.push(group(`Optional (${optional.length})`, "Keep these if you use them.", optional.map(row)));
+  if (locked.length) {
+    const lines = locked.map((app) => {
+      const item = line("", "", app.name, app.id, "Protected", app.locked_reason ? `${app.reason} (${app.locked_reason})` : app.reason);
+      rows.push({ app, item });
+      return item;
+    });
+    groups.push(
+      h(
+        "details",
+        { class: "group", open: state.showLocked, ontoggle: (event) => (state.showLocked = event.target.open) },
+        h("summary", {}, h("h2", {}, `Protected (${locked.length})`), h("span", {}, "Needed by the device. Cannot be removed.")),
+        h("ul", { class: "lines" }, lines),
+      ),
+    );
+  }
+
+  const nothing = h("p", { class: "empty", hidden: true });
+  const count = h("p", { class: "count", role: "status" });
+  const clear = button("Clear", () => {
+    selected.clear();
+    for (const { box, paint } of rows) {
+      if (!box) continue;
+      box.checked = false;
+      paint();
+    }
+    update();
+  });
+  const review = button("Review removal", actions.review, "main");
+  const search = h("input", {
+    type: "search",
+    id: "search",
+    placeholder: "Search by name, maker or ID",
+    "aria-label": "Search apps",
+    oninput: () => {
+      state.query = search.value;
+      update();
+    },
+  });
+  search.value = state.query;
+
+  function update() {
+    const query = state.query.trim().toLowerCase();
+    let hidden = 0;
+    let shown = 0;
+    for (const { app, item } of rows) {
+      const match = !query || [app.name, app.vendor, app.id].some((text) => text.toLowerCase().includes(query));
+      item.hidden = !match;
+      if (match) shown += 1;
+      else if (selected.has(app.id)) hidden += 1;
+    }
+    for (const node of groups) {
+      node.hidden = !node.querySelector("li:not([hidden])");
+      if (query && node.localName === "details" && !node.hidden) node.open = true;
+    }
+    nothing.hidden = shown > 0;
+    nothing.textContent = `No installed app matches "${state.query.trim()}".`;
+    count.replaceChildren(`${selected.size} selected`, hidden ? h("span", {}, ` (${hidden} hidden by search)`) : "");
+    review.disabled = clear.disabled = selected.size === 0;
+  }
+  update();
+
+  if (!state.apps.length) {
+    return {
+      view: [
+        intro("No known apps found", "None of the apps that Debloat Kit knows about are installed, so there is nothing to remove."),
+        errorNote(state),
+        h("div", { class: "actions" }, button("Check again", actions.start)),
+      ],
+    };
+  }
+  return {
+    view: [
+      intro("Choose apps to remove", "Nothing is removed until you confirm on the next screen."),
+      errorNote(state),
+      target.problem ? note(target.problem, target.fix, false, button("Check again", actions.start)) : "",
+      search,
+      groups,
+      nothing,
+    ],
+    bar: [
+      count,
+      h("p", { class: "hints" }, h("kbd", {}, "/"), " search  ", h("kbd", {}, "\u2191"), h("kbd", {}, "\u2193"), " move  ", h("kbd", {}, "Space"), " select"),
+      h("div", { class: "actions" }, clear, review),
+    ],
+  };
+}
+
+export function review(state, actions) {
+  const { apps: list } = state.review;
+  const automatic = (app) => app.undo === "automatic" && state.device.can_restore;
+  const show = (app) => {
+    const text = [app.data_warning, app.kind === "win32" ? "Windows may ask for permission. Look for its prompt." : ""];
+    return line("gone", "-", app.name, app.id, undoText(app, state.device), text.filter(Boolean).join(" "), Boolean(app.data_warning));
+  };
+  const risky = list.filter((app) => app.data_warning);
+  const byHand = list.filter((app) => !app.data_warning && !automatic(app));
+  const rest = list.filter((app) => !app.data_warning && automatic(app));
+  const remove = button(`Remove ${plural(list.length)}`, () => {
+    remove.disabled = back.disabled = true;
+    actions.apply();
+  }, "remove");
+  const back = button("Back", actions.backToApps);
+  return {
+    view: [
+      intro("Review removal", `${plural(list.length)} will be removed from ${state.device.label}.`),
+      errorNote(state),
+      risky.length ? group("Save your data first", "Removing these can delete your data.", risky.map(show)) : "",
+      byHand.length ? group("Cannot be restored automatically", "You would have to reinstall these yourself.", byHand.map(show)) : "",
+      rest.length ? group("Can be restored", "Use History to bring these back.", rest.map(show)) : "",
+    ],
+    bar: [h("p", { class: "count" }, `${plural(list.length)} to remove`), h("div", { class: "actions" }, back, remove)],
+  };
+}
+
+const OUTCOMES = {
+  removed: ["gone", "-", "Removed"],
+  restored: ["back", "+", "Restored"],
+  already_installed: ["back", "+", "Already installed"],
+  manual: ["hand", "!", "Reinstall by hand"],
+  failed: ["bad", "!", "Failed"],
+};
+
+function outcome(event) {
+  const [look, sign, text] = OUTCOMES[event.status] || OUTCOMES.failed;
+  const failed = event.status === "failed" || event.status === "manual";
+  const side = event.link ? h("a", { href: event.link, target: "_blank", rel: "noopener noreferrer" }, "Open in Microsoft Store") : text;
+  const byVendor = event.status === "manual" && !event.link ? "Reinstall it from the maker's website. " : "";
+  return line(look, sign, event.name || event.app_id, event.app_id, side, failed ? byVendor + event.message : "");
+}
+
+const finished = (job) => job.events.filter((event) => event.type === "app_done");
+
+export function progress(state, actions) {
+  const { job } = state;
+  const done = finished(job);
+  const last = job.events.at(-1);
+  const current = last && last.type === "app_started" ? last : null;
+  const verb = job.kind === "apply" ? "Removing" : "Restoring";
+  const title = current ? `${verb} ${current.index + 1} of ${job.total}: ${current.name || current.app_id}` : `${verb} ${plural(job.total)}`;
+  const rows = done.map(outcome);
+  if (current) rows.push(line("", "~", current.name || current.app_id, current.app_id, `${verb} now`));
+  return {
+    view: [
+      intro(title, "Keep this device on. Windows may ask for permission."),
+      errorNote(state),
+      h("progress", { max: job.total || 1, value: done.length, "aria-label": `${done.length} of ${job.total} finished` }),
+      h("ul", { class: "lines" }, rows),
+    ],
+    bar: [
+      h("p", { class: "count" }, `${done.length} of ${job.total} finished`),
+      h("div", { class: "actions" }, button(job.stopping ? "Stopping after this app" : "Stop after this app", actions.stop, "", { disabled: job.stopping })),
+    ],
+  };
+}
+
+export function results(state, actions) {
+  const { job } = state;
+  const done = finished(job);
+  const pick = (...statuses) => done.filter((event) => statuses.includes(event.status));
+  const removed = pick("removed");
+  const restored = pick("restored", "already_installed");
+  const manual = pick("manual");
+  const failed = pick("failed");
+  const good = job.kind === "apply" ? removed : restored;
+  const word = job.kind === "apply" ? "Removed" : "Restored";
+  const stopped = { user: "You stopped the run.", disconnected: "The device was disconnected. Reconnect it, then try again." }[job.stopped];
+  return {
+    view: [
+      intro(`${word} ${good.length} of ${plural(job.total)}`, stopped),
+      errorNote(state),
+      job.error ? note("The run ended early.", job.error, true) : "",
+      failed.length ? group(`Failed (${failed.length})`, "", failed.map(outcome)) : "",
+      manual.length ? group(`Reinstall by hand (${manual.length})`, "These could not be restored automatically.", manual.map(outcome)) : "",
+      removed.length ? group(`Removed (${removed.length})`, "", removed.map(outcome)) : "",
+      restored.length ? group(`Restored (${restored.length})`, "", restored.map(outcome)) : "",
+      job.not_attempted.length
+        ? group(`Not attempted (${job.not_attempted.length})`, "Nothing happened to these.", job.not_attempted.map((record) => line("", "", recordName(record), recordId(record), "Not attempted")))
+        : "",
+    ],
+    bar: [
+      h("p", { class: "count" }, `${good.length} ${word.toLowerCase()}, ${failed.length + manual.length} to check`),
+      h(
+        "div",
+        { class: "actions" },
+        removed.length ? button("Restore removed apps", () => actions.restore(removed.map((event) => event.app_id))) : "",
+        button("Done", actions.done, "main"),
+      ),
+    ],
+  };
+}
+
+export function history(state, actions) {
+  const { runs, warning } = state.history;
+  const gone = new Set(runs.flatMap((run) => run.removed.filter((record) => record.restorable).map(recordId)));
+  const removedLine = (record) => {
+    const id = recordId(record);
+    if (!record.restorable) return line("", "", recordName(record), id, gone.has(id) ? "Removed again later" : "Restored");
+    const restore = button("Restore", () => actions.restore([id]), "", { "aria-label": `Restore ${recordName(record)}` });
+    return line("gone", "-", recordName(record), id, restore);
+  };
+  const plain = (text, look = "", sign = "") => (record) => line(look, sign, recordName(record), recordId(record), text, record.error || "");
+  const sections = runs.map((run) => {
+    const date = new Date(run.created_at);
+    const title = Number.isNaN(date.getTime()) ? "Other recorded removals" : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+    const rows = [
+      ...run.removed.map(warning ? plain("Removed") : removedLine),
+      ...run.failed.map(plain("Failed", "bad", "!")),
+      ...run.unknown.map(plain("Not known: the run was cut off", "hand", "?")),
+      ...run.not_attempted.map(plain("Not attempted")),
+    ];
+    return rows.length ? group(title, `${run.removed.length} removed`, rows) : "";
+  });
+  const restorable = warning ? [] : [...gone];
+  const view = [
+    runs.length
+      ? intro("History", "Apps that Debloat Kit removed from this device.")
+      : intro("Nothing removed yet", "Apps you remove will be listed here, so you can bring them back."),
+    errorNote(state),
+    warning ? note("Restore is not available.", warning, true) : "",
+    sections,
+  ];
+  if (!restorable.length) return { view };
+  return {
+    view,
+    bar: [
+      h("p", { class: "count" }, `${plural(restorable.length)} can be brought back`),
+      h("div", { class: "actions" }, button(`Restore all ${restorable.length}`, () => actions.restore(restorable), "main")),
+    ],
+  };
+}

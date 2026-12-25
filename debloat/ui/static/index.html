@@ -1,1 +1,26 @@
-/* placeholder */
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Debloat Kit</title>
+  <link rel="icon" href="/logo-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/js/main.js"></script>
+</head>
+<body>
+  <header class="top">
+    <span class="brand"><img src="/logo-mark.svg" alt="" width="24" height="24">Debloat Kit</span>
+    <nav aria-label="Main">
+      <button type="button" id="nav-apps" class="tab">Apps</button>
+      <button type="button" id="nav-history" class="tab">History</button>
+    </nav>
+    <span id="device" class="device"></span>
+    <button type="button" id="theme" class="plain">Light theme</button>
+    <button type="button" id="quit" class="plain">Quit</button>
+  </header>
+  <main id="view"><noscript>Debloat Kit needs JavaScript. Turn it on for this page, then reload.</noscript></main>
+  <footer id="bar" class="bar" hidden></footer>
+  <div id="live" class="hidden-text" role="status" aria-live="polite"></div>
+</body>
+</html>

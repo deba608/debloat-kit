@@ -113,6 +113,25 @@ You should see `debloat 0.1.0`.
 
 ---
 
+## The easy way: the browser UI
+
+```powershell
+debloat ui
+```
+
+A page opens in your browser:
+
+1. **Choose:** safe Store apps start selected. Optional and classic apps do not. Protected apps cannot be selected.
+2. **Review:** check the exact list. Apps that hold your data and apps that cannot be restored automatically are listed separately.
+3. **Remove:** you can stop after the current app. Reloading the page does not interrupt a removal.
+4. **History:** bring apps back, one at a time or all together.
+
+Only this PC can reach the page, and the address works once. Debloat Kit closes by itself about two minutes after you close the page, but never during a removal. Use `debloat ui --no-browser` to print the address instead of opening a browser.
+
+The commands below do the same work from the terminal.
+
+---
+
 ## The five commands in order
 
 Examples use `debloat`. If you did not install the command, replace `debloat` with `python -m debloat` while inside the `debloat-kit` folder.
