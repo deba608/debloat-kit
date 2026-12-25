@@ -1,7 +1,7 @@
 $ android scan
 exit 0
 --- stdout
-Device: Samsung SM-G991B (Android 14) [SERIAL1]
+Device: Samsung SM-G991B (Android 14)
 Installed catalog packages: 5 (of 5 packages installed)
 
 RATING     PACKAGE                                    NAME

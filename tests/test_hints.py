@@ -13,12 +13,12 @@ class ApplyCommandTests(unittest.TestCase):
         args = SimpleNamespace(profile="advanced", only=["a.b", "c.d"], exclude=["e.f"], device="S1")
         self.assertEqual(
             apply_command("android", args),
-            "debloat android apply --device S1 --profile advanced --only a.b --only c.d --exclude e.f",
+            "debloat android apply --device SERIAL --profile advanced --only a.b --only c.d --exclude e.f",
         )
 
-    def test_quotes_unusual_serial(self):
+    def test_redacts_unusual_serial(self):
         args = SimpleNamespace(profile="safe", only=None, exclude=None, device="adb-X (2)._tcp")
-        self.assertEqual(apply_command("android", args), 'debloat android apply --device "adb-X (2)._tcp"')
+        self.assertEqual(apply_command("android", args), 'debloat android apply --device SERIAL')
 
 
 if __name__ == "__main__":

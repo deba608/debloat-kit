@@ -32,6 +32,7 @@ class Actions:
         self.blocked = ""
         self.successes = []
         self.on_success = None
+        self.on_failure = None
         self.confirm = None
         self._undo = []
         self._buckets = set()
@@ -62,6 +63,7 @@ class Actions:
             prefix = "%ADB%" if bat else "adb"
             lines = [f'{prefix} shell "{cmd}"' for cmd in commands]
             if comment:
+                comment = comment.replace(self.serial, "[device]")
                 lines.insert(0, ("REM " if bat else "# ") + re.sub(r"[^\w .,()/:-]", " ", comment))
             data = ("\r\n" if bat else "\n").join(header + lines + previous[len(header):] + [""])
             tmp = file.with_suffix(file.suffix + ".tmp")
@@ -84,10 +86,8 @@ class Actions:
         if re.search(r"no devices|device .*not found|device (?:offline|unauthorized)|"
                      r"error: (?:closed|disconnected)|transport error", output, re.I):
             raise AdbError("Phone disconnected. Check USB debugging before continuing.")
-        if self.serial in output and (proc.returncode or "unexpected" in output.lower()):
-            output = output.replace(self.serial, "[device]")
         if proc.returncode or re.search(r"(?im)^\s*(?:Error:|Failure|Exception|java\.\w+\.\w*Exception)", output):
-            raise Refusal(output or f"ADB exit {proc.returncode}")
+            raise Refusal(output.replace(self.serial, "[device]") or f"ADB exit {proc.returncode}")
         return output
 
     def _silent(self, command):
@@ -252,14 +252,48 @@ class Actions:
                     self._package(p, action)
                 else:
                     raise AdbError("Unknown action")
-            except AdbError as exc:
-                self.log(p, group, action, str(exc))
-                raise
-            except Refusal as exc:
+            except (KeyboardInterrupt, AdbError, Refusal) as exc:
+                interrupted = isinstance(exc, KeyboardInterrupt)
+                if self.on_failure and action == "uninstall":
+                    # A transport timeout can occur after package manager completed.
+                    status = None
+                    try:
+                        packages = self.adb.installed_packages(self.serial)
+                        status = p in packages if packages else None
+                    except KeyboardInterrupt:
+                        interrupted = True
+                    except AdbError:
+                        pass
+                    if status is False:
+                        self.log(p, group, action, "Success")
+                        self.successes.append(row)
+                        self.on_success(row)
+                        success += 1
+                        if interrupted:
+                            raise KeyboardInterrupt
+                        continue
+                    if status is None:
+                        error = f"{exc or 'interrupted'}; status unknown"
+                        self.log(p, group, action, error)
+                        self.on_failure(row, error)
+                        if interrupted:
+                            raise KeyboardInterrupt
+                        raise AdbError("Phone disconnected or status unknown. Check the phone.") from None
+                if self.on_failure:
+                    self.on_failure(row, str(exc) or "Interrupted")
+                if interrupted or (isinstance(exc, AdbError) and "timed out" not in str(exc)):
+                    self.log(p, group, action, str(exc) or "Interrupted")
+                    raise
+                if self.on_failure and not any(d.serial == self.serial and d.state=="device" for d in self.adb.devices()):
+                    raise AdbError("Phone disconnected. Reconnect and review the remaining apps.")
+
                 why = str(exc).replace(self.serial, "[device]")
                 self.log(p, group, action, why)
                 failed.append((p, why))
                 if "not installed for 0" in why:
+                    continue
+                # An unrecognized response is not permission to try a different mutation.
+                if action == "uninstall" and not re.fullmatch(r"Failure\s*\[[^\]]+\]", why):
                     continue
                 if action == "uninstall" and "DELETE_FAILED_INTERNAL_ERROR" in why:
                     try:
@@ -273,9 +307,7 @@ class Actions:
                                                   non_disable="non-disable" in why))
                 elif "non-disable" in why or "new state: default" in why or row.get("non_disable"):
                     continue
-                elif action == "uninstall" and re.search(
-                        "-1000|DELETE_FAILED_INTERNAL_ERROR|DELETE_FAILED_USER_RESTRICTED|only root can delete",
-                        why, re.I):
+                elif action == "uninstall" and "timed out" not in why:
                     refused.append(dict(row, action=self.off))
                 elif (action == "mute" and self.blocked and "com.android.vending" in self.info["installed"]
                       and row.get("can_background")):
@@ -488,7 +520,7 @@ class Actions:
             target = "benchmark"
             self._benchmark(apps, "after")
             dex = self._shell("dumpsys package dexopt")
-            (self.folder / "dexopt_after.txt").write_text(dex, encoding="utf8")
+            (self.folder / "dexopt_after.txt").write_text(dex.replace(self.serial, "[device]"), encoding="utf8")
         except (Refusal, AdbError) as exc:
             self.log(target, "Optimize", "stop", str(exc))
-            print(f"Optimization stopped. {exc}")
+            print("Optimization stopped. " + str(exc).replace(self.serial, "[device]"))

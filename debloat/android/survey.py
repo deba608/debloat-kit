@@ -228,7 +228,7 @@ def survey(adb, device, folder: Path, round_no=1):
     if sdk < 24:
         summary += "Background controls and optimization unavailable. Use Settings > Apps > Battery."
     info.update(sdk=sdk, restore=restore, brand=brand, manufacturer=manufacturer, model=model, skin=skin,
-                carrier=carrier, summary=summary, overlays=overlays, launchable=launchable, buckets=buckets,
+                carrier=carrier, summary=summary.strip(), overlays=overlays, launchable=launchable, buckets=buckets,
                 log_start=len(log_rows(folder)))
     return info
 
@@ -370,5 +370,3 @@ def report(adb, device, folder, info, round_no=1):
     text = "\n\n".join(lines)
     (folder / "report.md").write_text(text, encoding="utf8")
     return text
-
-

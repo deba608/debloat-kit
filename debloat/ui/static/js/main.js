@@ -42,12 +42,13 @@ function draw() {
   }
 
   const locked = ["loading", "progress", "closed"].includes(state.screen);
-  find("nav-device").disabled = locked;
+  const inRound = state.screen === "android" && !["review", "confirm", "done", "report"].includes(state.page.kind);
+  find("nav-device").disabled = locked || inRound;
   if (state.screen === "device") find("nav-device").setAttribute("aria-current", "page");
   else find("nav-device").removeAttribute("aria-current");
   const tab = state.screen === "history" ? "nav-history" : "nav-apps";
   for (const id of ["nav-apps", "nav-history"]) {
-    find(id).disabled = locked || !state.device;
+    find(id).disabled = locked || inRound || !state.device;
     if (id === tab && state.device) find(id).setAttribute("aria-current", "page");
     else find(id).removeAttribute("aria-current");
   }
@@ -91,6 +92,7 @@ const savedChoices = () => {
 };
 
 async function loadApps(error = "") {
+  if (state.device.platform === "android") return androidStep();
   wait("Reading your apps");
   const mine = visit;
   const { apps } = await post("/api/apps", target());
@@ -174,7 +176,17 @@ async function start(folder) {
   );
 }
 
+async function androidStep(reply) {
+  const step = state.page?.step;
+  wait(reply === undefined ? "Checking Android roles, inventory and storage" :
+    reply === "restart" ? "Waiting for Android to restart" :
+    reply === "ok" ? "Verifying changes and measuring results" : "Checking your selection");
+  const page = await post("/api/android", { ...target(), step, reply }, 0);
+  show("android", { page });
+}
+
 const actions = {
+  answer: (reply) => attempt(() => androidStep(reply), (error) => show("device", { device: null, error })),
   start,
   setup: () => {
     show("device", { setupOpen: true });

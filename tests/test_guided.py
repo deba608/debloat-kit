@@ -26,6 +26,7 @@ class GuidedTests(unittest.TestCase):
                     "os.environ", {"DEBLOAT_HOME":folder}):
                 adb = Phone()
                 adb.version = lambda: "test"
+                adb.devices = lambda: [Device("SECRET", "device")]
                 adb.executable = "adb"
                 for cmd in (PM,PM+" -s"):
                     adb.answers[cmd] += "\npackage:com.glance.internet"

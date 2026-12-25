@@ -1,16 +1,5 @@
-$ android apply
+$ android apply --yes
 exit 1
 --- stdout
-Device: Samsung SM-G991B (Android 14) [SERIAL1]
-Profile: safe
-
-Planned removals (2):
-  - com.facebook.katana (Facebook, safe)
-         Undo: automatic restore available
-  - com.facebook.appmanager (Facebook App Manager, safe)
-         Undo: automatic restore available
-
-These packages will be uninstalled for user 0 only. The system partition is not touched.
-Restore later with 'debloat android restore --all'.
-Aborted. Nothing was changed.
 --- stderr
+error: Android requires fresh approval. Omit --yes and review the selected apps.

@@ -16,7 +16,7 @@ from .windows import commands as windows_commands
 def _add_plan_options(parser: argparse.ArgumentParser, *, android: bool = False) -> None:
     profile_help = "safe (default) only removes safe-rated apps; advanced also allows optional apps"
     if android:
-        profile_help += "; minimal only selects safe preinstalled ads and analytics"
+        profile_help = "safe or advanced opens a tiered review. minimal limits it to preinstalled catalog ads"
         parser.add_argument("--category", action="append", type=str.lower, metavar="NAME",
                             help="limit selection to these catalog categories (repeatable, e.g. media or social)")
     parser.add_argument(
@@ -61,7 +61,7 @@ def build_parser() -> argparse.ArgumentParser:
     android = platforms.add_parser(
         "android",
         help="debloat an Android phone over ADB (no root)",
-        description="Remove preinstalled Android apps safely for user 0. Reversible with 'restore'.",
+        description="Remove preinstalled Android apps safely for user 0. Review data retention and rollback before applying.",
     )
     android_cmds = android.add_subparsers(dest="command", required=True, metavar="COMMAND")
 
@@ -83,7 +83,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = android_cmds.add_parser("apply", help="remove the planned packages for user 0")
     p.add_argument("--device", metavar="SERIAL", help="target device serial")
     _add_plan_options(p, android=True)
-    p.add_argument("--yes", action="store_true", help="skip the confirmation prompt")
+    p.add_argument("--yes", action="store_true", help=argparse.SUPPRESS)
     p.set_defaults(func=android_commands.cmd_apply)
 
     p = android_cmds.add_parser("restore", help="reinstall packages removed by Debloat Kit")

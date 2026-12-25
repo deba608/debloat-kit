@@ -53,16 +53,16 @@ ANDROID = {
     "scan": [(phone, "scan")],
     "plan": [(phone, "plan")],
     "plan-advanced-json": [(phone, "plan --profile advanced --json")],
-    "apply": [(phone, "apply --yes")],
-    "apply-aborted": [(phone, "apply")],
-    "apply-failure": [(lambda: phone(uninstall_fail={KATANA}), "apply --yes")],
-    "apply-timeout": [(lambda: phone(uninstall_raise={KATANA: AdbError("ADB command timed out")}), "apply --yes")],
-    "apply-ctrl-c": [(lambda: phone(uninstall_raise={KATANA: KeyboardInterrupt()}), "apply --yes")],
-    "apply-disconnect": [(lambda: phone(disconnect_on=KATANA), "apply --yes")],
-    "restore": [(phone, "apply --yes"), (FakeAdb, "restore --all")],
-    "restore-failure": [(phone, "apply --yes"), (lambda: FakeAdb(install_fail={KATANA}), "restore --all")],
-    "restore-already-installed": [(phone, "apply --yes"), (phone, "restore --all")],
-    "restore-disconnect": [(phone, "apply --yes"), (lambda: FakeAdb(disconnect_on=KATANA), "restore --all")],
+    "apply": [(phone, "apply")],
+    "apply-aborted": [(phone, "apply --yes")],
+    "apply-failure": [(lambda: phone(uninstall_fail={KATANA}), "apply")],
+    "apply-timeout": [(lambda: phone(uninstall_raise={KATANA: AdbError("ADB command timed out")}), "apply")],
+    "apply-ctrl-c": [(lambda: phone(uninstall_raise={KATANA: KeyboardInterrupt()}), "apply")],
+    "apply-disconnect": [(lambda: phone(disconnect_on=KATANA), "apply")],
+    "restore": [(phone, "apply"), (FakeAdb, "restore --all")],
+    "restore-failure": [(phone, "apply"), (lambda: FakeAdb(install_fail={KATANA}), "restore --all")],
+    "restore-already-installed": [(phone, "apply"), (phone, "restore --all")],
+    "restore-disconnect": [(phone, "apply"), (lambda: FakeAdb(disconnect_on=KATANA), "restore --all")],
 }
 
 
@@ -70,6 +70,8 @@ def normalize(text, home):
     text = text.replace(home.replace("\\", "\\\\"), "<HOME>").replace(home, "<HOME>")
     text = text.replace("<HOME>\\backups\\", "<HOME>/backups/")
     text = re.sub(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00", "<TIME>", text)
+    text = re.sub(r"<HOME>[/\\]android[/\\]session-[\w-]+[/\\]?", "<SESSION>/", text)
+    text = re.sub(r"\d{4}-\d\d-\d\d", "<DATE>", text)
     return re.sub(r"\d{8}T\d{6}", "<TIME>", text)
 
 
@@ -81,10 +83,17 @@ class CliOutputTests(unittest.TestCase):
         parts = []
         with tempfile.TemporaryDirectory() as home, patch.dict(os.environ, {"DEBLOAT_HOME": home}):
             for make_device, arguments in steps:
-                with patch(factory, return_value=make_device()), patch("builtins.input", side_effect=EOFError):
+                def answer(prompt):
+                    if prompt.startswith("Your selection"):
+                        return next(replies)
+                    return prompt.split(" / ")[0] if not prompt.startswith("yes") else "no"
+                replies = iter(["go + all Recommended","none"])
+                with patch(factory, return_value=make_device()), patch("builtins.input", side_effect=answer if platform=="android" else EOFError), patch("debloat.android.guided.load_uad",return_value={}), patch("debloat.android.survey.platform.system",return_value="Windows"):
                     code, out, err = run_cli([platform, *arguments.split()])
                 parts.append(f"$ {platform} {arguments}\nexit {code}\n--- stdout\n{out}--- stderr\n{err}")
             for path in sorted(Path(home).rglob("*.json")):
+                if "session-" in str(path):
+                    continue
                 parts.append(f"=== {path.relative_to(home).as_posix()}\n{path.read_text(encoding='utf-8')}")
             return normalize("\n".join(parts), home)
 

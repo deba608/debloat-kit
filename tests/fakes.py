@@ -28,6 +28,34 @@ class FakeAdb:
         self.uninstall_calls = []
         self.install_calls = []
 
+    def shell(self, serial, cmd, check=False):
+        from subprocess import CompletedProcess
+        pm = "pm list packages --user 0"
+        apps = self.installed_packages(serial) if cmd.startswith(pm) else set()
+        def packages(names):
+            return "\n".join("package:" + p for p in sorted(names))
+        answer = {
+            "getprop ro.build.version.sdk": "34",
+            "getprop ro.build.version.release": "14",
+            "pm list users": "UserInfo{0:Secret:13}",
+            "dumpsys device_policy": "Current Device Policy Manager state:",
+            "cat /proc/uptime": "300 1" if getattr(self,"rebooted",False) else "1500 1",
+            "getprop sys.boot_completed": "1",
+            pm: packages(apps | {"android"}),
+            pm+" -s": packages((self.system & apps) | {"android"}),
+            pm+" -3": packages(apps-self.system),
+            pm+" -f -u": "package:/system/app/base.apk=android",
+        }.get(cmd,"")
+        if cmd.startswith("pm uninstall "):
+            _,answer = self.uninstall_user(serial, cmd.split()[-1])
+        elif cmd.startswith(pm+" com."):
+            answer = packages(apps & {cmd.split()[-1]})
+        return CompletedProcess([],0,answer,"")
+
+    def run(self,*args,**kwargs):
+        if args[-1]=="reboot":
+            self.rebooted=True
+
     def version(self):
         return "Android Debug Bridge version 1.0.41"
 

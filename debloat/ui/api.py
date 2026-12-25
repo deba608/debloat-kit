@@ -8,6 +8,7 @@ import threading
 from dataclasses import asdict
 
 from ..android import setup
+from ..android.guided import session_folder, workflow
 from ..android.adb import Adb, AdbError
 from .. import settings, state as state_store
 from ..engine import AndroidBackend, BusyError, SelectionError, WindowsBackend, list_history, run_apply, run_restore
@@ -54,7 +55,9 @@ class Api:
         self._operation_lock = threading.Lock()
         self._review: dict | None = None  # only the newest review can be applied
         self._review_lock = threading.Lock()
+        self._guide = None
         self._handlers = {
+            "/api/android": self._android,
             "/api/adb-install": self._install_adb,
             "/api/adb-folder": self._adb_folder,
             "/api/devices": self._devices,
@@ -167,13 +170,13 @@ class Api:
                          fix="Connect your unlocked phone with a USB data cable and enable USB debugging.")]
         rows = []
         for phone in phones:
-            row = dict(base, device_id=phone.serial, detail=phone.serial)
+            row = dict(base, device_id=phone.serial, detail=f"Phone {len(rows)+1}")
             if phone.state == "device":
                 try:
                     info = adb.hydrate(phone)
                     row.update(label=info.label, ready=True, can_restore=True, problem="", fix="")
                     if len(phones) > 1:
-                        row.update(problem="Multiple phones connected.", fix="Check the serial number before choosing.")
+                        row.update(problem="Multiple phones connected.", fix="Disconnect other phones if their names match.")
                 except AdbError as exc:
                     row.update(problem=str(exc), fix="Reconnect the phone and try again.")
             elif phone.state == "unauthorized":
@@ -182,6 +185,35 @@ class Api:
                 row.update(problem=f"Phone is {phone.state}.", fix="Reconnect the cable and restart USB debugging.")
             rows.append(row)
         return rows
+
+    @_exclusive
+    def _android(self, body):
+        """One-time continuations bind each answer to the exact server-side review."""
+        reply = body.get("reply")
+        if reply is None:
+            if body.get("platform") != "android":
+                raise ApiError(400, "Choose a phone first.")
+            backend = self._backend(body)
+            if self._guide:
+                self._guide[1].close()
+                self._guide = None
+            folder = session_folder()
+            run = workflow(backend.adb, backend.device, folder)
+        else:
+            if not isinstance(reply, str) or not self._guide or body.get("step") != self._guide[0]:
+                raise ApiError(409, "This answer expired. Review the phone again.")
+            _, run, folder = self._guide
+            self._guide = None
+        try:
+            page = run.send(reply)
+        except StopIteration as end:
+            return dict(kind="done", text=str(end.value), choices=[])
+        except Exception as exc:
+            run.close()
+            raise ApiError(502, f"Stopped. Session files in {folder}. {exc}") from exc
+        key = secrets.token_urlsafe(24)
+        self._guide = key, run, folder
+        return dict(page, step=key)
 
     def _apps(self, body: dict) -> dict:
         return {"apps": [asdict(item) for item in self._backend(body).items()]}
@@ -201,6 +233,8 @@ class Api:
         if review is None or review["id"] != body.get("review_id"):
             raise ApiError(409, "This review is out of date. Check the list again.")
         backend = self._backend(review["body"])
+        if isinstance(backend, AndroidBackend):
+            raise ApiError(409, "Use the Android review to confirm data retention and rollback.")
         try:
             job = self.jobs.start(
                 "apply", backend.target,
