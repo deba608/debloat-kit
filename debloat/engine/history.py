@@ -12,7 +12,7 @@ from .runner import record_key
 @dataclass(frozen=True)
 class HistoryRun:
     created_at: str
-    removed: list[dict]  # each record gains "restorable"
+    removed: list[dict]  # each record gains "restorable" and "installed" (None: not known)
     failed: list[dict]
     not_attempted: list[dict]
     unknown: list[dict]  # planned, but the run was cut off before it recorded them
@@ -30,12 +30,15 @@ def _rows(backup: dict, key: str) -> list[dict]:
     return rows
 
 
-def list_history(target: Target) -> list[HistoryRun]:
+def list_history(target: Target, installed: set[str] | None = None) -> list[HistoryRun]:
     """Past removals for this device, newest first.
 
     Unreadable backups are skipped. Recorded removals that no readable backup
-    lists come last, in a run without a date. If the state file is damaged,
-    past runs are still listed, but nothing in them is restorable.
+    lists come last, in a run without a date.
+
+    With ``installed`` (lowercase IDs), every removed app that is not installed
+    is restorable, even if the state file lost it. Without it, only apps in the
+    state file are. Each app is offered once, in the newest run that removed it.
     """
     runs = []
     for path in state_store.backup_dir().glob("*.json"):
@@ -58,14 +61,19 @@ def list_history(target: Target) -> list[HistoryRun]:
     except state_store.StateError:
         state = {}
     bucket = state_store.get_bucket(state, target.platform, target.device_id) or {}
-    still_removed = list(bucket.get("removed", []))
+    recorded = list(bucket.get("removed", []))
+    listed = [record_key(row) for run in runs for row in run.removed]
+    extra = [row for row in recorded if record_key(row) not in listed]
+    if extra:
+        runs.append(HistoryRun("", extra, [], [], []))
+
+    in_state = [record_key(row) for row in recorded]
+    offered = []
     for run in runs:
         for position, row in enumerate(run.removed):
-            # Offer each app once, in the newest run that removed it.
             key = record_key(row)
-            remaining = [other for other in still_removed if record_key(other) != key]
-            run.removed[position] = {**row, "restorable": len(remaining) < len(still_removed)}
-            still_removed = remaining
-    if still_removed:
-        runs.append(HistoryRun("", [{**row, "restorable": True} for row in still_removed], [], [], []))
+            present = None if installed is None else str(row.get("package") or row.get("id")).lower() in installed
+            gone = key in in_state if present is None else not present
+            run.removed[position] = {**row, "restorable": gone and key not in offered, "installed": present}
+            offered.append(key)
     return runs

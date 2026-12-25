@@ -116,6 +116,15 @@ class WindowsBackend:
             ok, message = False, str(exc)
         return ("restored", message, "") if ok else ("manual", message, link)
 
+    def installed_ids(self) -> set[str] | None:
+        try:
+            found = self._read_inventory()
+        except WinHostError:
+            return None
+        if not self._appx:
+            return None  # Windows always has Store packages, so this reading failed
+        return {app_id.lower() for app_id in [*found, *self._appx]}
+
     def connected(self) -> bool:
         return True
 

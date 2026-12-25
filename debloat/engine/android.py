@@ -87,6 +87,13 @@ class AndroidBackend:
             ok, message = False, str(exc)
         return ("restored" if ok else "failed"), message, ""
 
+    def installed_ids(self) -> set[str] | None:
+        try:
+            installed = self.adb.installed_packages(self.device.serial)
+        except AdbError:
+            return None
+        return {package.lower() for package in installed} or None
+
     def connected(self) -> bool:
         try:
             return any(d.serial == self.device.serial and d.state == "device" for d in self.adb.devices())

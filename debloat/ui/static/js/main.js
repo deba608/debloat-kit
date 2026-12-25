@@ -1,9 +1,10 @@
 // State, navigation and server calls. Drawing happens in views.js.
 
-import { ClosedError, post, signIn } from "./api.js";
+import { ClosedError, DeniedError, RequestError, post, signIn } from "./api.js";
 import * as views from "./views.js";
 
 const DONE = "debloat-done-job";
+const TICKS = "debloat-selected";
 const find = (id) => document.getElementById(id);
 
 const state = {
@@ -12,7 +13,7 @@ const state = {
   devices: [],
   device: null,
   apps: [],
-  selected: new Set(),
+  selected: null, // null until the first list, which starts with the safe defaults
   query: "",
   showLocked: false,
   review: null,
@@ -20,8 +21,10 @@ const state = {
   history: null,
   error: "",
   quit: false,
+  denied: false,
 };
 
+let following = 0; // only the newest follow() loop may draw
 let visit = 0; // goes up on every move, so a slow reply cannot replace a newer screen
 
 function draw() {
@@ -60,37 +63,53 @@ function show(screen, changes = {}) {
 
 const wait = (text) => show("loading", { loading: text });
 
+function close(changes = {}) {
+  following += 1;
+  if (state.screen !== "closed") show("closed", changes);
+}
+
 /** Run a step. A closed server ends the session; other errors go to onError. */
 async function attempt(step, onError) {
   try {
     await step();
   } catch (error) {
-    if (error instanceof ClosedError) {
-      if (state.screen !== "closed") show("closed");
-    } else {
-      await attempt(async () => onError(error.message), () => show("closed"));
-    }
+    if (error instanceof ClosedError) close();
+    else if (error instanceof DeniedError) close({ denied: true });
+    else await attempt(async () => onError(error.message), () => close());
   }
 }
 
 const target = () => ({ platform: state.device.platform, device_id: state.device.device_id });
 
-async function loadApps({ keep = false, error = "" } = {}) {
+async function loadApps(error = "") {
   wait("Reading your apps");
   const mine = visit;
   const { apps } = await post("/api/apps", target());
   if (mine !== visit) return;
   const open = apps.filter((app) => app.selectable);
-  const ticked = open.filter((app) => (keep ? state.selected.has(app.id) : app.preselected));
+  const saved = state.selected || (sessionStorage.getItem(TICKS) ? new Set(JSON.parse(sessionStorage.getItem(TICKS))) : null);
+  const ticked = open.filter((app) => (saved ? saved.has(app.id) : app.preselected));
   show("apps", { apps, selected: new Set(ticked.map((app) => app.id)), error });
+}
+
+/** Show results. Removed apps lose their tick, so bringing one back does not select it again. */
+function finish(job) {
+  for (const event of job.events) {
+    if (event.type === "app_done" && event.status === "removed" && state.selected) state.selected.delete(event.app_id);
+  }
+  if (state.selected) actions.remember();
+  show("results", { job });
 }
 
 /** Follow a job until it ends, starting with every event so far. */
 async function follow(job) {
-  show(job.running ? "progress" : "results", { job });
+  const mine = (following += 1);
+  if (job.running) show("progress", { job });
+  else finish(job);
   while (state.job.running) {
     await new Promise((done) => setTimeout(done, 500));
     const { job: next } = await post("/api/job", { after: state.job.next });
+    if (mine !== following) return;
     if (!next || next.job_id !== state.job.job_id) return start();
     const fresh = next.events;
     const changed = fresh.length || next.stopping !== state.job.stopping || !next.running;
@@ -98,7 +117,7 @@ async function follow(job) {
     for (const event of fresh) {
       if (event.type === "app_done") find("live").textContent = `${event.name || event.app_id}: ${event.status.replace("_", " ")}`;
     }
-    if (!next.running) show("results");
+    if (!next.running) finish(state.job);
     else if (changed) draw();
   }
 }
@@ -109,13 +128,15 @@ async function currentJob() {
 }
 
 async function startJob(route, body, onError) {
+  const before = await currentJob();
   try {
     await post(route, body);
   } catch (error) {
-    if (error instanceof ClosedError) throw error;
+    if (!(error instanceof RequestError)) throw error;
     const job = await currentJob();
-    // Another tab may already be running it: show that instead of an error.
-    if (!job || !job.running) return onError(error.message);
+    // It may have started anyway: from another tab, or before a dropped reply was sent again.
+    const started = job && (job.running || job.job_id !== before?.job_id);
+    if (!started) return onError(error.message);
   }
   return follow(await currentJob());
 }
@@ -130,7 +151,7 @@ async function start() {
       const job = await currentJob();
       if (device && job && (job.running || job.job_id !== sessionStorage.getItem(DONE))) return follow(job);
       if (!device) return show("device");
-      return loadApps({ keep: state.selected.size > 0 });
+      return loadApps();
     },
     (error) => show("device", { error }),
   );
@@ -148,14 +169,20 @@ const actions = {
         const review = await post("/api/review", { ...target(), ids });
         if (mine === visit) show("review", { review });
       },
-      (error) => loadApps({ keep: true, error }),
+      (error) => loadApps(error),
     ),
+
+  remember: () => sessionStorage.setItem(TICKS, JSON.stringify([...state.selected])),
 
   backToApps: () => show("apps"),
 
   apply: () =>
     attempt(
-      () => startJob("/api/apply", { review_id: state.review.review_id }, (error) => loadApps({ keep: true, error })),
+      () => {
+        // Leave the review at once: from here, going back would not cancel anything.
+        wait("Starting the removal");
+        return startJob("/api/apply", { review_id: state.review.review_id }, (error) => loadApps(error));
+      },
       (error) => show("device", { error }),
     ),
 
@@ -183,8 +210,7 @@ const actions = {
 
   done: () => {
     sessionStorage.setItem(DONE, state.job.job_id);
-    state.selected.clear();
-    return attempt(loadApps, (error) => show("device", { error }));
+    return attempt(() => loadApps(), (error) => show("device", { error }));
   },
 };
 
@@ -202,12 +228,12 @@ const leaveResults = () => {
 find("nav-apps").addEventListener("click", () => {
   if (state.screen === "apps") return;
   leaveResults();
-  attempt(() => loadApps({ keep: state.screen !== "results" && state.selected.size > 0 }), (error) => show("device", { error }));
+  attempt(() => loadApps(), (error) => show("device", { error }));
 });
 
 find("nav-history").addEventListener("click", () => {
   leaveResults();
-  attempt(openHistory, (error) => show("device", { error }));
+  attempt(() => openHistory(), (error) => show("device", { error }));
 });
 
 find("theme").addEventListener("click", () => {
@@ -254,9 +280,20 @@ setInterval(() => {
   if (state.screen !== "closed") attempt(() => post("/api/heartbeat"), () => {});
 }, 15000);
 
+// The server may only have been out of reach, for example while the PC slept.
+setInterval(async () => {
+  if (state.screen !== "closed" || state.quit || state.denied) return;
+  try {
+    await post("/api/heartbeat", {}, 0);
+  } catch {
+    return;
+  }
+  if (state.screen === "closed") start();
+}, 5000);
+
 if (sessionStorage.getItem("debloat-theme") === "light") find("theme").click();
 draw();
 attempt(async () => {
   await signIn();
   await start();
-}, () => show("closed"));
+}, () => close());

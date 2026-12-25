@@ -65,6 +65,9 @@ class Backend(Protocol):
     def restore(self, record: dict) -> tuple[str, str, str]:
         """Return (status, message, link). Needs prepare_restore first."""
 
+    def installed_ids(self) -> set[str] | None:
+        """Lowercase IDs of installed apps. None means the inventory could not be read."""
+
     def connected(self) -> bool: ...
 
     def record(self, item: AppItem) -> dict:

@@ -82,10 +82,19 @@ def _combined(proc: subprocess.CompletedProcess) -> str:
 class WindowsHost:
     """Interact with this Windows PC through PowerShell and winget."""
 
-    def __init__(self, powershell: str | None = None, winget: str | None = None, timeout: int = 120):
+    def __init__(
+        self,
+        powershell: str | None = None,
+        winget: str | None = None,
+        timeout: int = 120,
+        shield: bool = False,
+    ):
         self.powershell = powershell if powershell is not None else find_powershell()
         self.winget = winget if winget is not None else find_winget()
         self.timeout = timeout
+        # With shield, Ctrl+C in our console does not reach the tools we started.
+        # The value is CREATE_NEW_PROCESS_GROUP, which subprocess only has on Windows.
+        self.creationflags = 0x200 if shield else 0
 
     @property
     def is_windows(self) -> bool:
@@ -109,6 +118,7 @@ class WindowsHost:
                 errors="replace",
                 timeout=timeout or self.timeout,
                 shell=False,
+                creationflags=self.creationflags,
             )
         except FileNotFoundError as exc:
             raise WinHostError(f"Executable not found: {cmd[0]}") from exc

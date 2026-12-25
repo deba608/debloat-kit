@@ -11,6 +11,7 @@ import time
 
 from debloat.ui import run_ui
 from debloat.ui.api import Api
+from debloat.windows.catalog import load_catalog
 from debloat.windows.system import Win32App
 from tests.fakes import FakeHost
 
@@ -26,6 +27,10 @@ class DemoHost(FakeHost):
     def host_info(self):
         return {**super().host_info(), "machine": "DEMO-PC"}
 
+    def installed_appx(self):
+        time.sleep(1)  # reading apps through PowerShell takes a while
+        return super().installed_appx()
+
     def remove_appx(self, package):
         time.sleep(1.5)
         return super().remove_appx(package)
@@ -36,8 +41,9 @@ class DemoHost(FakeHost):
 
     def install_appx(self, store_id):
         time.sleep(1)
-        ok, message = super().install_appx(store_id)
-        return ok, message
+        package = next(entry.id for entry in load_catalog() if entry.store_id == store_id)
+        self.appx.update(FakeHost(appx=[package]).appx)
+        return super().install_appx(store_id)
 
 
 def main():

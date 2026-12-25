@@ -206,6 +206,35 @@ class RestoreApiTests(ApiTestCase):
         self.assertTrue(done[HELP]["link"].startswith("https://apps.microsoft.com/"))
         self.assertEqual(self.recorded("windows:TEST-PC"), [HELP])
 
+    def history_row(self, app_id):
+        rows = [row for run in self.ok("/api/history", **PC)["runs"] for row in run["removed"]]
+        return next(row for row in rows if row["id"] == app_id)
+
+    def test_removed_app_missing_from_state_can_be_restored(self):
+        """The state file was locked or deleted, but the backup lists the app."""
+        self.remove(NEWS)
+        state_store.state_path().unlink()
+        row = self.history_row(NEWS)
+        self.assertEqual((row["installed"], row["restorable"]), (False, True))
+        self.ok("/api/restore", **PC, ids=[NEWS])
+        done = [event["status"] for event in self.finish()["events"] if event["type"] == "app_done"]
+        self.assertEqual(done, ["restored"])
+
+    def test_history_shows_apps_that_are_installed(self):
+        self.remove(NEWS)
+        self.host.appx.update(FakeHost(appx=[NEWS]).appx)  # reinstalled outside Debloat Kit
+        row = self.history_row(NEWS)
+        self.assertEqual((row["installed"], row["restorable"]), (True, False))
+
+    def test_history_without_inventory_does_not_guess(self):
+        self.remove(NEWS, HELP)
+        self.host.appx.clear()  # an empty reading is not proof that apps are gone
+        self.ok("/api/restore", **PC, ids=[NEWS])
+        self.finish()
+        self.assertIsNone(self.history_row(NEWS)["installed"])
+        self.host.installed_appx = lambda: (_ for _ in ()).throw(WinHostError("Command timed out"))
+        self.assertIsNone(self.history_row(NEWS)["installed"])
+
     def test_damaged_state_is_explained(self):
         self.remove(NEWS)
         self.assertEqual(self.ok("/api/history", **PC)["warning"], "")
