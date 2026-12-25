@@ -11,7 +11,7 @@ from unittest.mock import patch
 from debloat import cli
 from debloat.android.adb import Adb, Device, parse_devices, parse_package_list
 from debloat.android.catalog import AndroidPackage
-from debloat.android.planner import build_plan, is_protected
+from debloat.android.planner import build_plan, is_protected, undo_status
 
 
 def make_entry(package, rating="safe", oems=("any",)):
@@ -76,7 +76,12 @@ class AdbParsingTests(unittest.TestCase):
         self.assertTrue(ok)
         self.assertEqual(message, "Success")
         self.assertEqual(adb.calls[0], ("pm", "uninstall", "-k", "--user", "0", "com.facebook.katana"))
-        self.assertEqual(adb.calls[1], ("cmd", "package", "uninstall", "--user", "0", "com.facebook.katana"))
+        self.assertEqual(adb.calls[1], ("cmd", "package", "uninstall", "-k", "--user", "0", "com.facebook.katana"))
+
+    def test_system_packages_queries_user_0(self):
+        adb = RecordingShellAdb([proc("package:com.facebook.katana")])
+        self.assertEqual(adb.system_packages("SERIAL"), {"com.facebook.katana"})
+        self.assertEqual(adb.calls[0], ("pm", "list", "packages", "-s", "--user", "0"))
 
     def test_uninstall_success_first_try(self):
         adb = RecordingShellAdb([proc("Success")])
@@ -169,12 +174,31 @@ class AndroidPlannerTests(unittest.TestCase):
         self.assertEqual(plan[0].skip_reason, "protected core package")
 
 
+    def test_user_installed_app_needs_explicit_selection(self):
+        entries = [make_entry("com.test.a")]
+        plan = build_plan(entries, {"com.test.a"}, system=set())
+        self.assertFalse(plan[0].planned)
+        self.assertEqual(plan[0].skip_reason, "not preinstalled - select it with --only")
+        plan = build_plan(entries, {"com.test.a"}, system=set(), only={"com.test.a"})
+        self.assertTrue(plan[0].planned)
+
+    def test_only_does_not_upgrade_rating_of_user_installed_app(self):
+        plan = build_plan([make_entry("com.test.a", "advanced")], {"com.test.a"}, system=set(), only={"com.test.a"})
+        self.assertFalse(plan[0].planned)
+        self.assertIn("advanced rating", plan[0].skip_reason)
+
+    def test_undo_status(self):
+        self.assertEqual(undo_status("com.test.a", set()), "uncertain")
+        self.assertEqual(undo_status("com.test.a", {"com.test.a"}), "automatic")
+
+
 class FakeAdb:
     available = True
     executable = "fake-adb"
 
-    def __init__(self, installed=(), devices=None, uninstall_fail=(), install_fail=()):
+    def __init__(self, installed=(), devices=None, uninstall_fail=(), install_fail=(), system=None):
         self.installed = set(installed)
+        self.system = set(installed) if system is None else set(system)
         self.device_list = devices or [Device("SERIAL1", "device", "samsung", "SM-G991B", "14")]
         self.fail_uninstall = set(uninstall_fail)
         self.fail_install = set(install_fail)
@@ -192,6 +216,9 @@ class FakeAdb:
 
     def installed_packages(self, serial):
         return set(self.installed)
+
+    def system_packages(self, serial):
+        return set(self.system)
 
     def uninstall_user(self, serial, package):
         self.uninstall_calls.append(package)
@@ -279,6 +306,17 @@ class AndroidCliTests(unittest.TestCase):
             sorted(row["package"] for row in payload["planned"]),
             ["com.facebook.katana", "com.google.android.apps.photos"],
         )
+
+    def test_plan_skips_user_installed_apps_unless_selected(self):
+        fake = FakeAdb(installed={"com.facebook.katana"}, system=set())
+        self.assertEqual(self.plan_json(fake)["planned"], [])
+        selected = ["--only", "com.facebook.katana"]
+        self.assertEqual(self.plan_json(fake, selected)["planned"][0]["undo"], "uncertain")
+        _, plan_out, _ = self.run_with(fake, ["android", "plan", *selected])
+        with patch("builtins.input", side_effect=EOFError):
+            _, apply_out, _ = self.run_with(fake, ["android", "apply", *selected])
+        self.assertIn("Undo: may not be restorable", plan_out)
+        self.assertIn("Undo: may not be restorable", apply_out)
 
     def test_plan_suggestion_keeps_exclude(self):
         fake = FakeAdb(installed={"com.facebook.katana", "com.facebook.appmanager"})

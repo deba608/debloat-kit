@@ -6,12 +6,13 @@ import json
 
 from .. import __version__
 from .. import state as state_store
+from .. import undo
 from ..catalog import RATING_ORDER
 from ..errors import DebloatError
 from ..hints import apply_command
 from .adb import Adb, AdbError, Device
 from .catalog import AndroidPackage, by_package, load_catalog
-from .planner import Candidate, build_plan
+from .planner import Candidate, build_plan, undo_status
 
 
 class CliError(DebloatError):
@@ -146,9 +147,10 @@ def cmd_scan(args) -> int:
     return 0
 
 
-def _load_plan_data(adb: Adb, args) -> tuple[Device, list[Candidate]]:
+def _load_plan_data(adb: Adb, args) -> tuple[Device, list[Candidate], set[str]]:
     device = resolve_device(adb, args.device)
     installed = adb.installed_packages(device.serial)
+    system = adb.system_packages(device.serial)
     entries = load_catalog()
     catalog = by_package(entries)
     only = list(dict.fromkeys(args.only or []))
@@ -166,11 +168,12 @@ def _load_plan_data(adb: Adb, args) -> tuple[Device, list[Candidate]]:
         oem=device.oem,
         only=set(only) if only else None,
         exclude=set(args.exclude or []),
+        system=system,
     )
-    return device, candidates
+    return device, candidates, system
 
 
-def _candidate_dict(candidate: Candidate) -> dict:
+def _candidate_dict(candidate: Candidate, system: set[str]) -> dict:
     entry = candidate.entry
     return {
         "package": entry.package,
@@ -179,12 +182,17 @@ def _candidate_dict(candidate: Candidate) -> dict:
         "category": entry.category,
         "rating": entry.rating,
         "reason": entry.reason,
+        "undo": undo_status(entry.package, system),
         "planned": candidate.planned,
         "skip_reason": candidate.skip_reason or None,
     }
 
 
-def _print_plan(planned: list[Candidate], candidates: list[Candidate]) -> None:
+def _print_undo(package: str, system: set[str]) -> None:
+    print(f"         Undo: {undo.LABELS[undo_status(package, system)]}")
+
+
+def _print_plan(planned: list[Candidate], candidates: list[Candidate], system: set[str]) -> None:
     print(f"\nWill remove ({len(planned)}):")
     if not planned:
         print("  (nothing)")
@@ -192,6 +200,7 @@ def _print_plan(planned: list[Candidate], candidates: list[Candidate]) -> None:
         entry = candidate.entry
         print(f"  [{entry.rating}] {entry.package} - {entry.name}")
         print(f"         {entry.reason}")
+        _print_undo(entry.package, system)
 
     skipped = [item for item in candidates if not item.planned and item.skip_reason != "not selected"]
     not_selected = sum(1 for item in candidates if not item.planned and item.skip_reason == "not selected")
@@ -207,7 +216,7 @@ def _print_plan(planned: list[Candidate], candidates: list[Candidate]) -> None:
 
 def cmd_plan(args) -> int:
     adb = get_adb()
-    device, candidates = _load_plan_data(adb, args)
+    device, candidates, system = _load_plan_data(adb, args)
     planned = [item for item in candidates if item.planned]
     skipped = [item for item in candidates if not item.planned]
 
@@ -218,8 +227,8 @@ def cmd_plan(args) -> int:
                     "platform": "android",
                     "device": device.to_dict(),
                     "profile": args.profile,
-                    "planned": [_candidate_dict(item) for item in planned],
-                    "skipped": [_candidate_dict(item) for item in skipped],
+                    "planned": [_candidate_dict(item, system) for item in planned],
+                    "skipped": [_candidate_dict(item, system) for item in skipped],
                 },
                 indent=2,
             )
@@ -228,7 +237,7 @@ def cmd_plan(args) -> int:
 
     print(f"Device: {device.label} [{device.serial}]")
     print(f"Profile: {args.profile}")
-    _print_plan(planned, candidates)
+    _print_plan(planned, candidates, system)
     print(f"\nPlan: {len(planned)} to remove, {len(skipped)} skipped. Nothing has been changed.")
     if planned:
         print(f"Review the list, then run: {apply_command('android', args)}")
@@ -237,7 +246,7 @@ def cmd_plan(args) -> int:
 
 def cmd_apply(args) -> int:
     adb = get_adb()
-    device, candidates = _load_plan_data(adb, args)
+    device, candidates, system = _load_plan_data(adb, args)
     planned = [item for item in candidates if item.planned]
 
     print(f"Device: {device.label} [{device.serial}]")
@@ -250,6 +259,7 @@ def cmd_apply(args) -> int:
     for candidate in planned:
         entry = candidate.entry
         print(f"  - {entry.package} ({entry.name}, {entry.rating})")
+        _print_undo(entry.package, system)
     print("\nThese packages will be uninstalled for user 0 only. The system partition is not touched.")
     print("Restore later with 'debloat android restore --all'.")
 
