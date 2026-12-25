@@ -135,8 +135,23 @@ Rules:
 - `--only` must reference IDs from the catalog; unknown IDs are an error. On Windows, IDs are case-insensitive. On Android, package names are case-sensitive.
 - `--only` narrows the plan; it **does not upgrade a rating**. An `advanced` app still needs `--profile advanced`.
 - `--exclude` always wins.
+- On Android, apps that did not come with the phone are skipped unless you name them with `--only`. On Windows, apps you installed yourself can appear in a plan, so `--exclude` the ones you want to keep.
 - `plan` and `apply` use the same filters, so copy the flags you previewed.
 - `--json` works on `scan` and `plan` and prints machine-readable JSON (`platform`, `device`, plus `packages`/`apps` or `planned`/`skipped`).
+
+---
+
+## Can I get an app back?
+
+`plan` and `apply` show an `Undo` line for each app they would remove:
+
+| Undo line | JSON `undo` | Meaning |
+| --- | --- | --- |
+| `automatic restore available` | `automatic` | `restore` has a way to reinstall it. On Windows this needs winget. |
+| `manual reinstall from the Microsoft Store` | `manual` | No Store ID is recorded. `restore` prints a Store search link. |
+| `may not be restorable` | `uncertain` | An Android app that did not come with the phone. |
+
+A `Warning` line means removing the app can delete data stored on the PC, such as notes in Sticky Notes. Reinstalling does not bring that data back.
 
 ---
 
@@ -150,6 +165,8 @@ On top of that, every `apply` run:
 1. Computes the plan from what is **actually installed right now** (so an app you already removed or never had is ignored).
 2. Prints the planned list and asks you to type `apply` (use `--yes` only when you are scripting and have already reviewed the plan).
 3. Writes a backup file **before** the first removal, then updates it after each app, and records each success in `state.json`.
+   - One failed app does not stop the run. `status unknown` means the tool could not check whether the app is gone; run `scan` to find out.
+   - If the phone disconnects or you press Ctrl+C, the apps it did not reach are saved in the backup as `not_attempted`.
 4. Never removes an app the catalog does not know about.
 
 ---
@@ -162,7 +179,7 @@ Everything is stored under `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` on W
 ~/.debloat-kit/
   state.json                              # removals recorded per platform + device
   backups/
-    backup-android-<serial>-<time>.json   # plan, removed, failed
+    backup-android-<serial>-<time>.json   # plan, removed, failed, not attempted
     backup-windows-<machine>-<time>.json
 ```
 

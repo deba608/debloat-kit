@@ -21,8 +21,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - The `apply` command suggested by `plan` keeps `--device`, `--profile`, `--only`, and `--exclude`.
-- A timeout on one app no longer stops `apply` or `restore`. After a timeout, `apply` checks the app's real status before reporting it.
-- `apply` and `restore` stop cleanly when the phone disconnects, and `apply` records its progress on Ctrl+C.
+- A timeout on one app no longer stops `apply` or `restore`.
+- After any failed removal, `apply` checks whether the app is really still there. If it cannot check, the failure says `status unknown`.
+- `apply` and `restore` stop cleanly when the phone disconnects, and `apply` records its progress on Ctrl+C, even during a status check.
+- A failed backup write no longer loses the record of an app that was just removed.
+- Wireless devices whose serial contains spaces are recognized.
 - The Android fallback uninstall keeps app data (`-k`).
 - `restore` saves progress after each app and prints why an app could not be restored.
 

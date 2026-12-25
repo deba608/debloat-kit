@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+**Status:** Complete. Merged in PR 1, with review fixes in PR 2.
+
 **Goal:** Make plan, apply and restore truthful and resilient before a UI is built on them.
 
 **Architecture:** Keep the current platform modules. Add small pure helpers for command hints and undo status, then change the apply and restore loops to record every outcome. The shared engine and run lock belong to the next plan.
@@ -50,7 +52,7 @@
 
 **Interfaces:** Produces `apply_command(platform: str, args) -> str`.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 ```python
 import unittest
@@ -78,10 +80,10 @@ class ApplyCommandTests(unittest.TestCase):
 
 Add one CLI test per platform. Plan with `--exclude` naming one of two installed safe apps, then assert the output contains `apply --exclude <that ID>`.
 
-- [ ] **Step 2:** Run `python -m unittest tests.test_hints -v`. Expected: import error for `debloat.hints`.
-- [ ] **Step 3:** Implement `apply_command`. Leave a value bare when it fully matches `[A-Za-z0-9._:+-]+`; otherwise wrap it in double quotes. Omit the default `safe` profile. Use the helper in both `cmd_plan` functions.
-- [ ] **Step 4:** Run `python -m unittest discover -s tests -t .`. Expected: `OK`.
-- [ ] **Step 5:** Commit: `fix: keep plan options in suggested apply command`.
+- [x] **Step 2:** Run `python -m unittest tests.test_hints -v`. Expected: import error for `debloat.hints`.
+- [x] **Step 3:** Implement `apply_command`. Leave a value bare when it fully matches `[A-Za-z0-9._:+-]+`; otherwise wrap it in double quotes. Omit the default `safe` profile. Use the helper in both `cmd_plan` functions.
+- [x] **Step 4:** Run `python -m unittest discover -s tests -t .`. Expected: `OK`.
+- [x] **Step 5:** Commit: `fix: keep plan options in suggested apply command`.
 
 ### Task 2: Show undo status and data warnings on Windows
 
@@ -93,7 +95,7 @@ Add one CLI test per platform. Plan with `--exclude` naming one of two installed
 - `windows.planner.undo_status(entry: WindowsApp) -> str`
 - `WindowsApp.data_warning: str = ""`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 ```python
 def test_undo_status(self):
@@ -115,14 +117,14 @@ def test_plan_shows_undo_and_data_warning(self):
 
 The first test goes in `WindowsPlannerTests`, the second in `WindowsCliTests`.
 
-- [ ] **Step 2:** Run `python -m unittest tests.test_windows -v`. Expected: import error for `undo_status`.
-- [ ] **Step 3:** Implement. Classic apps are automatic; Store apps are automatic only with a `store_id`. Print undo and warning lines in both `plan` and the `apply` confirmation. Exact copy:
+- [x] **Step 2:** Run `python -m unittest tests.test_windows -v`. Expected: import error for `undo_status`.
+- [x] **Step 3:** Implement. Classic apps are automatic; Store apps are automatic only with a `store_id`. Print undo and warning lines in both `plan` and the `apply` confirmation. Exact copy:
   - `automatic`: `Undo: automatic restore available`
   - `manual`: `Undo: manual reinstall from the Microsoft Store`
   - `uncertain`: `Undo: may not be restorable`
   - Sticky Notes: `Back up or sync your notes first. Removing the app can delete notes stored on this PC.`
-- [ ] **Step 4:** Run the full suite. Expected: `OK`.
-- [ ] **Step 5:** Commit: `feat(windows): show undo status and data warnings`.
+- [x] **Step 4:** Run the full suite. Expected: `OK`.
+- [x] **Step 5:** Commit: `feat(windows): show undo status and data warnings`.
 
 ### Task 3: Protect Android data and user-installed apps
 
@@ -132,7 +134,7 @@ The first test goes in `WindowsPlannerTests`, the second in `WindowsCliTests`.
 - Consumes: `undo` constants and labels from Task 2.
 - Produces: `android.planner.undo_status(package: str, system: set[str]) -> str`; `build_plan(..., system: set[str] | None = None)`, where `None` disables the user-installed check.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 ```python
 def test_uninstall_fallback_keeps_data(self):
@@ -157,10 +159,10 @@ def test_user_installed_app_needs_explicit_selection(self):
 
 Extend `FakeAdb` with `system=None` and `system_packages(serial)`, which returns `system`, or every originally installed package when it is `None`. Add a CLI test with `system=set()`: the default JSON plan is empty, and `--only com.facebook.katana` plans it with `undo == "uncertain"`. Update any existing fallback assertion that expects no `-k`.
 
-- [ ] **Step 2:** Run `python -m unittest tests.test_android -v`. Expected: the new tests fail.
-- [ ] **Step 3:** Implement. Apply the user-installed check last, after protection, selection, exclusion and rating. Add `--user 0` to the `system_packages` query. Show undo status in plan text, plan JSON and the apply confirmation.
-- [ ] **Step 4:** Run the full suite. Expected: `OK`.
-- [ ] **Step 5:** Commit: `fix(android): protect app data and user-installed apps`.
+- [x] **Step 2:** Run `python -m unittest tests.test_android -v`. Expected: the new tests fail.
+- [x] **Step 3:** Implement. Apply the user-installed check last, after protection, selection, exclusion and rating. Add `--user 0` to the `system_packages` query. Show undo status in plan text, plan JSON and the apply confirmation.
+- [x] **Step 4:** Run the full suite. Expected: `OK`.
+- [x] **Step 5:** Commit: `fix(android): protect app data and user-installed apps`.
 
 ### Task 4: Keep applying after a failure
 
@@ -168,8 +170,8 @@ Extend `FakeAdb` with `system=None` and `system_packages(serial)`, which returns
 
 **Interfaces:** Produces backup key `not_attempted: list[dict]`, holding records in the same shape as `planned`. `remove_appx` now raises `WinHostError` on timeout instead of returning `False`.
 
-- [ ] **Step 1:** Extend the fakes. `FakeHost` gets `uninstall_raise: dict[str, BaseException]`; `FakeAdb` gets the same for packages. Raise the mapped exception after recording the call. `FakeAdb` also gets `disconnect_on: str | None`: for that package, empty `device_list` and return `(False, "error: device not found")`.
-- [ ] **Step 2: Write failing tests**
+- [x] **Step 1:** Extend the fakes. `FakeHost` gets `uninstall_raise: dict[str, BaseException]`; `FakeAdb` gets the same for packages. Raise the mapped exception after recording the call. `FakeAdb` also gets `disconnect_on: str | None`: for that package, empty `device_list` and return `(False, "error: device not found")`.
+- [x] **Step 2: Write failing tests**
 
 | Test | Setup | Required result |
 | --- | --- | --- |
@@ -179,15 +181,15 @@ Extend `FakeAdb` with `system=None` and `system_packages(serial)`, which returns
 | `test_disconnect_stops_apply` (Android) | First of three apps disconnects the phone | One uninstall call; one `failed`; two `not_attempted`; output contains `Phone disconnected` |
 | `test_ctrl_c_records_status` (both) | First of two apps raises `KeyboardInterrupt` and stays installed | Exit 130; first in `failed`; second in `not_attempted` |
 
-- [ ] **Step 3:** Run both platform test modules. Expected: the new tests fail.
-- [ ] **Step 4:** Implement these rules:
+- [x] **Step 3:** Run both platform test modules. Expected: the new tests fail.
+- [x] **Step 4:** Implement these rules:
   - Catch only `AdbError` or `WinHostError` as an app failure. Rescan, and count the app as removed only when it is confirmed absent.
   - After any Android failure, check that the serial is still listed with state `device`. If not, stop.
   - On `KeyboardInterrupt`, reconcile the current app, record the rest as not attempted, save, then re-raise.
   - Let `StateError` stop the run. Nothing more may be removed when it cannot be recorded.
   - Save the backup and state after each app. The summary includes the not-attempted count.
-- [ ] **Step 5:** Run the full suite. Expected: `OK`.
-- [ ] **Step 6:** Commit: `fix: record every apply outcome and continue after failures`.
+- [x] **Step 5:** Run the full suite. Expected: `OK`.
+- [x] **Step 6:** Commit: `fix: record every apply outcome and continue after failures`.
 
 ### Task 5: Make restore resilient
 
@@ -195,7 +197,7 @@ Extend `FakeAdb` with `system=None` and `system_packages(serial)`, which returns
 
 **Interfaces:** Consumes the fake exception pattern from Task 4. Add `install_raise` to both fakes, keyed by Store ID, winget ID or package.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 | Test | Setup | Required result |
 | --- | --- | --- |
@@ -204,22 +206,22 @@ Extend `FakeAdb` with `system=None` and `system_packages(serial)`, which returns
 | `test_restore_prints_reason` (Windows) | `install_fail` for News | Output contains `Reason: Store install failed` |
 | `test_restore_stops_on_disconnect` (Android) | Phone disconnects on the first of two | One install call; both stay in state; output contains `Phone disconnected` |
 
-- [ ] **Step 2:** Run both platform test modules. Expected: the new tests fail.
-- [ ] **Step 3:** Implement. Save state immediately after each change. Convert platform errors to that app's failure. Keep the Windows manual link and print `Reason: <message>` below it.
-- [ ] **Step 4:** Run the full suite. Expected: `OK`.
-- [ ] **Step 5:** Commit: `fix: make restore continue and save progress`.
+- [x] **Step 2:** Run both platform test modules. Expected: the new tests fail.
+- [x] **Step 3:** Implement. Save state immediately after each change. Convert platform errors to that app's failure. Keep the Windows manual link and print `Reason: <message>` below it.
+- [x] **Step 4:** Run the full suite. Expected: `OK`.
+- [x] **Step 5:** Commit: `fix: make restore continue and save progress`.
 
 ### Task 6: Documentation and CI
 
 **Files:** Create `.github/workflows/tests.yml`. Modify `README.md`, `CHANGELOG.md`, `docs/android.md`, `docs/windows.md`, `tests/test_catalog.py`.
 
-- [ ] **Step 1:** Add `test_readme_counts_match_catalogs`. Build these strings from the loaded catalogs and assert that each appears in `README.md`:
+- [x] **Step 1:** Add `test_readme_counts_match_catalogs`. Build these strings from the loaded catalogs and assert that each appears in `README.md`:
   - `{total} catalog packages: {safe} `safe`, {advanced} `advanced`, {unsafe} `unsafe`, {never} `never``
   - `{total} catalog apps: {appx} Store (Appx) packages + {win32} classic Win32 apps; {safe} `safe`, {advanced} `advanced`, {never} `never``
-- [ ] **Step 2:** Run `python -m unittest tests.test_catalog -v`. Expected: PASS, because the baseline counts are correct. Temporarily change one README count, confirm the test fails, then change it back.
-- [ ] **Step 3:** Update the docs. Explain the three undo statuses, the data warning, `not_attempted`, and that user-installed Android apps need `--only`. Replace the README's fixed unit test number with "Unit tests". Add an `Unreleased` changelog section.
-- [ ] **Step 4:** Add the workflow. Trigger on `push` and `pull_request`, with `permissions: contents: read`. Matrix: `ubuntu-latest` and `windows-latest`, Python `3.9` and `3.14`. Run `python -m unittest discover -s tests -t .`.
-- [ ] **Step 5:** Run the full suite, then `python -m debloat windows plan` (read-only). Expected: `OK`, and an undo line for each planned app.
-- [ ] **Step 6:** Commit: `ci: test on Windows and Linux and document undo status`.
+- [x] **Step 2:** Run `python -m unittest tests.test_catalog -v`. Expected: PASS, because the baseline counts are correct. Temporarily change one README count, confirm the test fails, then change it back.
+- [x] **Step 3:** Update the docs. Explain the three undo statuses, the data warning, `not_attempted`, and that user-installed Android apps need `--only`. Replace the README's fixed unit test number with "Unit tests". Add an `Unreleased` changelog section.
+- [x] **Step 4:** Add the workflow. Trigger on `push` and `pull_request`, with `permissions: contents: read`. Matrix: `ubuntu-latest` and `windows-latest`, Python `3.9` and `3.14`. Run `python -m unittest discover -s tests -t .`.
+- [x] **Step 5:** Run the full suite, then `python -m debloat windows plan` (read-only). Expected: `OK`, and an undo line for each planned app.
+- [x] **Step 6:** Commit: `ci: test on Windows and Linux and document undo status`.
 
 CI is verified only after the user approves a push and the workflow passes on GitHub.
