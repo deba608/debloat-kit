@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "debloat-kit"
-version = "0.1.0"
+version = "0.2.0"
 description = "Safely remove preinstalled bloatware from Android phones and Windows PCs."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -30,4 +30,4 @@ Repository = "https://github.com/deba608/debloat-kit"
 include = ["debloat*"]
 
 [tool.setuptools.package-data]
-debloat = ["data/*.json"]
+debloat = ["data/*.json", "ui/static/*", "ui/static/js/*"]
