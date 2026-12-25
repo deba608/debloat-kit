@@ -25,6 +25,7 @@ exit 0
       "can_background": true,
       "can_restrict": false,
       "check": true,
+      "subgroup": "Ads and promos",
       "code": "A1"
     }
   ],
@@ -42,6 +43,7 @@ exit 0
       "can_background": true,
       "can_restrict": false,
       "check": true,
+      "subgroup": "Games and partner apps",
       "code": "R1"
     },
     {
@@ -57,6 +59,7 @@ exit 0
       "can_background": true,
       "can_restrict": false,
       "check": true,
+      "subgroup": "Phone-maker extras and other apps",
       "code": "P1"
     },
     {
@@ -72,6 +75,7 @@ exit 0
       "can_background": true,
       "can_restrict": false,
       "check": true,
+      "subgroup": "Phone-maker extras and other apps",
       "code": "C1"
     },
     {
@@ -87,6 +91,7 @@ exit 0
       "can_background": false,
       "can_restrict": false,
       "check": true,
+      "subgroup": "Phone-maker extras and other apps",
       "code": "K1"
     },
     {
@@ -102,6 +107,7 @@ exit 0
       "can_background": false,
       "can_restrict": false,
       "check": true,
+      "subgroup": "Phone-maker extras and other apps",
       "code": "K2"
     },
     {
@@ -117,6 +123,7 @@ exit 0
       "can_background": false,
       "can_restrict": false,
       "check": true,
+      "subgroup": "Phone-maker extras and other apps",
       "code": "K3"
     }
   ]

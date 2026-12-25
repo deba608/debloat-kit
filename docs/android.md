@@ -12,7 +12,7 @@ For offline setup or an existing installation, choose **Set up manually**. Extra
 
 **Save folder and check** stores the path in `~/.debloat-kit/settings.json` (or under `DEBLOAT_HOME`). Both interfaces check the `ADB` environment variable first, then the saved folder, then `PATH`. Clear an outdated override before trying again.
 
-Enable USB debugging, connect with a data cable, unlock the phone and approve this computer. Select **Check again**. If multiple phones appear, match the serial number before choosing **Use phone**. Only safe system apps start selected. Other apps may be your own installations and may require a fresh download. Read the restore status before confirming removal.
+Enable USB debugging, connect with a data cable, unlock the phone and approve this computer. Select **Check again**. If multiple phones have identical labels, disconnect the others before choosing **Use phone**. Only Group A starts selected. Other apps may be your own installations and may require a fresh download. Choose **Review changes**. **Apply and keep data** is the default. **Delete data and apply** permanently deletes app data and cache for the selected uninstalls. The choice resets every round.
 
 Keep the phone connected. If interrupted, reconnect the same phone and check **History**. Restart after removal, test calls and messages and turn off USB debugging when finished.
 
@@ -56,7 +56,7 @@ Undo is the reverse:
 adb shell cmd package install-existing --user 0 <package>
 ```
 
-That reinstalls the factory version of the app for user 0. Debloat Kit runs both of these for you, with fallbacks if one form is not supported, and records what it removed so you can restore with one command.
+This restores a system app for user 0 when the package still exists. Apps marked † require a fresh download. On older Android versions without install-existing, system apps are disabled or hidden instead.
 
 **The catch:** because the APK is not deleted from the system partition, you only reclaim the space used by the app's **data and updates**, not its full installed size. In exchange, removal is fast and reversible. A factory reset also brings every app back.
 
@@ -74,7 +74,7 @@ Read these before touching anything:
 6. **Keep the phone unlocked and connected** while `apply` runs. If a USB connection drops, the operation simply stops at that package; reconnect and rerun `plan`/`apply` to continue with what is left.
 7. **Do not use `pm uninstall` without `--user 0`**, and do not follow random lists of "safe to remove" packages from the internet without checking. Debloat Kit's guard exists for a reason.
 8. **Back up what matters** (photos, messages, authenticator seeds) before any maintenance on your phone, even though this tool does not wipe data.
-9. **Review first.** `plan` is always read-only. When in doubt, share the `plan --json` output in an issue before applying.
+9. **Review first.** `plan` is always read-only. Keep raw inventories and backups private. Review app names before sharing any report.
 
 ---
 
@@ -249,78 +249,33 @@ never      com.google.android.gms                    Google Play services
 ```
 
 - Only packages present both on the phone and in the catalog are listed (sorted `safe` → `advanced` → `unsafe` → `never`).
-- `--all` lists every installed package; ones not in the catalog are shown with rating `unknown`. The tool will never remove those.
+- `--all` lists every installed package; ones not in the catalog are shown with rating `unknown`. The guided review may identify additional packages using its own rules.
 - `--json` prints the same data as JSON for scripts.
 
-### 3. `plan` — preview exactly what would be removed
+### 3. `plan` — preview the guided review
 
 ```bash
 debloat android plan --profile safe
 ```
 
-```text
-Device: Samsung SM-G991B (Android 14) [R58M123ABC]
-Profile: safe
+The preview reads the phone and saves a local session report. It does not change the phone. The guided review checks installed apps, protected roles and the local catalog. It also tries to download the public UAD-ng list for ratings and dependency checks. If unavailable, the review flags the missing checks.
 
-Will remove (12):
-  [safe] com.facebook.katana - Facebook
-         Preinstalled social app; OS features do not depend on it.
-         Undo: automatic restore available
-  ...
+Group A contains the default actions for `go`. Other groups require an explicit selection. Read each action, including restrictions and changes to notifications. The JSON preview lists group A in `planned`. The `skipped` list includes optional choices and protected apps. See [Profiles and filters](#profiles---only-and---exclude).
 
-Won't remove (9):
-  [advanced] com.google.android.apps.photos - Google Photos: advanced rating - use --profile advanced
-  [never] com.google.android.gms - Google Play services: protected core package
-  ...
+### 4. `apply` — review and confirm
 
-Plan: 12 to remove, 9 skipped. Nothing has been changed.
-Review the list, then run: debloat android apply
-```
-
-`plan` is **read-only**. It re-reads the installed package list every time, so it always reflects the phone right now.
-
-Apps that did not come with the phone are skipped as `not preinstalled`. To remove one, name it with `--only <package>`. Its plan line then says `Undo: may not be restorable`, because the phone keeps no factory copy to reinstall.
-
-If you want something kept, add `--exclude <package>`. If you want only a couple of specific packages, add `--only <package>`. See [Profiles, `--only`, and `--exclude`](#profiles---only-and---exclude).
-
-### 4. `apply` — do it
-
-Use **the same flags** you previewed:
+Use the same flags you previewed.
 
 ```bash
 debloat android apply --profile safe
 ```
 
-The tool prints the planned list again and asks:
+1. Review the fresh list. Use the IDs shown for this round, such as `R1 + R2`, or enter `go` for group A. Choose personal apps individually. Enter `cancel` to stop.
+2. Check the exact packages and actions. Enter `apply` to keep data by default. **Delete data permanently removes app data and cache.** Rollback cannot recover them. Android requires fresh approval and rejects `--yes`.
+3. Keep the phone connected. If an action fails, review any offered alternatives separately. Check the session's `removal_log.csv` for results. If disconnected, check the phone before retrying.
+4. Allow the restart when ready. Check calls, messages, connectivity, camera, notifications and other essential functions. Choose `undo` to reverse supported actions from this round, or `ok` to continue. Each additional round needs a new review.
 
-```text
-Type 'apply' to continue:
-```
-
-Type `apply` and press Enter. Anything else aborts without changing the phone.
-
-Then, for each package:
-
-```text
-[removed] com.facebook.katana (Facebook)
-[removed] com.facebook.appmanager (Facebook App Manager)
-...
-```
-
-Before the first removal, Debloat Kit writes a backup to `~/.debloat-kit/backups/backup-android-<serial>-<YYYYMMDDTHHMMSS>.json` (for example `backup-android-R58M123ABC-20261225T101500.json`) and updates it after every package. Successful removals are also recorded in `~/.debloat-kit/state.json` under this phone's serial.
-
-If a package cannot be removed, it is printed as `[failed] <package>: <message>`, recorded in the backup's `failed` list, and `apply` finishes with exit code 1. The rest of the list still runs.
-
-If the phone disconnects or you press Ctrl+C, `apply` stops and saves the remaining packages in the backup's `not_attempted` list. A failure marked `status unknown` means the phone could not be checked afterwards; run `scan` to see whether the app is still there.
-
-After `apply`:
-
-1. **Reboot the phone.**
-2. Test the basics: calls, SMS, mobile data, Wi-Fi, Bluetooth, camera, gallery, keyboard, notifications, alarm, Play Store.
-3. Use the phone normally for a day or two before removing anything else.
-4. If you are happy and want more, run `plan --profile advanced` and use `--only`/`--exclude` to pick carefully.
-
-> Use `--yes` only for scripts where you have already reviewed the exact plan (`plan` output or `--json`). It skips the typing prompt but not the backup.
+Keep the session folder and the backups under `~/.debloat-kit` (or `DEBLOAT_HOME`). From the session folder, run `.\rollback-1.bat "SERIAL"` on Windows or `sh rollback-1.sh "SERIAL"` on macOS/Linux for round one. Replace the number with the intended round and SERIAL with the original serial from `adb devices`. Unnumbered scripts cover all rounds. Review the commands before use. Downloaded apps may need manual reinstallation. ADB recovery requires a reachable, authorized device.
 
 ### 5. `restore` — undo
 
@@ -351,10 +306,10 @@ debloat android restore --backup ~/.debloat-kit/backups/backup-android-R58M123AB
 | Profile | What it selects |
 | --- | --- |
 | `--profile minimal` | Only preinstalled, safe-rated ads and analytics. The current catalog covers Xiaomi MSA and MIUI Analytics. |
-| `--profile safe` (default) | Only packages rated `safe`. |
-| `--profile advanced` | Packages rated `safe` and `advanced`. |
+| `--profile safe` (default) | Excludes advanced and expert choices. Review each suggested action. |
+| `--profile advanced` | Also offers advanced and expert choices. Protected apps stay locked. |
 
-On Android, both `plan` and `apply` accept `--category NAME`. Repeat the flag to include any of the named categories. A package must also match the profile and any `--only` list. Exclusions always win. An unknown category stops the command and lists valid names. Use `debloat android scan --json` to see the category of each installed catalog app.
+On Android, both `plan` and `apply` accept `--category NAME`. Repeat the flag to include any of the named categories. A package must also match the profile and any `--only` list. Exclusions always win. An unknown category stops the command. Use `debloat android scan --json` to see the category of each installed catalog app.
 
 The minimal profile uses the `ads` category. It can return an empty plan, especially on other manufacturers’ phones. Even with `--only`, minimal skips user-installed apps. Review the plan and use the suggested apply command to keep the same filters.
 
@@ -419,6 +374,13 @@ Notes:
 
 ## Restoring apps
 
+For the full session use its rollback script from the session directory. Replace SERIAL with the original identifier printed by adb devices. The scripts check the target and undo the latest changes first. Use rollback-2 instead of rollback to undo only round 2.
+
+    .\rollback.bat "SERIAL"           # Windows
+    sh rollback.sh "SERIAL"           # macOS or Linux
+
+If Android is stuck at startup and ADB still works, run rollback and reboot. A factory reset erases user data. Store settings and home shortcuts can require manual recovery. Check the comments in the script.
+
 Three ways to restore, in order of convenience:
 
 | Situation | Command |
@@ -458,13 +420,9 @@ adb shell pm list packages --user 0 | grep -E "facebook|samsung"
 # 3. Remove one app for user 0
 adb shell pm uninstall -k --user 0 com.facebook.katana
 
-# If that fails, try:
-adb shell cmd package uninstall -k --user 0 com.facebook.katana
 
 # 4. Restore it
 adb shell cmd package install-existing --user 0 com.facebook.katana
-# If that fails:
-adb shell pm install-existing --user 0 com.facebook.katana
 
 # 5. Verify
 adb shell pm list packages --user 0 | Select-String "com.facebook.katana"
@@ -527,7 +485,7 @@ Other OEMs (Huawei/Honor, OPPO, vivo, Realme, OnePlus, Motorola, Sony, Nothing, 
 | `[failed]` during `restore` | Package not on this firmware, or USB dropped. | Replug and retry; try the manual `cmd package install-existing`; Play Store for normal apps; factory reset as a last resort. |
 | Phone booted to a black screen / no launcher (manual removal only) | Launcher was removed by hand. | With USB debugging still enabled: `adb shell cmd package install-existing --user 0 <launcher-package>` from a PC. Otherwise a factory reset is usually needed. |
 | Battery not charging / phone very warm during `apply` | Usually unrelated; ADB work is light. | Pause, let the phone cool, keep it away from launchers/optimizers. |
-| PowerShell: `input` prompt looks stuck in some IDE terminals | `apply` waits for typing `apply`. | Run in a normal PowerShell/terminal window, or use `--yes` after reviewing the plan. |
+| PowerShell: `input` prompt looks stuck in some IDE terminals | `apply` waits for typing `apply`. | Run in a normal PowerShell or terminal window and follow the review prompts. |
 
 ---
 

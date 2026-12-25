@@ -416,11 +416,11 @@ export function history(state, actions) {
 
 // A step is issued once by the server. Never persist Android choices across reviews.
 export function android({ page }, actions) {
-  const titles = { optimize: "Optimize apps", review: "Review Android apps", confirm: "Confirm changes", refused: "Apps that declined changes",
+  const titles = { retry: "Check disabled apps", optimize: "Optimize apps", review: "Review Android apps", confirm: "Confirm changes", refused: "Apps that declined changes",
     restart: "Restart your phone", health: "Check your phone", manual: "Finish in Settings",
     report: "Your Android report", done: "Session ended" };
-  const labels = { apply: "Apply", "delete data": "Delete data and apply", cancel: "Cancel",
-    restart: "Restart now", stop: "Stop here", ok: "Checks passed", undo: "Undo this round", done: "Done", yes: "Review more apps", no: "Finish" };
+  const labels = { retry: "Retry once", apply: "Apply", "delete data": "Delete data and apply", cancel: "Cancel",
+    restart: "Restart now", stop: "Stop here", ok: "Checks passed", "undo tier": "Undo latest group", undo: "Undo this round", done: "Done", yes: "Review more apps", no: "Finish" };
   const view = [intro(titles[page.kind])];
   const bar = [];
   const prose = (text) => h("div", { class: "guide-copy" }, text);
@@ -462,6 +462,17 @@ export function android({ page }, actions) {
       const answer = h("input", { type: "text", "aria-label": "Fallback numbers", placeholder: "all, none or numbers" });
       view.push(answer);
       bar.push(button("Leave unchanged", () => actions.answer("none")), button("Continue", () => actions.answer(answer.value), "main"));
+    }
+    if (page.kind === "confirm" && page.choices.includes("delete data")) {
+      const removeData = h("input", { type: "checkbox" });
+      const apply = button("Apply and keep data", () => actions.answer(removeData.checked ? "delete data" : "apply"), "main");
+      removeData.addEventListener("change", () => {
+        apply.textContent = removeData.checked ? "Delete data and apply" : "Apply and keep data";
+      });
+      view.push(h("label", { class: "guide-app" }, removeData,
+        h("span", {}, h("strong", {}, "Permanently delete data and cache"),
+          h("small", {}, "For every uninstall this round. Rollback cannot recover this data."))));
+      return { view, bar: [button("Cancel", () => actions.answer("cancel")), apply] };
     }
     if (page.kind === "done") bar.push(button("Devices", actions.start, "main"));
     for (const choice of page.choices) {

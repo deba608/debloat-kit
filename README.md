@@ -87,11 +87,18 @@ debloat --version
 debloat ui
 ```
 
-This opens a page where you choose apps, review the list, remove them, and bring them back from History. It follows the same safety rules as the commands below. Only this PC can reach the page, and Debloat Kit closes by itself about two minutes after you close it. Choose **Use this PC** or [connect a phone](docs/android.md#android-in-the-browser). Check the serial number when several phones are connected.
+This opens a page where you choose apps, review the list, remove them, and bring them back from History. It follows the same safety rules as the commands below. Only this PC can reach the page, and Debloat Kit closes by itself about two minutes after you close it. Choose **Use this PC** or [connect a phone](docs/android.md#android-in-the-browser). If several phones have the same model, disconnect the others before selecting one.
 
 If ADB is missing, choose **Set up Android** and review the Android SDK license and choose **Agree and install ADB** to download and verify Google Platform-Tools for your user account. You can also choose **Set up manually** to use an existing installation.
 
-### Android in 30 seconds
+### Android guided review
+
+The current source uses the same Android review in the CLI and browser. Existing release binaries may predate this workflow. Android checks user 0, essential roles, device management and the UAD-ng list. Only Group A starts selected. Check the review before approving any changes. The CLI rejects unattended Android `--yes`.
+
+**Keep data** is the default for each round. Choose **Delete data and apply** in the browser or enter `delete data` at confirmation only if you want to erase data and cache for all uninstalls in this round. Rollback cannot recover deleted data. Downloaded apps may need reinstallation even when you keep data.
+
+Each session stores a review, measurements, change log, rollback scripts and final report under the private Debloat Kit home folder. Keep the raw files private. To recover, run the numbered rollback script with the phone identifier from `adb devices`. See the [Android guide](docs/android.md) for details.
+
 
 1. Enable **Developer options → USB debugging** on the phone, plug it in, and accept the **Allow USB debugging?** prompt.
 2. Make sure `adb devices` lists your phone as `device` (install [Platform-Tools](https://developer.android.com/tools/releases/platform-tools) if needed).
@@ -102,7 +109,7 @@ debloat android doctor
 debloat android scan
 debloat android plan --profile safe
 debloat android apply              # asks you to type 'apply'
-debloat android restore --all      # undo everything recorded for this device
+debloat android restore --all      # restore recorded system app uninstalls
 ```
 
 Full walkthrough (drivers, wireless ADB, no-PC use, manual commands, troubleshooting): **[docs/android.md](docs/android.md)**

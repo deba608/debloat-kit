@@ -1,7 +1,9 @@
 """Apply reviewed Android actions, recording undo commands before each mutation."""
+
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import re
 import shlex
@@ -44,32 +46,69 @@ class Actions:
 
     def log(self, package, group, action, result):
         with self.csv.open("a", encoding="utf8", newline="") as stream:
-            csv.writer(stream).writerow([datetime.now().isoformat(timespec="seconds"),
-                                         package, group, action, result.replace(self.serial, "[device]")])
+            csv.writer(stream).writerow(
+                [
+                    datetime.now().isoformat(timespec="seconds"),
+                    package,
+                    group,
+                    action,
+                    result.replace(self.serial, "[device]"),
+                ]
+            )
 
     def _save(self, commands, comment=""):
         # Replace each script atomically. A failed write aborts before phone changes.
-        path = str(getattr(self.adb, "executable", None) or "adb").replace("%", "%%")
+        path = str(getattr(self.adb, "executable", None) or "adb")
         if self.serial in path:
             path = "adb"
         if any(c in path for c in '"\r\n'):
             raise AdbError("Invalid ADB path")
+        digest = hashlib.sha256(self.serial.encode("utf8")).hexdigest()
+        bat_path = path.replace("%", "%%")
         for bat in (False, True):
-            file = self.folder / ("rollback.bat" if bat else "rollback.sh")
-            header = (["@echo off", "setlocal DisableDelayedExpansion", "set ANDROID_SERIAL=", "set ADB=adb", f'if exist "{path}" set ADB="{path}"']
-                      if bat else ["#!/bin/sh", "unset ANDROID_SERIAL"])
-            previous = file.read_text(encoding="utf8").splitlines() if file.exists() else header
-            if previous[:len(header)] != header:
-                raise AdbError(f"Unexpected rollback header in {file}")
-            prefix = "%ADB%" if bat else "adb"
+            if bat:
+                header = [
+                    "@echo off",
+                    "setlocal DisableDelayedExpansion",
+                    "set ANDROID_SERIAL=",
+                    'set "ANDROID_SERIAL=%~1"',
+                    "if not defined ANDROID_SERIAL (echo Pass the reviewed device serial. & exit /b 2)",
+                    'powershell.exe -NoProfile -NonInteractive -Command "'
+                    "$b=[Text.Encoding]::UTF8.GetBytes($env:ANDROID_SERIAL); "
+                    "$h=[Security.Cryptography.SHA256]::Create().ComputeHash($b); "
+                    f"if ([BitConverter]::ToString($h).Replace('-', '') -ne '{digest}') {{exit 2}}" + '"',
+                    "if errorlevel 1 (echo Device verification failed. & exit /b 2)",
+                    f'set "ADB={bat_path}"',
+                ]
+                prefix = '"%ADB%" -s "%ANDROID_SERIAL%"'
+            else:
+                header = [
+                    "#!/bin/sh",
+                    "unset ANDROID_SERIAL",
+                    "set -eu",
+                    'serial="${1:?Pass the reviewed device serial}"',
+                    "if command -v sha256sum >/dev/null 2>&1; then",
+                    '    hash=$(printf %s "$serial" | sha256sum)',
+                    "else",
+                    '    hash=$(printf %s "$serial" | shasum -a 256)',
+                    "fi",
+                    f'[ "${{hash%% *}}" = "{digest}" ] || {{ echo "Device verification failed." >&2; exit 2; }}',
+                    f"ADB={shlex.quote(path)}",
+                ]
+                prefix = '"$ADB" -s "$serial"'
             lines = [f'{prefix} shell "{cmd}"' for cmd in commands]
             if comment:
-                comment = comment.replace(self.serial, "[device]")
-                lines.insert(0, ("REM " if bat else "# ") + re.sub(r"[^\w .,()/:-]", " ", comment))
-            data = ("\r\n" if bat else "\n").join(header + lines + previous[len(header):] + [""])
-            tmp = file.with_suffix(file.suffix + ".tmp")
-            tmp.write_bytes(data.encode("utf8"))
-            tmp.replace(file)
+                text = comment.replace(self.serial, "[device]")
+                lines.insert(0, ("REM " if bat else "# ") + re.sub(r"[^\w .,()/:-]", " ", text))
+            for stem in ("rollback", f"rollback-{self.info.get('round_no', 1)}"):
+                file = self.folder / (stem + (".bat" if bat else ".sh"))
+                previous = file.read_text(encoding="utf8").splitlines() if file.exists() else header
+                if previous[: len(header)] != header:
+                    raise AdbError(f"Unexpected rollback header in {file}")
+                data = ("\r\n" if bat else "\n").join(header + lines + previous[len(header) :] + [""])
+                tmp = file.with_suffix(file.suffix + ".tmp")
+                tmp.write_bytes(data.encode("utf8"))
+                tmp.replace(file)
 
     def comment(self, text):
         self._save([], text)
@@ -82,12 +121,21 @@ class Actions:
                 proc = self.adb.shell(self.serial, command, check=False)
         except AdbError as exc:
             raise AdbError(str(exc).replace(self.serial, "[device]")) from None
-        output = "\n".join(line for line in f"{proc.stdout or ''}\n{proc.stderr or ''}".splitlines()
-                           if not line.startswith("* daemon ")).strip()
-        if re.search(r"no devices|device .*not found|device (?:offline|unauthorized)|"
-                     r"error: (?:closed|disconnected)|transport error", output, re.I):
+        output = "\n".join(
+            line
+            for line in f"{proc.stdout or ''}\n{proc.stderr or ''}".splitlines()
+            if not line.startswith("* daemon ")
+        ).strip()
+        if re.search(
+            r"no devices|device .*not found|device (?:offline|unauthorized)|"
+            r"error: (?:closed|disconnected)|transport error",
+            output,
+            re.I,
+        ):
             raise AdbError("Phone disconnected. Check USB debugging before continuing.")
-        if proc.returncode or re.search(r"(?im)^\s*(?:Error:|Failure|Exception|java\.\w+\.\w*Exception)", output):
+        if proc.returncode or re.search(
+            r"(?im)^\s*(?:Error:|Failure|Exception|java\.\w+\.\w*Exception)", output
+        ):
             raise Refusal(output.replace(self.serial, "[device]") or f"ADB exit {proc.returncode}")
         return output
 
@@ -165,8 +213,10 @@ class Actions:
             try:
                 revoke, fixed = self._permission(p)
                 if revoke:
-                    undo += [f"pm clear-permission-flags {p} {_PERMISSION} user-set user-fixed",
-                             f"pm grant {p} {_PERMISSION}"]
+                    undo += [
+                        f"pm clear-permission-flags {p} {_PERMISSION} user-set user-fixed",
+                        f"pm grant {p} {_PERMISSION}",
+                    ]
                 elif not fixed:
                     errors.append("Notifications already denied without USER_FIXED")
             except Refusal as exc:
@@ -229,13 +279,23 @@ class Actions:
         pending = [dict(row) for row in rows if row["action"] != "keep"]
         pending.sort(key=lambda row: _ORDER.index(row["group"]))
         refused, failed, success = [], [], 0
+        blocked = {}
         for index, row in enumerate(pending):
             p, group, action = row["package"], row["group"], row["action"]
-            if (not _NAME.fullmatch(p) or p not in self.info["installed"] or
-                    p in self.info["protected"] or is_protected(p) or
-                    (p in self.info["disabled"] and action not in {"mute", "uninstall"})
-                    or (action == "background" and not row.get("can_background", group == "C"))
-                    or (action == "mute" and group != "A4")):
+            if action in {"uninstall", "disable", "hide"} and p in blocked:
+                self.log(p, group, action, blocked[p])
+                if self.on_failure:
+                    self.on_failure(row, blocked[p])
+                continue
+            if (
+                not _NAME.fullmatch(p)
+                or p not in self.info["installed"]
+                or p in self.info["protected"]
+                or is_protected(p)
+                or (p in self.info["disabled"] and action not in {"mute", "uninstall"})
+                or (action == "background" and not row.get("can_background", group == "C"))
+                or (action == "mute" and group != "A4")
+            ):
                 self.log(p, group, action, "Skipped: protected, already off or ineligible")
                 continue
             if action == "uninstall":
@@ -255,6 +315,14 @@ class Actions:
                 else:
                     raise AdbError("Unknown action")
             except (KeyboardInterrupt, AdbError, Refusal) as exc:
+                if action in {"disable", "hide"} and isinstance(exc, AdbError) and "timed out" in str(exc):
+                    error = (
+                        "Change timed out. Check the phone and review the rollback script before continuing."
+                    )
+                    self.log(p, group, action, error)
+                    if self.on_failure:
+                        self.on_failure(row, error)
+                    raise AdbError(error) from exc
                 interrupted = isinstance(exc, KeyboardInterrupt)
                 if self.on_failure and action == "uninstall":
                     # A transport timeout can occur after package manager completed.
@@ -267,7 +335,11 @@ class Actions:
                     except AdbError:
                         pass
                     if status is False:
-                        undo = [] if p in self.info["downloaded"] else [f"cmd package install-existing --user 0 {p}"]
+                        undo = (
+                            []
+                            if p in self.info["downloaded"]
+                            else [f"cmd package install-existing --user 0 {p}"]
+                        )
                         self._undo.insert(0, (p, undo))
                         self.log(p, group, action, "Success")
                         self.successes.append(row)
@@ -288,12 +360,20 @@ class Actions:
                 if interrupted or (isinstance(exc, AdbError) and "timed out" not in str(exc)):
                     self.log(p, group, action, str(exc) or "Interrupted")
                     raise
-                if self.on_failure and not any(d.serial == self.serial and d.state=="device" for d in self.adb.devices()):
+                if self.on_failure and not any(
+                    d.serial == self.serial and d.state == "device" for d in self.adb.devices()
+                ):
                     raise AdbError("Phone disconnected. Reconnect and review the remaining apps.")
 
                 why = str(exc).replace(self.serial, "[device]")
                 self.log(p, group, action, why)
                 failed.append((p, why))
+                if self.info.get("uad") and action in {"uninstall", "disable", "hide"}:
+                    from .policy import REMOVE, dependencies
+
+                    remaining = {r["package"] for r in pending[index + 1 :] if r["action"] in REMOVE}
+                    gone = {r["package"] for r in self.successes if r["action"] in REMOVE}
+                    blocked = dependencies(remaining, self.info["installed"] - gone, self.info["uad"])
                 if "not installed for 0" in why:
                     continue
                 # An unrecognized response is not permission to try a different mutation.
@@ -307,19 +387,31 @@ class Actions:
                         self.log(p, group, "verify", str(check))
                         continue
                 if action == "uninstall" and group == "A4":
-                    pending.insert(index + 1, dict(row, action="mute",
-                                                  non_disable="non-disable" in why))
+                    pending.insert(index + 1, dict(row, action="mute", non_disable="non-disable" in why))
                 elif "non-disable" in why or "new state: default" in why or row.get("non_disable"):
                     continue
-                elif action == "uninstall" and p not in self.info["disabled"] and re.search(
+                elif (
+                    action == "uninstall"
+                    and p not in self.info["disabled"]
+                    and re.search(
                         "-1000|DELETE_FAILED_INTERNAL_ERROR|DELETE_FAILED_USER_RESTRICTED|only root can delete",
-                        why, re.I):
+                        why,
+                        re.I,
+                    )
+                ):
                     refused.append(dict(row, action=self.off))
-                elif (action == "mute" and self.blocked and "com.android.vending" in self.info["installed"]
-                      and row.get("can_background")):
+                elif (
+                    action == "mute"
+                    and self.blocked
+                    and "com.android.vending" in self.info["installed"]
+                    and row.get("can_background")
+                ):
                     refused.append(dict(row, action=self.off))
-                elif (action == "disable" and row.get("can_background")
-                      and re.search("cannot change component state|cannot disable", why, re.I)):
+                elif (
+                    action == "disable"
+                    and row.get("can_background")
+                    and re.search("cannot change component state|cannot disable", why, re.I)
+                ):
                     refused.append(dict(row, action="background"))
             else:
                 self.log(p, group, action, "Success")
@@ -332,10 +424,12 @@ class Actions:
             print(f"{package}: {message}")
         return refused
 
-    def recover(self):
+    def recover(self, packages=None):
         """After approval, undo only this round. Never execute files from disk."""
         failures = []
         for p, commands in self._undo:
+            if packages is not None and p not in packages:
+                continue
             if not commands:
                 print(f"Reinstall {p} from Google Play.")
                 continue
@@ -360,11 +454,16 @@ class Actions:
                     self.log(p, "Recovery", "restore", "Success")
                     if self.on_restore and command.startswith("cmd package install-existing"):
                         self.on_restore(p)
-        self.successes.clear()
-        self._buckets.clear()
         if failures:
             raise AdbError("Check rollback manually. " + "\n".join(failures))
-        self._undo.clear()
+        if packages is None:
+            self.successes.clear()
+            self._buckets.clear()
+            self._undo.clear()
+        else:
+            self.successes[:] = [r for r in self.successes if r["package"] not in packages]
+            self._buckets.difference_update(packages)
+            self._undo[:] = [(p, commands) for p, commands in self._undo if p not in packages]
 
     def retry(self, rows):
         if not rows:
@@ -424,8 +523,11 @@ class Actions:
                         raise
                     self.log(p, "C", "bucket", "Success")
             disabled = self._packages("-d")
-            retry = {r["package"]: r for r in self.successes
-                     if r["action"] == "disable" and r["package"] not in disabled}
+            retry = {
+                r["package"]: r
+                for r in self.successes
+                if r["action"] == "disable" and r["package"] not in disabled
+            }
             self.retry(list(retry.values()))
         except (Refusal, AdbError) as exc:
             raise AdbError(str(exc).replace(self.serial, "[device]")) from None
@@ -485,8 +587,11 @@ class Actions:
         if self.sdk < 24:
             print("Optimization unavailable before Android 7.")
             return
-        available = self.info["installed"] - self.info["disabled"] - {
-            r["package"] for r in self.successes if r["action"] in ("disable", "hide", "uninstall")}
+        available = (
+            self.info["installed"]
+            - self.info["disabled"]
+            - {r["package"] for r in self.successes if r["action"] in ("disable", "hide", "uninstall")}
+        )
         if len(o2) > 10 or any(p not in available or not _NAME.fullmatch(p) for p in o2):
             raise AdbError("Choose at most ten installed, enabled apps")
         apps = {}
@@ -538,7 +643,9 @@ class Actions:
             target = "benchmark"
             self._benchmark(apps, "after")
             dex = self._shell("dumpsys package dexopt")
-            (self.folder / "dexopt_after.txt").write_text(dex.replace(self.serial, "[device]"), encoding="utf8")
+            (self.folder / "dexopt_after.txt").write_text(
+                dex.replace(self.serial, "[device]"), encoding="utf8"
+            )
         except (Refusal, AdbError) as exc:
             self.log(target, "Optimize", "stop", str(exc))
             print("Optimization stopped. " + str(exc).replace(self.serial, "[device]"))

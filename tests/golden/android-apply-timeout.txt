@@ -12,10 +12,12 @@ UAD-ng unavailable. Local ratings are unverified. Remote dependency checks unava
 No eligible Glance feed. Checked names, descriptions and com.glance.internet, com.glance.lockscreenM, com.inmobi.weather, com.inmobi.installer, com.miui.android.fashiongallery, com.mfashiongallery.emag, com.heytap.pictorial, com.haokan.pictorial, com.vivo.magazine, com.transsion.magazineservice.hios, com.transsion.magazineservice.xos, com.huawei.magazine, com.hihonor.magazine, com.taboola.mip, com.taboola.scoop, com.samsung.android.dynamiclock
 
 Lock-screen feeds, ads and stores (1)
+Ads and promos
 A1  Facebook App Manager (AI) [uninstall] Ad service or promotional installer. Offers may stop.
 
 Recommended (1)
 Check these first · R1 Facebook
+Games and partner apps
 R1  Facebook (AI) [uninstall] Partner preload. You lose the app and may need to sign in again.
 
 Advanced (0)
@@ -26,12 +28,13 @@ Probably yours · not suggested (1)
 P1  Netflix † (AI) [uninstall] You may use this app. Reinstallation may require signing in again.
 
 Optional background limits (1)
+Notifications may arrive late or only when you open the app.
 C1  Netflix † (AI) [background] Background updates and notifications may arrive late.
 
 Kept for safety (3)
 Android, Google Photos, Google Play services
 Protected roles · com.google.android.apps.photos
-O1  Optimize apps now (5–20 minutes, may warm phone). Verify entries · 0
+O1  Optimize apps now (5–20 minutes, may warm phone). Verify entries · not measured
 O2  Speed-compile up to ten named packages. Uses extra storage.
 
 Choose go for A, go + all Recommended, go except A2, or specific IDs like R1 + V2 + C1.
@@ -44,10 +47,11 @@ Apply keeps data and cache by default. Delete data permanently deletes app data 
 One restart follows changes. Keep the phone connected.
 1 changes verified, 1 failed.
 com.facebook.katana: ADB command timed out
-Changes logged in <SESSION>/. Restart once now. If the phone cannot boot, reconnect and run rollback.bat or sh rollback.sh.
+Changes logged in <SESSION>/. Restart once now. For this round, run .\rollback-1.bat "SERIAL" on Windows or sh rollback-1.sh "SERIAL" on macOS/Linux. Replace SERIAL with the reviewed phone serial from adb devices. The unnumbered scripts cover all rounds. Recovery requires an authorized ADB connection.
 Restarting the phone once. Keep the USB cable connected.
 Unlock the phone. Check PIN, face and fingerprint, wallpaper without stories, home and widgets, quick settings, Back/Home/Recents, incoming and outgoing calls and SMS, caller ID, mobile data, Wi-Fi, Bluetooth, camera photos and video, gallery, messaging notifications, Play Store updates, alarms, banking and PIN entry, and system updates. Some banking apps require debugging off.
 Enter ok if everything works, or undo to roll back this round and restart.
+Undo tier restores only A · com.facebook.appmanager
 # Prompt version <DATE>.2 · samsung SM-G991B · <DATE>
 
 ## Round 1
@@ -83,11 +87,19 @@ RAM before restart and after startup includes different background work. Missing
 
 Confirm that lock-screen stories are gone. In Settings > Lock screen, turn off Glance, Magazine, Carousel or Wallpaper services. For remaining stores use Settings > Apps > Notifications. Check store settings for recommendations and sponsored shortcuts.
 
+Lock screen > Wallpaper services > None. Check Customization Service and Galaxy Store marketing notifications.
+
+For pop-ups check Special app access > Display over other apps. For blocked background controls open Apps > Battery > Restricted.
+
+Remove leftover sponsored shortcuts from Home without opening them. Real installed games appear in the package list.
+
 Try Settings > Accessibility > Remove animations. System updates can bring apps back.
 
-Session files in <SESSION>/ · battery_after.txt, battery_before.txt, dexopt_before.txt, df_after.txt, df_before.txt, diskstats_before.txt, meminfo_after.txt, meminfo_before.txt, packages_after.txt, packages_after_all.txt, packages_after_disabled.txt, packages_after_downloaded.txt, packages_after_system.txt, packages_before.txt, packages_before_all.txt, packages_before_disabled.txt, packages_before_downloaded.txt, packages_before_system.txt, removal_log.csv, review.md, rollback.bat, rollback.sh, seconds_after.txt, seconds_before.txt, thermal_after.txt, thermal_before.txt, top_after.txt, top_before.txt, uptime_after.txt, uptime_before.txt
+Session files in <SESSION>/ · battery_after.txt, battery_before.txt, dexopt_before.txt, df_after.txt, df_before.txt, diskstats_before.txt, meminfo_after.txt, meminfo_before.txt, packages_after.txt, packages_after_all.txt, packages_after_disabled.txt, packages_after_downloaded.txt, packages_after_system.txt, packages_before.txt, packages_before_all.txt, packages_before_disabled.txt, packages_before_downloaded.txt, packages_before_system.txt, removal_log.csv, review.md, rollback-1.bat, rollback-1.sh, rollback.bat, rollback.sh, seconds_after.txt, seconds_before.txt, thermal_after.txt, thermal_before.txt, top_after.txt, top_before.txt, uptime_after.txt, uptime_before.txt
 
-Reconnect only this phone and run .\rollback.bat on Windows or sh rollback.sh on macOS/Linux. Reinstall downloaded apps from Play Store. Rollback cannot recover deleted data.
+For this round, run .\rollback-1.bat "SERIAL" on Windows or sh rollback-1.sh "SERIAL" on macOS/Linux. Replace SERIAL with the reviewed phone serial from adb devices. The unnumbered scripts cover all rounds. Recovery requires an authorized ADB connection.
+
+Reinstall downloaded apps from Play Store. Rollback cannot recover deleted data.
 
 When finished turn off USB debugging and Developer options.
 

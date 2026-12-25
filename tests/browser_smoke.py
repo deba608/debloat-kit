@@ -64,6 +64,11 @@ def check(browser, mode, expected):
                 click("Review changes")
                 see("Confirm changes")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                erase = page.get_by_role("checkbox", name="Permanently delete data and cache", exact=False)
+                assert not erase.is_checked()
+                erase.check()
+                see("Delete data and apply")
+                erase.uncheck()
                 if mode=="stale":
                     phone.system.clear()
                 if mode=="unplug":

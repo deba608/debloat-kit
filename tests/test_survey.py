@@ -1,4 +1,5 @@
 """End-to-end read-only surveys against simulated Android shell transcripts."""
+
 import tempfile
 import unittest
 from pathlib import Path
@@ -23,9 +24,11 @@ class Phone:
             PM: "package:com.game\npackage:com.admin\npackage:com.music\npackage:com.photos",
             PM + " -s": "package:com.admin\npackage:com.game\npackage:com.photos",
             PM + " -3": "package:com.music",
-            PM + " -f -u": ("package:/system/custom/app/foo/base.apk=com.game\n"
-                            "package:/data/app/base.apk=com.admin\npackage:/data/app/base.apk=com.music\n"
-                            "package:/system/app/base.apk=com.photos"),
+            PM + " -f -u": (
+                "package:/system/custom/app/foo/base.apk=com.game\n"
+                "package:/data/app/base.apk=com.admin\npackage:/data/app/base.apk=com.music\n"
+                "package:/system/app/base.apk=com.photos"
+            ),
             "cmd role get-role-holders android.app.role.BROWSER": "com.music",
             "cmd appops query-op SYSTEM_ALERT_WINDOW allow": "com.game",
             "cmd package resolve-activity --brief -a android.intent.action.MAIN -c "
@@ -34,13 +37,17 @@ class Phone:
             "dumpsys thermalservice": "Thermal Status: 2",
             "am get-standby-bucket com.game": "30",
             "cat /proc/uptime": "1500.1 200",
-            "dumpsys meminfo": ("Total RSS by process:\n 10000K: com.game (pid 2)\n"
-                                "Total PSS by process:\n 2,048K: com.game (pid 2)\n"
-                                " 1024 kB: com.game:worker (pid 3)\n 4096K: com.game2 (pid 7)\n"
-                                "Total PSS by OOM adjustment:\n 2048K: com.game (pid 2)\n"
-                                "Used RAM: 2,048,000K"),
-            "dumpsys diskstats": ('Package Names: ["com.game"]\nApp Sizes: [1048576]\n'
-                                  'App Data Sizes: [2097152]\nCache Sizes: [1048576]'),
+            "dumpsys meminfo": (
+                "Total RSS by process:\n 10000K: com.game (pid 2)\n"
+                "Total PSS by process:\n 2,048K: com.game (pid 2)\n"
+                " 1024 kB: com.game:worker (pid 3)\n 4096K: com.game2 (pid 7)\n"
+                "Total PSS by OOM adjustment:\n 2048K: com.game (pid 2)\n"
+                "Used RAM: 2,048,000K"
+            ),
+            "dumpsys diskstats": (
+                'Package Names: ["com.game"]\nApp Sizes: [1048576]\n'
+                "App Data Sizes: [2097152]\nCache Sizes: [1048576]"
+            ),
             "df /data": "/dev/dm-1 8192 5120 3072 65% /data",
         }
 
@@ -60,8 +67,12 @@ class SurveyTests(unittest.TestCase):
         self.args = self.phone, Device("PrivateSerial", "device"), self.folder
 
     def test_managed_unsupported_or_unverified_device_stops(self):
-        for policy in ("Profile Owner (User 10):", "Device Owner:\n admin=com.test/.A",
-                       "Permission Denial", ""):
+        for policy in (
+            "Profile Owner (User 10):",
+            "Device Owner:\n admin=com.test/.A",
+            "Permission Denial",
+            "",
+        ):
             self.phone.answers["dumpsys device_policy"] = policy
             with self.assertRaises(AdbError):
                 survey(*self.args)
@@ -86,9 +97,13 @@ class SurveyTests(unittest.TestCase):
             revalidate(*self.args[:2], info)
 
     def test_old_android_sdk_fallback_and_no_unavailable_commands(self):
-        self.phone.answers.update({"getprop ro.build.version.release": "5.1.1",
-                                   "dumpsys activity activities": "Stack #0:\nTask u0 com.game/.Home",
-                                   "appops get com.music SYSTEM_ALERT_WINDOW": "SYSTEM_ALERT_WINDOW: allow"})
+        self.phone.answers.update(
+            {
+                "getprop ro.build.version.release": "5.1.1",
+                "dumpsys activity activities": "Stack #0:\nTask u0 com.game/.Home",
+                "appops get com.music SYSTEM_ALERT_WINDOW": "SYSTEM_ALERT_WINDOW: allow",
+            }
+        )
         info = survey(*self.args)
         self.assertEqual(info["sdk"], 22)
         self.assertFalse(info["restore"])
@@ -98,20 +113,26 @@ class SurveyTests(unittest.TestCase):
 
     def test_reenabled_stop(self):
         info = survey(*self.args)
-        (self.folder / "removal_log.csv").write_text("time,package,group,action,result\n"
-                                                    "now,com.game,A,disable,Success\n")
+        (self.folder / "removal_log.csv").write_text(
+            "time,package,group,action,result\nnow,com.game,A,disable,Success\n"
+        )
         with self.assertRaisesRegex(AdbError, "com.game"):
             report(*self.args, info)
         self.assertEqual(info["reenabled"], {"com.game"})
 
     def test_attribution_privacy_and_round_baselines(self):
         info = survey(*self.args)
-        (self.folder / "removal_log.csv").write_text("time,package,group,action,result\n"
-                                                    "now,com.game,A,uninstall,Success\n")
-        self.phone.answers.update({PM: "package:com.admin\npackage:com.new\npackage:com.music",
-                                   PM + " -s": "package:com.admin\npackage:com.new",
-                                   "cat /proc/uptime": "170.5 0",
-                                   "df /data": "/dev/dm-3 8192 4096 4096 50% /data/user/0"})
+        (self.folder / "removal_log.csv").write_text(
+            "time,package,group,action,result\nnow,com.game,A,uninstall,Success\n"
+        )
+        self.phone.answers.update(
+            {
+                PM: "package:com.admin\npackage:com.new\npackage:com.music",
+                PM + " -s": "package:com.admin\npackage:com.new",
+                "cat /proc/uptime": "170.5 0",
+                "df /data": "/dev/dm-3 8192 4096 4096 50% /data/user/0",
+            }
+        )
         result = report(*self.args, info)
         self.assertEqual((self.folder / "report.md").read_text(encoding="utf-8"), result)
         self.assertIn("| RAM used by the removed apps (PSS) | 3 MB | 0 MB | -3 MB |", result)

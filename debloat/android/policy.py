@@ -1,4 +1,5 @@
 """Android review policy. Local exceptions take precedence over catalog ratings."""
+
 from __future__ import annotations
 
 import json
@@ -11,14 +12,26 @@ from .planner import is_protected
 
 RULES = json.loads((files("debloat") / "data" / "android_rules.json").read_text(encoding="utf8"))
 KNOWN = {k: {p.lower() for p in v} for k, v in RULES.items()}
-URL = ("https://raw.githubusercontent.com/Universal-Debloater-Alliance/"
-       "universal-android-debloater-next-generation/main/resources/assets/uad_lists.json")
-WORDS = tuple("""ims telephony volte vowifi wfc cellbroadcast emergency sos overlay rro framework setupwizard
+URL = (
+    "https://raw.githubusercontent.com/Universal-Debloater-Alliance/"
+    "universal-android-debloater-next-generation/main/resources/assets/uad_lists.json"
+)
+WORDS = tuple(
+    """ims telephony volte vowifi wfc cellbroadcast emergency sos overlay rro framework setupwizard
 provision updater ota fota systemupdate biometric fingerprint faceunlock facerecognition camera snapcam
-gallery album keyguard lockscreen mediaprovider securitycenter knox findmy""".split())
-ROLES = dict(home="launcher|home", keyboard="keyboard|inputmethod|ime$", browser="browser|chrome|firefox",
-             dialer="dialer|contacts|incall|phone", sms="messag|sms|mms", assistant="assistant|quicksearchbox|bixby",
-             call_screening="truecaller|caller.?id", camera="camera|snapcam", gallery="gallery|album|photos")
+gallery album keyguard lockscreen mediaprovider securitycenter knox findmy""".split()
+)
+ROLES = dict(
+    home="launcher|home",
+    keyboard="keyboard|inputmethod|ime$",
+    browser="browser|chrome|firefox",
+    dialer="dialer|contacts|incall|phone",
+    sms="messag|sms|mms",
+    assistant="assistant|quicksearchbox|bixby",
+    call_screening="truecaller|caller.?id",
+    camera="camera|snapcam",
+    gallery="gallery|album|photos",
+)
 REMOVE = {"uninstall", "disable", "hide"}
 
 
@@ -58,8 +71,9 @@ def dependencies(selected, installed, uad):
     pending = selected & installed
     blocked = {}
     while True:
-        changed = {p: "Needed by " + ", ".join(sorted(needs[p] - pending))
-                   for p in pending if needs[p] - pending}
+        changed = {
+            p: "Needed by " + ", ".join(sorted(needs[p] - pending)) for p in pending if needs[p] - pending
+        }
         if not changed:
             return blocked
         blocked.update(changed)
@@ -69,20 +83,70 @@ def dependencies(selected, installed, uad):
 def safety(p, text, feed, info):
     if p in KNOWN["keep"] or (is_protected(p) and p not in KNOWN["ads"]):
         return True
-    if p.startswith(("com.google.android.networkstack", "com.google.android.trichromelibrary",
-                     "com.samsung.android.samsungpass")):
+    if p.startswith(
+        (
+            "com.google.android.networkstack",
+            "com.google.android.trichromelibrary",
+            "com.samsung.android.samsungpass",
+        )
+    ):
         return True
-    if any(re.search(ROLES.get(role, r"(?!)"), p+" "+text) for role in info.get("unresolved_roles", ())):
+    if any(re.search(ROLES.get(role, r"(?!)"), p + " " + text) for role in info.get("unresolved_roles", ())):
         return True
     if not feed and any(w.startswith(WORDS) or w.endswith(WORDS) for w in re.split("[._]", p)):
         return True
-    return bool(re.search(r"(?:^|[._])(?:daemon|sim|uim)|atfwd|iwlan|volte|vowifi|wfc|wfo|xdivert|qcrilmsgtunnel|"
-                          r"confdialer|vsim|simactivate|entitlement|kryten|securepay|phonemanager|secure$|"
-                          r"wifi|bluetooth|colorservice|qcolor|powersavemode|ifaa|soter|trustservice|credentialmanager|"
-                          r"touchservice|mainline|adservices|ondevicepersonalization|federatedcompute|launcher|"
-                          r"systemui|alwaysondisplay|thememanager|wallpaperpicker|navigationbar|controlcenter", p)
-                or re.search(r"emergency|public announcement|personal safety|wi-?fi|bluetooth|aptx|captive portal|"
-                             r"hotspot login|biometric authentication|payment authentication", text))
+    return bool(
+        re.search(
+            r"(?:^|[._])(?:daemon|sim|uim)|atfwd|iwlan|volte|vowifi|wfc|wfo|xdivert|qcrilmsgtunnel|"
+            r"confdialer|vsim|simactivate|entitlement|kryten|securepay|phonemanager|secure$|"
+            r"wifi|bluetooth|colorservice|qcolor|powersavemode|ifaa|soter|trustservice|credentialmanager|"
+            r"touchservice|mainline|adservices|ondevicepersonalization|federatedcompute|launcher|"
+            r"keyboard|inputmethod|systemui|alwaysondisplay|thememanager|wallpaperpicker|navigationbar|controlcenter",
+            p,
+        )
+        or re.search(
+            r"emergency|public announcement|personal safety|wi-?fi|bluetooth|aptx|captive portal|"
+            r"hotspot login|biometric authentication|payment authentication",
+            text,
+        )
+    )
+
+
+DISPLAY_NAMES = {
+    "com.glance.internet": "Glance",
+    "com.glance.lockscreenm": "Glance on Motorola",
+    "com.miui.android.fashiongallery": "Wallpaper Carousel",
+    "com.vivo.magazine": "Lock screen poster",
+    "com.heytap.pictorial": "Lock Screen Magazine",
+    "com.coloros.pictorial": "Lock Screen Magazine",
+    "com.oakever.tiletrip": "Tile Explorer",
+    "com.katanlabs.matchballgame": "Collect Ball",
+    "com.katanlabs.worm.ioeatemall": "Worm family",
+    "com.vivo.appstore": "V-Appstore",
+    "com.heytap.market": "App Market",
+    "com.oppo.market": "App Market",
+    "com.sec.android.app.samsungapps": "Galaxy Store",
+    "com.indus.appstore": "Indus Appstore",
+    "com.nearme.gamecenter": "Game Center",
+    "com.taboola.scoop": "Taboola news",
+    "com.motorola.smartfeed": "Moto Smart Feed",
+    "com.google.android.apps.nbu.paisa.user": "Google Pay",
+}
+
+
+def subgroup(row):
+    group = row["group"]
+    if group.startswith("A") and group != "Advanced":
+        return {"A1": "Lock-screen feeds", "A2": "Ads and promos", "A3": "Pop-ups", "A4": "App stores"}[group]
+    if row["reason"].startswith("Partner preload"):
+        return "Games and partner apps"
+    if re.search(
+        "telemetry|analytics|tracking|statistics|logging", row["package"] + " " + row["description"], re.I
+    ):
+        return "Tracking and logs"
+    if row["package"].lower() in KNOWN["promo"]:
+        return "Ads and promos"
+    return "Phone-maker extras and other apps"
 
 
 def classify(info, uad):
@@ -102,61 +166,156 @@ def classify(info, uad):
         desc = " ".join((item.get("description") or "").split())
         text = desc.lower()
         entry = local.get(p)
-        name = entry.name if entry else p.rsplit(".", 1)[-1].capitalize()
+        name = entry.name if entry else DISPLAY_NAMES.get(p, p.rsplit(".", 1)[-1].capitalize())
         downloaded = pkg in info.get("downloaded", set())
         disabled = pkg in info.get("disabled", set())
         remove = "uninstall" if downloaded or info.get("restore", sdk >= 26) else off
         feed = p != "com.google.android.apps.magazines" and (
-            p in KNOWN["feeds"] or p.startswith(("com.inmobi.", "com.taboola."))
+            p in KNOWN["feeds"]
+            or p.startswith(("com.inmobi.", "com.taboola."))
             or re.search("glance|pictorial|fashiongallery|magazine", p)
-            or re.search("glance|lock.screen (stories|magazine)|wallpaper carousel|trending stories", text))
-        store = p in KNOWN["store"] or (not downloaded and re.search(r"\bapp(?:lication)? store\b", text))
-        ad = p in KNOWN["ads"] or p.startswith(("com.aura.oobe.", "com.ironsource.appcloud.", "com.dti.",
-             "com.digitalturbine.", "com.android.partnerbrowsercustomizations."))
-        partner = p in KNOWN["partner"] or (pkg in info.get("preloaded", set()) and
-                  re.search("game|shopping|travel|streaming|instant cash|loan", text))
+            or re.search(
+                r"(?<!at a )\bglance\b|lock.screen (stories|magazine)|wallpaper carousel|trending stories",
+                text,
+            )
+        )
+        store = p in KNOWN["store"] or (
+            not downloaded
+            and re.search(r"^(?:[\w-]+ ){0,2}app(?:lication)? store\b", text)
+            and "required" not in text
+        )
+        ad = p in KNOWN["ads"] or p.startswith(
+            (
+                "com.aura.oobe.",
+                "com.ironsource.appcloud.",
+                "com.dti.",
+                "com.digitalturbine.",
+                "com.android.partnerbrowsercustomizations.",
+            )
+        )
+        partner = p in KNOWN["partner"] or (
+            pkg in info.get("preloaded", set())
+            and re.search("game|shopping|travel|streaming|instant cash|loan", text)
+        )
         if p in {"com.phonepe.app", "net.one97.paytm", "com.truecaller"} and downloaded:
             partner = pkg in info.get("preloaded", set())
         personal = p in KNOWN["personal"] or re.search(
             "messaging|banking|payment|wallet|whatsapp|calculator|clock|notes|filemanager|recorder|weather|music|"
-            "widget|health|gesture|wellbeing|netflix|myjio|digilocker|aadhaar|aarogyasetu|umang", p+" "+text)
+            "widget|health|gesture|wellbeing|netflix|myjio|digilocker|aadhaar|aarogyasetu|umang",
+            p + " " + text,
+        )
+        unsafe_core = p in {"com.miui.core", "com.iqoo.secure"}
         if rating == "Expert" and not feed:
             remove = off
-        dangerous = pkg in info.get("protected", set()) or safety(p, text, feed, info)
+        dangerous = unsafe_core or pkg in info.get("protected", set()) or safety(p, text, feed, info)
         unsafe = rating == "Unsafe" or (entry and entry.rating in ("never", "unsafe"))
-        background = bool(not dangerous and not unsafe and sdk >= 24 and not disabled
-                          and info.get("buckets", {}).get(pkg) not in (5, 50)
-                          and not re.search("whatsapp|messag|orca|bank|wallet|paisa|phonepe|paytm|payment|alarm|clock|"
-                                            "fitness|health|stepcounter|accessibility|vpn|keyboard|truecaller|dialer|"
-                                            "caller.?id|authenticator|pushservice", p+" "+text))
-        overlay = bool(pkg in info.get("overlays", ()) and not dangerous and not unsafe and
-                       (store or re.search("weather|browser|shopping|video|game|music|news|market", p))
-                       and (store or pkg in info.get("launchable", ()) or sdk < 24)
-                       and not re.search("truecaller|screenrecorder|caller.?id|incall|videoplayer|messaging|showcaller|hiya", p))
+        background = bool(
+            not dangerous
+            and not unsafe
+            and sdk >= 24
+            and not disabled
+            and info.get("buckets", {}).get(pkg) not in (5, 50)
+            and not re.search(
+                "whatsapp|messag|orca|bank|wallet|paisa|phonepe|paytm|payment|alarm|clock|"
+                "fitness|health|stepcounter|accessibility|vpn|keyboard|truecaller|dialer|"
+                "caller.?id|authenticator|pushservice",
+                p + " " + text,
+            )
+        )
+        overlay = bool(
+            pkg in info.get("overlays", ())
+            and not dangerous
+            and not unsafe
+            and (store or re.search("weather|browser|shopping|video|game|music|news|market", p))
+            and (store or pkg in info.get("launchable", ()) or sdk < 24)
+            and not re.search(
+                "truecaller|screenrecorder|caller.?id|incall|videoplayer|messaging|showcaller|hiya", p
+            )
+        )
 
         def add(group, action, reason):
-            rows.append(dict(package=pkg, name=name, group=group, action=action, reason=reason,
-                             source="UAD-ng" if rating else "AI knowledge, unverified", description=desc,
-                             downloaded=downloaded, disabled=disabled, can_background=background,
-                             can_restrict=overlay, check=not rating or bool(re.search(
-                                 "calls?|sms|sim|keyboard|payment|navigation|gesture|control center|lock.screen|notification", text))))
+            if group != "Keep":
+                if action == "uninstall" and p.startswith(("com.vivo.", "com.bbk.")):
+                    if "vos" in info.get("skin", "").lower():
+                        reason += " vOS may refuse removal and disabling."
+                    elif "originos" in info.get("skin", "").lower():
+                        reason += " OriginOS may refuse removal (DELETE_FAILED_USER_RESTRICTED)."
+                if action in {"mute", "restrict", "background"} and re.search(
+                    "oppo|oneplus|realme|coloros|oxygenos",
+                    str(info.get("skin", "")) + str(info.get("brand", "")),
+                    re.I,
+                ):
+                    reason += " ColorOS may block this."
+                if p == "com.samsung.android.dynamiclock" and "com.samsung.systemui.lockstar" in installed:
+                    reason += " LockStar customization may stop."
+                if p in {
+                    "com.heytap.market",
+                    "com.nearme.gamecenter",
+                    "com.nearme.instant.platform",
+                    "com.oplus.olc",
+                    "com.vivo.magazine",
+                }:
+                    reason += " May refuse removal (DELETE_FAILED_INTERNAL_ERROR)."
+                if p.startswith(("com.miui.", "com.mi.")) and (
+                    "hyperos" in str(info.get("skin", "")).lower()
+                    or "os.version.name" in str(info.get("skin", ""))
+                ):
+                    reason += " HyperOS may refuse removal (-1000)."
+                if p == "com.truecaller":
+                    reason += " Caller ID, settings and blocked numbers may be lost."
+            rows.append(
+                dict(
+                    package=pkg,
+                    name=name,
+                    group=group,
+                    action=action,
+                    reason=reason,
+                    source="UAD-ng" if rating else "AI knowledge, unverified",
+                    description=desc,
+                    downloaded=downloaded,
+                    disabled=disabled,
+                    can_background=background,
+                    can_restrict=overlay,
+                    check=not rating
+                    or bool(
+                        re.search(
+                            "calls?|sms|sim|keyboard|payment|navigation|gesture|control center|lock.screen|notification",
+                            text,
+                        )
+                    ),
+                )
+            )
+
         if dangerous:
             add("Keep", "keep", "Required role or protected component")
         elif feed:
             if p == "com.samsung.android.dynamiclock":
                 name = "Glance (via Samsung Wallpaper services)"
-            add("A1", "restrict" if unsafe or p == "com.coloros.pictorial" else remove,
-                "Lock-screen feed. Wallpaper stories may stop.")
+            add(
+                "A1",
+                "restrict" if unsafe or p == "com.coloros.pictorial" else remove,
+                "Lock-screen feed. Wallpaper stories may stop.",
+            )
         elif store:
-            action = remove if rating == "Recommended" and "com.android.vending" in installed and not unsafe else "mute"
+            action = (
+                remove
+                if rating == "Recommended" and "com.android.vending" in installed and not unsafe
+                else "mute"
+            )
             if overlay and action == "mute":
                 add("A3", "restrict", "Stop pop-ups over apps")
             add("A4", action, "App store. Updates and offers from this store may stop.")
         elif unsafe:
             add("Keep", "keep", "Unsafe to remove")
         elif (ad and rating in ("", "Recommended", "Advanced")) or (
-              rating in ("Recommended", "Advanced") and not personal and not downloaded and
-              re.search(r"\bads\b|adware|promotional notifications|sponsored apps", text)):
+            rating in ("Recommended", "Advanced")
+            and not personal
+            and not downloaded
+            and re.search(
+                r"\b(?:shows?|displays?|sends?|pushes?) (?:pop.up )?ads\b|adware|promotional notifications|installs? sponsored apps",
+                text,
+            )
+        ):
             add("A2", remove, "Ad service or promotional installer. Offers may stop.")
         else:
             if personal and not partner:
@@ -167,15 +326,26 @@ def classify(info, uad):
                 add("Personal", remove, "Possibly installed by you. You may need to sign in again.")
             elif rating in ("Recommended", "Advanced", "Expert") or p in KNOWN["promo"] or entry:
                 group = rating or ("Advanced" if entry and entry.rating == "advanced" else "Recommended")
-                add(group, off if group == "Expert" else remove,
-                    desc[:150] or (entry.reason if entry else "Promotions and maker offers"))
+                add(
+                    group,
+                    off if group == "Expert" else remove,
+                    desc[:150] or (entry.reason if entry else "Promotions and maker offers"),
+                )
             elif not overlay:
                 add("Keep", "keep", "Unknown. Keep installed.")
                 continue
             if overlay and (not rows or rows[-1]["package"] != pkg or rows[-1]["group"] == "Personal"):
                 add("A3", "restrict", "Prevent pop-ups over apps")
-            if background and (downloaded or personal) and (pkg in info.get("busy", ()) or
-                    re.search("game|shop|music|travel|food|video|media|news|mail|stream|social", p+" "+text)):
+            if (
+                background
+                and (downloaded or personal)
+                and (
+                    pkg in info.get("busy", ())
+                    or re.search(
+                        "game|shop|music|travel|food|video|media|news|mail|stream|social", p + " " + text
+                    )
+                )
+            ):
                 add("C", "background", "Background updates and notifications may arrive late.")
     blocked = dependencies({r["package"] for r in rows if r["action"] in REMOVE}, installed, uad)
     for row in rows:
@@ -185,4 +355,6 @@ def classify(info, uad):
                 row.update(action="mute")
             else:
                 row.update(group="Keep", action="keep")
+    for row in rows:
+        row["subgroup"] = subgroup(row)
     return rows

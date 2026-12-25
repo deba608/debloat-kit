@@ -11,7 +11,7 @@ from ..engine import AndroidBackend, Event, run_restore
 from ..errors import DebloatError
 from ..hints import apply_command
 from .adb import Adb, AdbError, Device
-from .catalog import AndroidPackage, by_package, load_catalog
+from .catalog import by_package, load_catalog
 from .guided import prepare, review_text, session_folder, workflow
 
 
@@ -29,7 +29,7 @@ def resolve_device(adb: Adb, serial: str | None = None) -> Device:
     if not devices:
         raise AdbError(
             "No Android device found. Connect your phone with USB debugging enabled, "
-            "then run 'debloat android doctor'."
+            "use a data cable and File transfer mode, then run debloat android doctor."
         )
     if serial:
         matches = [device for device in devices if device.serial == serial]
@@ -37,20 +37,19 @@ def resolve_device(adb: Adb, serial: str | None = None) -> Device:
             raise AdbError("Selected device is not connected.")
         device = matches[0]
     else:
-        ready = [item for item in devices if item.state == "device"]
         if len(devices) == 1:
             device = devices[0]
-        elif len(ready) == 1:
-            device = ready[0]
         else:
-            raise AdbError("Multiple devices connected. Choose one with --device SERIAL or disconnect the others.")
+            raise AdbError(
+                "Multiple devices connected. Choose one with --device SERIAL or disconnect the others."
+            )
     if device.state == "unauthorized":
         raise AdbError(
-            f"Device is unauthorized. Unlock the phone and accept the "
+            "Device is unauthorized. Unlock the phone and accept the "
             "'Allow USB debugging?' prompt, then retry."
         )
     if device.state == "offline":
-        raise AdbError(f"Device is offline. Replug the USB cable, or run 'adb kill-server' and retry.")
+        raise AdbError("Device is offline. Replug the USB cable, or run 'adb kill-server' and retry.")
     if device.state != "device":
         raise AdbError(f"Device is not ready (state: {device.state}).")
     return adb.hydrate(device)
@@ -61,7 +60,9 @@ def cmd_doctor(args) -> int:
     print(f"Debloat Kit {__version__} - Android")
     if not adb.available:
         print("[FAIL] ADB not found.")
-        print("       Install Android SDK Platform-Tools and add it to PATH, or set the ADB environment variable.")
+        print(
+            "       Install Android SDK Platform-Tools and add it to PATH, or set the ADB environment variable."
+        )
         return 1
     print(f"[ OK ] ADB: {adb.executable}")
     try:
@@ -156,16 +157,25 @@ def _start(args):
 
 def cmd_plan(args) -> int:
     adb, device, folder = _start(args)
-    info, data, rows = prepare(adb,device,folder,args)
+    info, data, rows = prepare(adb, device, folder, args)
     if args.json:
-        print(json.dumps(dict(platform="android",device=device.to_dict(),profile=args.profile,
-            categories=sorted(set(args.category or ())),
-            planned=[r for r in rows if r["code"].startswith("A")],
-            skipped=[r for r in rows if not r["code"].startswith("A")]),indent=2))
+        print(
+            json.dumps(
+                dict(
+                    platform="android",
+                    device=device.to_dict(),
+                    profile=args.profile,
+                    categories=sorted(set(args.category or ())),
+                    planned=[r for r in rows if r["code"].startswith("A")],
+                    skipped=[r for r in rows if not r["code"].startswith("A")],
+                ),
+                indent=2,
+            )
+        )
     else:
-        print(review_text(info,data,rows,folder))
+        print(review_text(info, data, rows, folder))
         print("Read-only preview. Nothing has been changed.")
-        print("Start a fresh review with " + apply_command("android",args))
+        print("Start a fresh review with " + apply_command("android", args))
     return 0
 
 
@@ -174,7 +184,7 @@ def cmd_apply(args) -> int:
         raise CliError("Android requires fresh approval. Omit --yes and review the selected apps.")
     adb, device, folder = _start(args)
     print(f"Session files in {folder}")
-    run = workflow(adb,device,folder,args)
+    run = workflow(adb, device, folder, args)
     try:
         step = next(run)
         while True:
@@ -203,11 +213,13 @@ def cmd_restore(args) -> int:
 
     if args.list:
         if not removed:
-            print(f"No removals recorded for this phone.")
+            print("No removals recorded for this phone.")
             return 0
-        print(f"Removals recorded for this phone:")
+        print("Removals recorded for this phone:")
         for item in removed:
-            print(f"  {item['package']} ({item.get('name', '')}, removed {item.get('removed_at', 'unknown')})")
+            print(
+                f"  {item['package']} ({item.get('name', '')}, removed {item.get('removed_at', 'unknown')})"
+            )
         return 0
 
     if args.packages:
@@ -218,6 +230,8 @@ def cmd_restore(args) -> int:
         backup = state_store.load_backup(args.backup)
         if backup.get("platform") not in (None, "android"):
             raise CliError(f"{args.backup} is a {backup.get('platform')} backup, not an Android backup.")
+        if backup.get("device_id") != device.serial:
+            raise CliError("That backup belongs to a different phone. Connect the original device.")
         targets = [item["package"] for item in backup.get("removed", []) if item.get("package")]
     elif args.all:
         targets = [item["package"] for item in removed]

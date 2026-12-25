@@ -11,10 +11,12 @@ UAD-ng unavailable. Local ratings are unverified. Remote dependency checks unava
 No eligible Glance feed. Checked names, descriptions and com.glance.internet, com.glance.lockscreenM, com.inmobi.weather, com.inmobi.installer, com.miui.android.fashiongallery, com.mfashiongallery.emag, com.heytap.pictorial, com.haokan.pictorial, com.vivo.magazine, com.transsion.magazineservice.hios, com.transsion.magazineservice.xos, com.huawei.magazine, com.hihonor.magazine, com.taboola.mip, com.taboola.scoop, com.samsung.android.dynamiclock
 
 Lock-screen feeds, ads and stores (1)
+Ads and promos
 A1  Facebook App Manager (AI) [uninstall] Ad service or promotional installer. Offers may stop.
 
 Recommended (1)
 Check these first · R1 Facebook
+Games and partner apps
 R1  Facebook (AI) [uninstall] Partner preload. You lose the app and may need to sign in again.
 
 Advanced (0)
@@ -25,12 +27,13 @@ Probably yours · not suggested (1)
 P1  Netflix † (AI) [uninstall] You may use this app. Reinstallation may require signing in again.
 
 Optional background limits (1)
+Notifications may arrive late or only when you open the app.
 C1  Netflix † (AI) [background] Background updates and notifications may arrive late.
 
 Kept for safety (3)
 Android, Google Photos, Google Play services
 Protected roles · com.google.android.apps.photos
-O1  Optimize apps now (5–20 minutes, may warm phone). Verify entries · 0
+O1  Optimize apps now (5–20 minutes, may warm phone). Verify entries · not measured
 O2  Speed-compile up to ten named packages. Uses extra storage.
 
 Choose go for A, go + all Recommended, go except A2, or specific IDs like R1 + V2 + C1.

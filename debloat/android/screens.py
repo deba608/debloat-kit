@@ -1,4 +1,5 @@
 """Narrow UI automation for approved OEM store promotions. Never persist screen contents."""
+
 from __future__ import annotations
 
 import re
@@ -48,8 +49,11 @@ class Screen:
         if x or y:
             raise Manual
         for n in self.nodes:
-            if re.search(r"sign in|log in|terms of (use|service)|privacy policy|agree and continue",
-                         n.get("text", ""), re.I):
+            if re.search(
+                r"sign in|log in|terms of (use|service)|privacy policy|agree and continue",
+                n.get("text", ""),
+                re.I,
+            ):
                 raise Manual
 
     def named(self, label, attr="text"):
@@ -59,7 +63,7 @@ class Screen:
         l, t, r, b = _bounds(node)
         if r > self.w or b > self.h:
             raise Manual
-        return f"{(l+r)//2} {(t+b)//2}"
+        return f"{(l + r) // 2} {(t + b) // 2}"
 
     def switch(self, label):
         if not self.named("Settings") or any(self.named(t) for t in ("Close", "Cancel", "OK", "Allow")):
@@ -72,7 +76,7 @@ class Screen:
             if n.get("checkable") != "true":
                 continue
             l, t, r, b = _bounds(n)
-            if right <= l and r-l < self.w/3 and top <= (t+b)/2 <= bottom:
+            if right <= l and r - l < self.w / 3 and top <= (t + b) / 2 <= bottom:
                 candidates.append(n)
         switch = _one(candidates)
         if switch.get("checked") not in ("true", "false"):
@@ -89,10 +93,15 @@ class Store:
 
     def run(self, cmd):
         proc = self.adb.shell(self.serial, cmd, check=False)
-        out = "\n".join(line for line in f"{proc.stdout or ''}\n{proc.stderr or ''}".splitlines()
-                        if not line.startswith("* daemon ")).strip()
-        if proc.returncode or (not cmd.startswith("cat ") and re.search(
-                r"error|exception|denial|not exported|offline|unauthorized|not found", out, re.I)):
+        out = "\n".join(
+            line
+            for line in f"{proc.stdout or ''}\n{proc.stderr or ''}".splitlines()
+            if not line.startswith("* daemon ")
+        ).strip()
+        if proc.returncode or (
+            not cmd.startswith("cat ")
+            and re.search(r"error|exception|denial|not exported|offline|unauthorized|not found", out, re.I)
+        ):
             raise Manual
         return out
 
@@ -113,8 +122,8 @@ class Store:
                 break
             if attempt == 4:
                 raise Manual
-            x, h = screen.w//2, screen.h
-            self.run(f"input swipe {x} {7*h//10} {x} {h//4} 400")
+            x, h = screen.w // 2, screen.h
+            self.run(f"input swipe {x} {7 * h // 10} {x} {h // 4} 400")
         if switch.get("checked") == "false":
             return "Already off"
         self.actions.comment(f"Turn {label} back on in {self.pkg} Settings")
@@ -132,7 +141,9 @@ class Store:
     def remove(self, screen, label):
         tile = _one(screen.named(label, "content-desc"))
         xy = screen.center(tile)
-        self.actions.comment(f"Removed {label}. To recreate, turn on Hot apps and hot games in App Market Settings")
+        self.actions.comment(
+            f"Removed {label}. To recreate, turn on Hot apps and hot games in App Market Settings"
+        )
         self.run(f"input swipe {xy} {xy} 1200")
         menu = self.read(True)
         if menu.named(_REMOVE):
@@ -167,8 +178,8 @@ class Store:
                 self.actions.log(label, "A", "remove home tile", "Success")
                 remaining.remove(label)
             if page < 4 and remaining:
-                y, w = screen.h//2, screen.w
-                self.run(f"input swipe {4*w//5} {y} {w//5} {y} 300")
+                y, w = screen.h // 2, screen.w
+                self.run(f"input swipe {4 * w // 5} {y} {w // 5} {y} 300")
             else:
                 break
 
@@ -182,7 +193,7 @@ def screens(adb, device, actions, approved: set[str]) -> list[str]:
         activity = _VIVO + "/.activity.SettingsActivity"
     elif re.search("oppo|realme|oneplus", brand):
         packages = [_OPPO, "com.oppo.market"]
-        labels = ("Security test for apps not from App Market", "Hot apps & hot games")
+        labels = ("Hot apps & hot games",)
         path = "App Market > Settings"
         activity = _OPPO + "/com.oplus.market.setting.ExpSettingActivity"
     else:
@@ -205,7 +216,7 @@ def screens(adb, device, actions, approved: set[str]) -> list[str]:
                 actions.log(label, "A", "switch off", result)
         except Manual:
             actions.log(pkg, "A", "switch off", "Check manually")
-            return [f"{path}. Turn off {labels[0]} and {labels[1]}. Remove any sponsored Apps or Games tiles."]
+            return [f"{path}. Turn off {' and '.join(labels)}. Remove any sponsored Apps or Games tiles."]
         try:
             store.tiles()
         except Manual:

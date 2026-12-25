@@ -56,6 +56,10 @@ class AdbParsingTests(unittest.TestCase):
             ("emulator-5554", "offline"),
         ])
 
+    def test_long_devices_does_not_treat_model_as_serial(self):
+        output = "adb-USB (2)._tcp    device product:demo model:Test device:test transport_id:5\n"
+        self.assertEqual(parse_devices(output), [Device("adb-USB (2)._tcp", "device")])
+
     def test_parse_devices_with_spaces_in_serial(self):
         output = "List of devices attached\nadb-R5 (2)._adb-tls-connect._tcp\tdevice\n"
         self.assertEqual(
@@ -218,7 +222,7 @@ class AndroidCliTests(unittest.TestCase):
         selection = selection or " + ".join(sorted(fake.installed & SAFE_THREE))
         def confirm(prompt):
             return {"Your selection": "none" if fake.uninstall_calls else selection, "apply / delete data / cancel": "apply",
-                    "restart / stop":"restart", "ok / undo / stop":"ok","yes / no":"no"}.get(prompt.split(" >")[0],"no")
+                    "restart / stop":"restart", "ok / undo / stop":"ok","ok / undo tier / undo / stop":"ok","yes / no":"no"}.get(prompt.split(" >")[0],"no")
         with patch("builtins.input", side_effect=confirm):
             return self.run_with(fake, ["android","apply",*flags])
 
