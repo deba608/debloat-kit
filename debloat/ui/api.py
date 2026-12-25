@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import os
 import secrets
 import threading
 from dataclasses import asdict
 
+from ..android import setup
 from ..android.adb import Adb, AdbError
 from .. import settings, state as state_store
 from ..engine import AndroidBackend, BusyError, SelectionError, WindowsBackend, list_history, run_apply, run_restore
@@ -26,15 +28,34 @@ def _id_list(value: object) -> list[str]:
     return value
 
 
+def _exclusive(handler):
+    """Keep settings changes and job startup mutually exclusive across request threads."""
+    def run(self, body):
+        if not self._operation_lock.acquire(blocking=False):
+            raise ApiError(409, "Wait for the current operation to finish.")
+        try:
+            if self.jobs.busy:
+                raise ApiError(409, "Wait for the current operation to finish.")
+            return handler(self, body)
+        finally:
+            self._operation_lock.release()
+
+    return run
+
+
 class Api:
-    def __init__(self, quit_event: threading.Event, make_host=lambda: WindowsHost(shield=True), make_adb=Adb):
+    def __init__(self, quit_event: threading.Event, make_host=lambda: WindowsHost(shield=True),
+                 make_adb=Adb, installer=setup.install):
         self._quit = quit_event
         self._make_host = make_host
         self._make_adb = make_adb
+        self._installer = installer
         self.jobs = Jobs()
+        self._operation_lock = threading.Lock()
         self._review: dict | None = None  # only the newest review can be applied
         self._review_lock = threading.Lock()
         self._handlers = {
+            "/api/adb-install": self._install_adb,
             "/api/adb-folder": self._adb_folder,
             "/api/devices": self._devices,
             "/api/apps": self._apps,
@@ -51,7 +72,7 @@ class Api:
 
     @property
     def busy(self) -> bool:
-        return self.jobs.busy
+        return self.jobs.busy or self._operation_lock.locked()
 
     def handle(self, route: str, body: dict) -> tuple[int, dict]:
         try:
@@ -112,6 +133,16 @@ class Api:
         }
         return {"devices": [device, *self._phones()]}
 
+    @_exclusive
+    def _install_adb(self, body: dict) -> dict:
+        if body.get("accepted") is not True:
+            raise ApiError(400, "Accept the Android SDK license before downloading.")
+        if os.environ.get("ADB"):
+            raise ApiError(409, "Clear or correct the ADB environment variable and restart Debloat Kit.")
+        self._installer()
+        return {}
+
+    @_exclusive
     def _adb_folder(self, body: dict) -> dict:
         folder = body.get("folder")
         if not settings.adb_path(folder):
@@ -124,12 +155,12 @@ class Api:
         base = dict(platform="android", device_id="", label="Android phone", detail="USB",
                     ready=False, can_restore=False)
         if not adb.available:
-            return [dict(base, problem="ADB was not found.", setup=True,
+            return [dict(base, problem="ADB was not found.", setup=True, automatic=not os.environ.get("ADB"),
                          fix="Install Android SDK Platform-Tools or check the ADB environment variable.")]
         try:
             phones = adb.devices()
         except AdbError as exc:
-            return [dict(base, problem=str(exc), setup=True,
+            return [dict(base, problem=str(exc), setup=True, automatic=not os.environ.get("ADB"),
                          fix="Check your Platform-Tools installation and try again.")]
         if not phones:
             return [dict(base, problem="No phone detected.",
@@ -163,9 +194,8 @@ class Api:
             self._review = review
         return {"review_id": review["id"], "apps": [asdict(item) for item in items]}
 
+    @_exclusive
     def _apply(self, body: dict) -> dict:
-        if self.busy:
-            raise JobBusyError("A removal or restore is already running.")
         with self._review_lock:
             review, self._review = self._review, None
         if review is None or review["id"] != body.get("review_id"):
@@ -204,6 +234,7 @@ class Api:
             warning = f"Apps cannot be restored from here, because the removal record is damaged. {exc}"
         return {"runs": runs, "warning": warning}
 
+    @_exclusive
     def _restore(self, body: dict) -> dict:
         ids = _id_list(body.get("ids"))
         backend = self._backend(body)
@@ -222,8 +253,7 @@ class Api:
         )
         return {"job_id": job.job_id}
 
+    @_exclusive
     def _quit_app(self, body: dict) -> dict:
-        if self.busy:
-            raise JobBusyError("Wait for the current removal or restore to finish.")
         self._quit.set()
         return {}

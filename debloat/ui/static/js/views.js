@@ -76,7 +76,7 @@ export function closed(state) {
 
 export function device(state, actions) {
   const folder = h("input", { id: "adb-folder", type: "text", required: true, autocomplete: "off" });
-  const setup = h("form", { class: "setup", onsubmit: (event) => {
+  const manual = h("form", { class: "setup", onsubmit: (event) => {
     event.preventDefault();
     actions.start(folder.value.trim());
   } },
@@ -84,6 +84,14 @@ export function device(state, actions) {
       "Download Platform-Tools from Google"),
     h("label", { for: "adb-folder" }, "Extract the ZIP and enter the full path to the folder containing adb or adb.exe."),
     folder, h("button", { type: "submit" }, "Save folder and check"),
+  );
+  const automatic = state.devices.some((item) => item.automatic);
+  const setup = h("section", { class: "setup" },
+    automatic ? h("p", {}, "Download and verify Platform-Tools from Google for this user. By installing, you agree to the ",
+      h("a", { href: "https://developer.android.com/studio/terms", target: "_blank", rel: "noopener noreferrer" },
+        "Android SDK license agreement"), ".") : "",
+    automatic ? button("Agree and install ADB", actions.installAdb, "main") : "",
+    h("details", { open: !automatic }, h("summary", {}, "Set up manually"), manual),
   );
   const choice = (item) => {
     const phone = item.platform === "android";

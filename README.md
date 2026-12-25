@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/deba608/debloat-kit/releases/tag/v1.1.0"><img src="https://img.shields.io/badge/version-1.1.0-blue" alt="version 1.1.0"></a>
+  <a href="https://github.com/deba608/debloat-kit/releases/tag/v1.2.0"><img src="https://img.shields.io/badge/version-1.2.0-blue" alt="version 1.2.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%20%C2%B7%20Windows-lightgrey" alt="platform: Android and Windows">
   <img src="https://img.shields.io/badge/root-not%20required-brightgreen" alt="root not required">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="license: MIT">
@@ -19,7 +19,7 @@
 
 ---
 
-Use the [local browser interface](#browser-ui-windows-and-android) to review and remove apps on Windows and Android. Download the [Windows executable and checksum](https://github.com/deba608/debloat-kit/releases/tag/v1.1.0).
+Use the [local browser interface](#browser-ui-windows-and-android) to review and remove apps on Windows and Android. Download the [Windows executable and checksum](https://github.com/deba608/debloat-kit/releases/tag/v1.2.0).
 
 The command line supports both platforms too.
 
@@ -88,6 +88,8 @@ debloat ui
 ```
 
 This opens a page where you choose apps, review the list, remove them, and bring them back from History. It follows the same safety rules as the commands below. Only this PC can reach the page, and Debloat Kit closes by itself about two minutes after you close it. Choose **Use this PC** or [connect a phone](docs/android.md#android-in-the-browser). Check the serial number when several phones are connected.
+
+If ADB is missing, review the Android SDK license and choose **Agree and install ADB** to download and verify Google Platform-Tools for your user account. You can also choose **Set up manually** to use an existing installation.
 
 ### Android in 30 seconds
 
@@ -282,7 +284,7 @@ Everything is stored under `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` on W
 - [ ] Android `--profile minimal` and per-category filters
 - [ ] Windows deprovisioning option (`--all-users`) with an explicit admin warning
 - [ ] Optional `--dry-run` alias and shell completion
-- [x] Tagged release and changelog ([v1.1.0](https://github.com/deba608/debloat-kit/releases/tag/v1.1.0))
+- [x] Tagged release and changelog ([v1.2.0](https://github.com/deba608/debloat-kit/releases/tag/v1.2.0))
 
 ---
 
