@@ -26,9 +26,16 @@ let visit = 0; // goes up on every move, so a slow reply cannot replace a newer 
 
 function draw() {
   const { view, bar } = views[state.screen](state, actions);
+  const focused = [...find("bar").querySelectorAll("button")].indexOf(document.activeElement);
   find("view").replaceChildren(...view.flat().filter(Boolean));
   find("bar").replaceChildren(...(bar || []));
   find("bar").hidden = !bar;
+  if (focused >= 0) {
+    // A redraw replaces the focused button, so give focus to its replacement.
+    const button = find("bar").querySelectorAll("button")[focused];
+    if (button && !button.disabled) button.focus();
+    else find("view").querySelector("h1").focus({ preventScroll: true });
+  }
 
   const locked = ["loading", "progress", "closed"].includes(state.screen);
   const tab = state.screen === "history" ? "nav-history" : "nav-apps";

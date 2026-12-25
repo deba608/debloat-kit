@@ -90,6 +90,12 @@ class HistoryTests(EngineTestCase):
         self.assertEqual(found, {KATANA: True, APPMANAGER: True})
         self.assertEqual(runs[-1].created_at, "")
 
+    def test_failed_apps_have_names(self):
+        adb = FakeAdb(installed=SAFE_THREE, uninstall_fail={KATANA})
+        backend = AndroidBackend(adb, adb.device_list[0])
+        run_apply(backend, [KATANA], "safe")
+        self.assertEqual(list_history(backend.target)[0].failed[0]["name"], "Facebook")
+
     def test_no_history(self):
         adb = FakeAdb()
         self.assertEqual(list_history(AndroidBackend(adb, adb.device_list[0]).target), [])

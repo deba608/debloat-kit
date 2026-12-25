@@ -77,6 +77,14 @@ debloat --version
 
 > Not on PyPI yet. If `debloat` is not recognized after installing, use `python -m debloat` from the repo folder instead. On Windows, run PowerShell in the repo folder.
 
+### Browser UI (Windows)
+
+```powershell
+debloat ui
+```
+
+This opens a page where you choose apps, review the list, remove them, and bring them back from History. It follows the same safety rules as the commands below. Only this PC can reach the page, and Debloat Kit closes by itself about two minutes after you close it. Android phones still need the commands.
+
 ### Android in 30 seconds
 
 1. Enable **Developer options → USB debugging** on the phone, plug it in, and accept the **Allow USB debugging?** prompt.
@@ -263,7 +271,8 @@ Everything is stored under `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` on W
 - [x] Reliability: undo status in plans, recovery from timeouts and disconnects, progress saved after each app
 - [x] Automated tests on Windows and Linux (GitHub Actions)
 - [x] Shared engine for the CLI and the UI ([plan](docs/superpowers/plans/2026-12-25-shared-engine.md))
-- [ ] Local browser UI, `debloat ui`: Windows first, then Android ([plan](docs/superpowers/plans/2026-12-25-local-ui.md))
+- [x] Local browser UI for Windows, `debloat ui` ([plan](docs/superpowers/plans/2026-12-25-local-ui.md))
+- [ ] Android phones in the browser UI
 - [ ] Windows `.exe` that opens the UI without installing Python
 - [ ] Android `--profile minimal` and per-category filters
 - [ ] Windows deprovisioning option (`--all-users`) with an explicit admin warning

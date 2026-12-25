@@ -192,7 +192,7 @@ label.row:hover { background: color-mix(in srgb, var(--accent) 9%, transparent);
 .row.flat { grid-template-columns: 1.75rem minmax(0, 15rem) minmax(0, 1fr) minmax(0, 17rem); }
 
 .sign { text-align: center; font-weight: 700; user-select: none; }
-.row input { align-self: center; }
+.row input { align-self: start; margin-top: 0.2rem; }
 .name { font-weight: 600; overflow-wrap: anywhere; }
 .id { color: var(--muted); overflow-wrap: anywhere; }
 .side { overflow-wrap: anywhere; }
@@ -202,7 +202,7 @@ label.row:hover { background: color-mix(in srgb, var(--accent) 9%, transparent);
 .about.warn { color: var(--warn); }
 
 .gone { background: var(--gone-bg); box-shadow: inset 3px 0 var(--gone); }
-.gone .sign, .gone .side { color: var(--gone); }
+.gone .sign { color: var(--gone); }
 label.row.gone:hover { background: var(--gone-bg); }
 .back { background: var(--back-bg); box-shadow: inset 3px 0 var(--back); }
 .back .sign, .back .side { color: var(--back); }

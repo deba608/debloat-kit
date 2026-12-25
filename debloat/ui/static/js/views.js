@@ -50,9 +50,9 @@ const recordId = (record) => record.package || record.id;
 const recordName = (record) => record.name || recordId(record);
 
 function undoText(app, device) {
-  if (app.undo === "manual") return "Reinstall by hand from the Microsoft Store";
+  if (app.undo === "manual") return "Reinstall from Microsoft Store";
   if (app.undo !== "automatic") return "May not be possible to restore";
-  return device.can_restore ? "Can be restored" : "Reinstall by hand (winget is missing)";
+  return device.can_restore ? "Can be restored" : "Reinstall by hand (no winget)";
 }
 
 export function loading(state) {
@@ -86,7 +86,7 @@ export function apps(state, actions) {
   const rows = [];
 
   const row = (app) => {
-    const box = h("input", { type: "checkbox", checked: selected.has(app.id) });
+    const box = h("input", { type: "checkbox", checked: selected.has(app.id), "aria-label": app.name });
     const sign = h("span", { class: "sign", "aria-hidden": "true" });
     const node = h(
       "label",
@@ -140,7 +140,7 @@ export function apps(state, actions) {
 
   const nothing = h("p", { class: "empty", hidden: true });
   const count = h("p", { class: "count", role: "status" });
-  const clear = button("Clear selection", () => {
+  const clear = button("Clear", () => {
     selected.clear();
     for (const { box, paint } of rows) {
       if (!box) continue;
@@ -265,7 +265,7 @@ export function progress(state, actions) {
   if (current) rows.push(line("", "~", current.name || current.app_id, current.app_id, `${verb} now`));
   return {
     view: [
-      intro(title, "Keep this device on. If Windows asks for permission, look for its prompt."),
+      intro(title, "Keep this device on. Windows may ask for permission."),
       errorNote(state),
       h("progress", { max: job.total || 1, value: done.length, "aria-label": `${done.length} of ${job.total} finished` }),
       h("ul", { class: "lines" }, rows),
@@ -302,7 +302,7 @@ export function results(state, actions) {
         : "",
     ],
     bar: [
-      h("p", { class: "count" }, `${good.length} ${word.toLowerCase()}, ${failed.length + manual.length} need attention`),
+      h("p", { class: "count" }, `${good.length} ${word.toLowerCase()}, ${failed.length + manual.length} to check`),
       h(
         "div",
         { class: "actions" },
@@ -315,9 +315,10 @@ export function results(state, actions) {
 
 export function history(state, actions) {
   const { runs, warning } = state.history;
+  const gone = new Set(runs.flatMap((run) => run.removed.filter((record) => record.restorable).map(recordId)));
   const removedLine = (record) => {
     const id = recordId(record);
-    if (!record.restorable) return line("", "", recordName(record), id, "Restored, or removed again later");
+    if (!record.restorable) return line("", "", recordName(record), id, gone.has(id) ? "Removed again later" : "Restored");
     const restore = button("Restore", () => actions.restore([id]), "", { "aria-label": `Restore ${recordName(record)}` });
     return line("gone", "-", recordName(record), id, restore);
   };
@@ -333,7 +334,7 @@ export function history(state, actions) {
     ];
     return rows.length ? group(title, `${run.removed.length} removed`, rows) : "";
   });
-  const restorable = warning ? [] : runs.flatMap((run) => run.removed.filter((record) => record.restorable).map(recordId));
+  const restorable = warning ? [] : [...gone];
   const view = [
     runs.length
       ? intro("History", "Apps that Debloat Kit removed from this device.")

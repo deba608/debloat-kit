@@ -44,7 +44,10 @@ def list_history(target: Target) -> list[HistoryRun]:
             if (backup.get("platform"), backup.get("device_id")) != (target.platform, target.device_id):
                 continue
             outcomes = [_rows(backup, key) for key in ("removed", "failed", "not_attempted")]
-            unknown = _unaccounted(_rows(backup, "planned"), *outcomes)
+            planned = _rows(backup, "planned")
+            unknown = _unaccounted(planned, *outcomes)
+            for row in outcomes[1]:  # failures are saved without a name
+                row.setdefault("name", next((p.get("name", "") for p in planned if record_key(p) == record_key(row)), ""))
             runs.append(HistoryRun(str(backup.get("created_at", "")), *outcomes, unknown))
         except (state_store.StateError, ValueError):
             continue
