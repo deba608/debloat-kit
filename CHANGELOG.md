@@ -9,6 +9,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Branding: project logo in `assets/` — `logo.svg` (light), `logo-dark.svg` (dark), `logo-mark.svg` (icon), PNG exports (`logo.png`, `logo-dark.png`, `logo-mark.png`), a 1280×640 GitHub social preview (`social-preview.png`), and brand notes (`assets/README.md`).
+- `plan` and `apply` show how each app can be restored: `automatic`, `manual`, or `uncertain`. JSON plans include it as `undo`.
+- Data warning before removing Microsoft Sticky Notes.
+- Backups list apps that were `not_attempted`.
+- GitHub Actions tests on Windows and Linux.
+
+### Changed
+
+- Android apps that were not preinstalled are skipped unless named with `--only`.
+
+### Fixed
+
+- The `apply` command suggested by `plan` keeps `--device`, `--profile`, `--only`, and `--exclude`.
+- A timeout on one app no longer stops `apply` or `restore`. After a timeout, `apply` checks the app's real status before reporting it.
+- `apply` and `restore` stop cleanly when the phone disconnects, and `apply` records its progress on Ctrl+C.
+- The Android fallback uninstall keeps app data (`-k`).
+- `restore` saves progress after each app and prints why an app could not be restored.
 
 ## [0.1.0] - 2026-12-25
 
