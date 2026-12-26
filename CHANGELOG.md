@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-26
+
 ### Fixed
 
 - A phone connected over Wi-Fi both by IP and by mDNS name is listed once even after the phone stops advertising, so `scan` and `plan` no longer stop with "Multiple devices connected".
@@ -140,7 +142,8 @@ First public release. One command-line tool and one workflow for **Android phone
 - Matching is by package/app ID, so a catalog app installed by the user (for example Spotify or Netflix) can appear in a plan; review plans and use `--exclude`.
 - Debloat Kit is not on PyPI; install it from the repository.
 
-[Unreleased]: https://github.com/deba608/debloat-kit/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/deba608/debloat-kit/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/deba608/debloat-kit/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/deba608/debloat-kit/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/deba608/debloat-kit/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/deba608/debloat-kit/compare/v1.3.0...v1.3.1
