@@ -1,0 +1,72 @@
+"""Exercise read-only aliases and filters without reaching a real device."""
+
+import json
+import os
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from tests.fakes import FakeHost, run_cli
+
+NEWS = "Microsoft.BingNews"
+WEATHER = "Microsoft.BingWeather"
+
+
+class CliOptionsTests(unittest.TestCase):
+    def setUp(self):
+        home = tempfile.TemporaryDirectory()
+        self.addCleanup(home.cleanup)
+        env = patch.dict(os.environ, DEBLOAT_HOME=home.name)
+        env.start()
+        self.addCleanup(env.stop)
+        self.host = FakeHost(appx=[NEWS, WEATHER, "Microsoft.WindowsStore"])
+        host = patch("debloat.windows.commands.get_host", return_value=self.host)
+        host.start()
+        self.addCleanup(host.stop)
+
+    def test_dry_run_only_dispatches_to_plan(self):
+        for platform in ("android", "windows"):
+            module = f"debloat.{platform}.commands"
+            with patch(module + ".cmd_plan", return_value=0) as plan, patch(module + ".cmd_apply") as apply:
+                args = [platform, "apply", "--dry-run", "--yes", "--json", "--category", "news"]
+                self.assertEqual(run_cli(args)[0], 0)
+                apply.assert_not_called()
+                passed = plan.call_args.args[0]
+                self.assertTrue(passed.json)
+                self.assertEqual(passed.category, ["news"])
+
+    def test_preview_matches_plan_and_filters_are_repeated_in_hint(self):
+        flags = ["--category", "NEWS", "--category", "weather", "--exclude", WEATHER]
+        preview = run_cli(["windows", "apply", "--dry-run", "--yes", *flags])
+        self.assertEqual(preview, run_cli(["windows", "plan", *flags]))
+        self.assertIn("--category news --category weather", preview[1])
+        self.assertEqual(self.host.remove_calls, [])
+        code, out, err = run_cli(["windows", "apply", "--dry-run", "--json", *flags])
+        self.assertEqual(code, 0, err)
+        self.assertEqual([row["id"] for row in json.loads(out)["planned"]], [NEWS])
+
+    def test_apply_intersects_only_with_category(self):
+        code, _, err = run_cli(["windows", "apply", "--category", "news", "--only", WEATHER, "--yes"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.host.remove_calls, [])
+        code, _, err = run_cli(["windows", "apply", "--category", "weather", "--yes"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.host.remove_calls, [WEATHER])
+
+    def test_invalid_category_blocks_entire_apply(self):
+        code, _, err = run_cli(["windows", "apply", "--category", "news", "--category", "typo", "--yes"])
+        self.assertEqual(code, 1)
+        self.assertIn("typo", err)
+        self.assertEqual(self.host.remove_calls, [])
+
+    def test_json_without_preview_does_not_remove(self):
+        with self.assertRaises(SystemExit):
+            run_cli(["windows", "apply", "--yes", "--json"])
+        self.assertEqual(self.host.remove_calls, [])
+
+    def test_shell_scripts_are_generated_offline(self):
+        for shell, registration in (("bash", "complete -F"), ("powershell", "Register-ArgumentCompleter")):
+            code, out, err = run_cli(["completion", shell])
+            self.assertEqual(code, 0, err)
+            for keyword in (registration, "minimal", "--category", "--dry-run", WEATHER):
+                self.assertIn(keyword, out)

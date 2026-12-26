@@ -17,7 +17,7 @@ def _add_plan_options(parser: argparse.ArgumentParser, *, android: bool = False)
     profile_help = "safe (default) only removes safe-rated apps; advanced also allows optional apps"
     if android:
         profile_help = "safe or advanced opens a tiered review. minimal limits it to preinstalled catalog ads"
-        parser.add_argument("--category", action="append", type=str.lower, metavar="NAME",
+    parser.add_argument("--category", action="append", type=str.lower, metavar="NAME",
                             help="limit selection to these catalog categories (repeatable, e.g. media or social)")
     parser.add_argument(
         "--profile",
@@ -39,6 +39,18 @@ def _add_plan_options(parser: argparse.ArgumentParser, *, android: bool = False)
     )
 
 
+def _add_preview_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--dry-run", action="store_true", help="run plan instead, without removing anything")
+    parser.add_argument("--json", action="store_true", help="print JSON (requires --dry-run)")
+
+
+def cmd_completion(args) -> int:
+    from .completion import script
+
+    print(script(args.shell))
+    return 0
+
+
 def cmd_ui(args) -> int:
     from .ui import run_ui
 
@@ -55,7 +67,7 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    platforms = parser.add_subparsers(dest="platform", required=True, metavar="{android,windows,ui}")
+    platforms = parser.add_subparsers(dest="platform", required=True, metavar="{android,windows,ui,completion}")
 
     # ---------------------------------------------------------------- android
     android = platforms.add_parser(
@@ -83,6 +95,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = android_cmds.add_parser("apply", help="remove the planned packages for user 0")
     p.add_argument("--device", metavar="SERIAL", help="target device serial")
     _add_plan_options(p, android=True)
+    _add_preview_options(p)
     p.add_argument("--yes", action="store_true", help=argparse.SUPPRESS)
     p.set_defaults(func=android_commands.cmd_apply)
 
@@ -122,6 +135,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = windows_cmds.add_parser("apply", help="remove the planned apps")
     _add_plan_options(p)
+    _add_preview_options(p)
     p.add_argument("--yes", action="store_true", help="skip the confirmation prompt")
     p.set_defaults(func=windows_commands.cmd_apply)
 
@@ -142,12 +156,22 @@ def build_parser() -> argparse.ArgumentParser:
     ui.add_argument("--no-browser", action="store_true", help="print the address instead of opening a browser")
     ui.set_defaults(func=cmd_ui)
 
+    completion = platforms.add_parser("completion", help="print a shell completion script")
+    completion.add_argument("shell", choices=["bash", "powershell"])
+    completion.set_defaults(func=cmd_completion)
+
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if getattr(args, "command", None) == "apply":
+        if args.dry_run:
+            args.command = "plan"
+            args.func = android_commands.cmd_plan if args.platform == "android" else windows_commands.cmd_plan
+        elif args.json:
+            parser.error("apply --json requires --dry-run")
     try:
         return args.func(args)
     except DebloatError as exc:

@@ -88,6 +88,7 @@ def build_plan(
     profile: str = "safe",
     only: set[str] | None = None,
     exclude: set[str] | None = None,
+    categories: set[str] | None = None,
 ) -> list[Candidate]:
     if profile not in PROFILES:
         raise ValueError(f"Unknown profile: {profile}")
@@ -104,6 +105,9 @@ def build_plan(
             continue
         if only_set is not None and entry.id not in only_set:
             plan.append(Candidate(entry, False, "not selected"))
+            continue
+        if categories and entry.category.lower() not in categories:
+            plan.append(Candidate(entry, False, "outside selected categories"))
             continue
         if entry.id in exclude_set:
             plan.append(Candidate(entry, False, "excluded"))

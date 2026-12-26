@@ -150,6 +150,10 @@ def cmd_scan(args) -> int:
 
 def _load_plan_data(host: WindowsHost, args) -> tuple[list[WindowsApp], dict[str, WindowsApp], list[Candidate]]:
     entries = load_catalog()
+    categories = set(args.category or ())
+    invalid = categories - {entry.category.lower() for entry in entries}
+    if invalid:
+        raise CliError("Unknown --category: " + ", ".join(sorted(invalid)))
     catalog_ci = {entry.id.lower(): entry for entry in entries}
 
     only: list[str] = []
@@ -181,6 +185,7 @@ def _load_plan_data(host: WindowsHost, args) -> tuple[list[WindowsApp], dict[str
         profile=args.profile,
         only=set(only) if only else None,
         exclude=set(exclude),
+        categories=categories,
     )
     return entries, catalog_ci, candidates
 
@@ -248,6 +253,7 @@ def cmd_plan(args) -> int:
                     "platform": "windows",
                     "device": info,
                     "profile": args.profile,
+                    **({"categories": sorted(set(args.category))} if args.category else {}),
                     "planned": [_candidate_dict(item) for item in planned],
                     "skipped": [_candidate_dict(item) for item in skipped],
                 },
