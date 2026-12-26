@@ -110,7 +110,7 @@ class TestActions(unittest.TestCase):
         self.executable = str(stub)
         self.replies["pm uninstall -k --user 0 com.feed"] = "Success"
         self.actions().apply([row()])
-        command = ["cmd.exe", "/d", "/c", "rollback.bat"] if windows else ["sh", "rollback.sh"]
+        command = ["cmd.exe", "/d", "/c", r".\rollback.bat"] if windows else ["sh", "rollback.sh"]
         calls = self.folder / "calls.txt"
         for args in ([], ["different"]):
             self.assertNotEqual(subprocess.run(command + args, cwd=self.folder).returncode, 0)

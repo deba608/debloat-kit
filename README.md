@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/deba608/debloat-kit/releases/tag/v1.3.0"><img src="https://img.shields.io/badge/version-1.3.0-blue" alt="version 1.3.0"></a>
+  <a href="https://github.com/deba608/debloat-kit/releases/tag/v1.3.1"><img src="https://img.shields.io/badge/version-1.3.1-blue" alt="version 1.3.1"></a>
   <img src="https://img.shields.io/badge/platform-Android%20%C2%B7%20Windows-lightgrey" alt="platform: Android and Windows">
   <img src="https://img.shields.io/badge/root-not%20required-brightgreen" alt="root not required">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="license: MIT">
@@ -19,7 +19,7 @@
 
 ---
 
-Use the [local browser interface](#browser-ui-windows-and-android) to review and remove apps on Windows and Android. Download the [Windows executable and checksum](https://github.com/deba608/debloat-kit/releases/tag/v1.3.0).
+Use the [local browser interface](#browser-ui-windows-and-android) to review and remove apps on Windows and Android. Download the [Windows executable and checksum](https://github.com/deba608/debloat-kit/releases/tag/v1.3.1).
 
 The command line supports both platforms too.
 
@@ -275,6 +275,10 @@ Everything is stored under `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` on W
 
 ---
 
+## Releases
+
+Maintainers can [run the Release workflow](https://github.com/deba608/debloat-kit/actions/workflows/release.yml) on main. See [version options and preview instructions](docs/packaging.md#publish-from-github-actions).
+
 ## Roadmap
 
 - [x] Cross-platform `debloat` CLI: `doctor`, `scan`, `plan`, `apply`, `restore`
@@ -293,7 +297,7 @@ Everything is stored under `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` on W
 - [x] Android `--profile minimal` and per-category filters
 - [x] [Separate safety design for Windows all-users operations](docs/superpowers/specs/2026-12-26-windows-all-users-safety.md) (proposal only, outside the current CLI)
 - [x] [Read-only `apply --dry-run` and PowerShell/Bash completion](docs/guide.md#preview-and-shell-completion)
-- [x] Tagged release and changelog ([v1.3.0](https://github.com/deba608/debloat-kit/releases/tag/v1.3.0))
+- [x] Tagged release and changelog ([v1.3.1](https://github.com/deba608/debloat-kit/releases/tag/v1.3.1))
 
 ---
 
