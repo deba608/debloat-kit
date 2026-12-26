@@ -198,3 +198,23 @@ class PolicyTests(unittest.TestCase):
         go = {"com.google.android.apps.searchlite", "com.google.android.apps.navlite"}
         self.assertEqual(groups(review(go, go=True), "Personal").keys(), go)
         self.assertFalse(groups(review(go), "Personal").keys() & go)
+
+
+class FriendlyNameTests(unittest.TestCase):
+    def test_package_ids_become_readable_names(self):
+        from debloat.android.policy import friendly_name
+        cases = {
+            "com.google.android.as": "Android System Intelligence",
+            "com.oppo.engineermode": "OPPO Engineer Mode",
+            "com.oppo.engineermode.camera": "OPPO Engineer Mode Camera",
+            "com.coloros.weather2": "ColorOS Weather",
+            "com.android.bluetoothmidiservice": "Bluetooth MIDI Service",
+            "com.google.android.overlay.gmsconfig.photos": "Google Photos overlay",
+            "com.android.settings.auto_generated_rro_product__": "System settings overlay",
+            "com.sprd.validationtools": "Unisoc Validation Tools",
+        }
+        for package, name in cases.items():
+            self.assertEqual(friendly_name(package), name)
+        self.assertEqual(friendly_name("com.example.x1", "Google One (https://play.google.com/x) Manage storage."), "Google One")
+        # A sentence is not a name.
+        self.assertEqual(friendly_name("com.example.tracker", "This is the tracker (https://x)"), "Tracker")

@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Android review search and filters: find apps by name or package, and show All, Preinstalled, Downloaded or Selected apps with counts. Select all applies to the apps shown, and Kept for safety opens when a search matches inside it.
+
+### Changed
+
+- Android apps get readable names instead of package fragments, for example Android System Intelligence, OPPO Engineer Mode Camera and Bluetooth MIDI Service. Downloaded and already-off apps are tagged in words instead of symbols.
+
 ## [1.6.0] - 2026-12-26
 
 ### Added

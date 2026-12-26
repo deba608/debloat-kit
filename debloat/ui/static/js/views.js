@@ -513,7 +513,7 @@ export function android({ page }, actions) {
       view.push(h("ul", { class: "note checklist-note" },
         h("li", {}, "Charge above 50% and back up important data first."),
         h("li", {}, "App data is kept unless you choose to delete it."),
-        head.downloaded ? h("li", {}, h("b", {}, "† "), "Downloaded app. Undo cannot restore it, reinstall it from Play Store.") : "",
+        head.downloaded ? h("li", {}, "Apps tagged ", h("span", { class: "tag warn-tag" }, "Downloaded"), " cannot be restored by undo. Reinstall them from Play Store.") : "",
         ...head.notes.map((text) => h("li", {}, text))));
     } else view.push(prose(page.intro));
     if (page.waiting) {
@@ -524,55 +524,126 @@ export function android({ page }, actions) {
     const boxes = [];
     const count = h("p", { class: "count" });
     const go = button("", () => {}, "main");
-    const update = () => {
-      const picked = boxes.filter(([box]) => box.checked).length;
-      count.textContent = picked ? `${plural(picked)} selected` : "Nothing selected";
-      go.textContent = picked ? `Review ${plural(picked, "change")}` : "Review changes";
-    };
+    const entries = []; // { r, li, box, section }
+    const sections = [];
     const groups = { A: ["Ads, lock-screen feeds and stores", "Selected for you. Safe to remove."],
       R: ["Recommended", "Phone-maker and partner extras most people do not need."],
       V: ["Advanced", "Remove only if you know what they do."], E: ["Expert", "May break features."],
       P: ["Probably yours", "Apps you may use. Not suggested."], C: ["Background limits", "Notifications may arrive late."],
-      K: ["Kept for safety", ""] };
-    for (const [key, [title, about]] of Object.entries(groups)) {
+      K: ["Kept for safety", "Needed by Android or your phone. These cannot be selected."] };
+    const tag = (text, kind = "") => h("span", { class: `tag ${kind}` }, text);
+    const title = (r) => h("span", {}, r.name, r.downloaded ? tag("Downloaded", "warn-tag") : "", r.disabled ? tag("Already off") : "");
+
+    // Search and filters work on what is shown. Selections are never changed by filtering.
+    const search = h("input", { type: "search", placeholder: "Search by app name or package", "aria-label": "Search apps",
+      autocomplete: "off", spellcheck: "false" });
+    const filters = { all: "All", system: "Preinstalled", downloaded: "Downloaded", selected: "Selected" };
+    let filter = "all";
+    const chips = Object.entries(filters).map(([key, text]) => {
+      const chip = h("button", { type: "button", class: "chip", "aria-pressed": String(key === filter), onclick: () => {
+        filter = key;
+        chips.forEach(([k, c]) => c.setAttribute("aria-pressed", String(k === key)));
+        refresh();
+      } }, text, h("span", { class: "chip-count" }));
+      return [key, chip];
+    });
+    const shown = h("p", { class: "shown", "aria-live": "polite" });
+    const empty = h("div", { class: "empty-state", hidden: true }, h("strong", {}, "No apps match"),
+      h("p", {}, "Try another name, or clear the search and filters."),
+      button("Clear filters", () => { search.value = ""; chips[0][1].click(); search.focus(); }, "secondary"));
+    const matches = (e, key = filter, text = search.value.trim().toLowerCase()) =>
+      (key === "all" || (key === "system" && !e.r.downloaded) || (key === "downloaded" && e.r.downloaded) ||
+        (key === "selected" && e.box?.checked)) &&
+      (!text || `${e.r.name} ${e.r.package} ${e.r.reason || ""}`.toLowerCase().includes(text));
+    const refresh = () => {
+      let visible = 0;
+      for (const e of entries) {
+        const on = matches(e);
+        e.li.hidden = !on;
+        if (on) visible++;
+      }
+      for (const { section, subs, kept } of sections) {
+        for (const [sub, items] of subs) sub.hidden = items.every((li) => li.hidden);
+        const any = [...section.querySelectorAll(".lines > li:not(.guide-sub)")].some((li) => !li.hidden);
+        section.hidden = !any;
+        if (kept) kept.open = Boolean(search.value.trim()) && any;
+      }
+      for (const [key, chip] of chips) chip.lastChild.textContent = entries.filter((e) => matches(e, key)).length;
+      const filtering = filter !== "all" || search.value.trim();
+      shown.textContent = filtering ? `Showing ${visible} of ${entries.length} apps` : `${entries.length} apps on this phone`;
+      empty.hidden = visible > 0;
+    };
+    search.addEventListener("input", refresh);
+    search.addEventListener("keydown", (event) => { if (event.key === "Escape") { search.value = ""; refresh(); } });
+    view.push(h("div", { class: "finder", role: "search" },
+      h("label", { class: "search" }, h("span", { class: "search-icon", "aria-hidden": "true" }), search),
+      h("div", { class: "chips", role: "group", "aria-label": "Show" }, chips.map(([, chip]) => chip)), shown));
+    view.push(empty);
+
+    const update = () => {
+      const picked = boxes.filter(([box]) => box.checked).length;
+      count.textContent = picked ? `${plural(picked)} selected` : "Nothing selected";
+      go.textContent = picked ? `Review ${plural(picked, "change")}` : "Review changes";
+      go.disabled = !picked && !extra.value.trim();
+      if (filter === "selected") refresh();
+      else for (const [key, chip] of chips) chip.lastChild.textContent = entries.filter((e) => matches(e, key)).length;
+    };
+
+    for (const [key, [heading, about]] of Object.entries(groups)) {
       const rows = page.rows.filter((row) => row.code.startsWith(key));
       if (!rows.length) continue;
-      if (key === "K") {
-        view.push(h("details", { class: "kept" }, h("summary", {}, `Kept for safety (${rows.length})`),
-          h("p", { class: "kept-list" }, rows.map((r) => r.name).join(", "))));
-        continue;
-      }
       const mine = [];
       const list = [];
-      let heading = "";
+      const subs = [];
+      let current = null;
       const sorted = "ARVE".includes(key) ? [...rows].sort((a, b) => (a.subgroup || "").localeCompare(b.subgroup || "")) : rows;
       for (const r of sorted) {
-        if ("ARVE".includes(key) && r.subgroup && r.subgroup !== heading) {
-          heading = r.subgroup;
-          list.push(h("li", { class: "guide-sub" }, heading));
+        if ("ARVE".includes(key) && r.subgroup && r.subgroup !== current?.[0].textContent) {
+          current = [h("li", { class: "guide-sub" }, r.subgroup), []];
+          subs.push(current);
+          list.push(current[0]);
         }
-        const box = h("input", { type: "checkbox", checked: key === "A", "aria-label": r.name, onchange: update });
-        boxes.push([box, r.code]);
-        mine.push(box);
-        const side = [action(r.action), r.disabled ? "already off" : ""].filter(Boolean).join(", ");
-        list.push(appRow(box, (r.downloaded ? "† " : "") + r.name, `${r.code} · ${r.package}`, side, r.reason,
-          r.check ? "Check this one first." : ""));
+        let li;
+        let box = null;
+        if (key === "K") {
+          li = line("", "", r.name, r.package, "Kept");
+        } else {
+          box = h("input", { type: "checkbox", checked: key === "A", "aria-label": r.name, onchange: update });
+          boxes.push([box, r.code]);
+          mine.push(box);
+          li = appRow(box, title(r), r.package, action(r.action), r.reason, r.check ? "Check this one first." : "");
+        }
+        current?.[1].push(li);
+        entries.push({ r, li, box });
+        list.push(li);
       }
       const all = button("Select all", () => {
-        const on = !mine.every((box) => box.checked);
-        mine.forEach((box) => { box.checked = on; box.dispatchEvent(new Event("change")); });
+        const visible = mine.filter((box) => !box.closest("li").hidden);
+        const on = !visible.every((box) => box.checked);
+        visible.forEach((box) => { box.checked = on; box.dispatchEvent(new Event("change")); });
         all.textContent = on ? "Clear" : "Select all";
       }, "link");
-      if (mine.every((box) => box.checked)) all.textContent = "Clear";
-      view.push(h("section", { class: "group" },
-        h("header", { class: "group-head" }, h("div", {}, h("h2", {}, `${title} (${rows.length})`), about ? h("p", {}, about) : ""),
+      if (mine.length && mine.every((box) => box.checked)) all.textContent = "Clear";
+      const ul = h("ul", { class: "lines" }, list);
+      if (key === "K") {
+        const kept = h("details", { class: "kept" }, h("summary", {}, `${heading} (${rows.length})`, h("span", {}, about)), ul);
+        const section = h("section", { class: "group" }, kept);
+        sections.push({ section, subs, kept });
+        view.push(section);
+        continue;
+      }
+      const section = h("section", { class: "group" },
+        h("header", { class: "group-head" }, h("div", {}, h("h2", {}, `${heading} (${rows.length})`), about ? h("p", {}, about) : ""),
           key === "P" ? "" : all),
-        h("ul", { class: "lines" }, list)));
+        ul);
+      sections.push({ section, subs });
+      view.push(section);
     }
     const extra = h("input", { type: "text", placeholder: "O1, or O2 followed by package names", "aria-label": "Optional optimization" });
     const fallback = h("select", { "aria-label": "If the phone refuses a change" },
       ...[["ask", "Ask me"], ["leave", "Leave the app"], ["disable", "Turn it off instead"], ["restrict", "Limit background instead"]]
         .map(([value, text]) => h("option", { value }, text)));
+    extra.addEventListener("input", update);
     view.push(h("details", { class: "panel options" }, h("summary", {}, "More options"),
       h("label", {}, "If the phone refuses a change", fallback),
       page.sdk >= 24 ? h("label", {}, "Optimize apps after the restart", extra) : "",
@@ -584,6 +655,7 @@ export function android({ page }, actions) {
       actions.answer(ids.join(" + ") + (fallback.value === "ask" ? "" : ", if refused: " + fallback.value));
     };
     update();
+    refresh();
     bar.push(count, h("div", { class: "actions" }, button("Cancel", () => actions.answer("cancel")), go));
     return { view, bar };
   }
@@ -595,8 +667,8 @@ export function android({ page }, actions) {
       ? `${plural(page.items.length)} will be uninstalled for your user.`
       : `${plural(page.items.length, "change")} will be made.`, " Next, restart now or review more apps first."));
     view.push(h("ul", { class: "lines" }, page.items.map((item) =>
-      line("gone", "-", (item.downloaded ? "† " : "") + item.name, item.package, action(item.action)))));
-    const notes = [...page.notes, page.downloaded ? "† Downloaded apps need reinstalling from Play Store." : ""].filter(Boolean);
+      line("gone", "-", item.downloaded ? `${item.name} (downloaded)` : item.name, item.package, action(item.action)))));
+    const notes = [...page.notes, page.downloaded ? "Downloaded apps cannot be restored by undo. Reinstall them from Play Store." : ""].filter(Boolean);
     if (notes.length) view.push(h("ul", { class: "plain-list" }, notes.map((text) => h("li", {}, text))));
     view.push(h("p", { class: "quiet" }, "Keep the phone unlocked and connected."));
     const choices = page.choices;

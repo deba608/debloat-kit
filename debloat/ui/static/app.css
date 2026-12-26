@@ -262,3 +262,31 @@ label.row.picked { background: var(--selection); }
 .path.primary { border: 2px solid #0669dd; }
 .path.primary strong { color: var(--blue); }
 @media (max-width: 39rem) { .paths { grid-template-columns: minmax(0, 1fr); } }
+
+/* Finding apps */
+.finder { position: sticky; top: 0; z-index: 2; display: grid; gap: 10px; margin: 26px -6px 0; padding: 12px 6px;
+  background: var(--canvas); }
+.search { position: relative; display: block; }
+.search input { padding-left: 2.6rem; }
+.search-icon { position: absolute; left: 1rem; top: 50%; width: 15px; height: 15px; transform: translateY(-50%);
+  border: 2px solid var(--secondary); border-radius: 50%; pointer-events: none; }
+.search-icon::after { content: ""; position: absolute; right: -6px; bottom: -5px; width: 7px; height: 2px;
+  background: var(--secondary); transform: rotate(45deg); border-radius: 1px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 4px 12px; border-radius: 999px;
+  font-weight: 500; font-size: .88rem; box-shadow: none; }
+.chip[aria-pressed="true"] { background: var(--active); border-color: transparent; color: var(--blue); font-weight: 600; }
+.chip-count { color: var(--secondary); font-variant-numeric: tabular-nums; font-weight: 500; }
+.chip[aria-pressed="true"] .chip-count { color: inherit; }
+.shown { color: var(--secondary); font-size: .85rem; }
+.empty-state { margin-top: 24px; padding: 28px; text-align: center; display: grid; gap: 8px; justify-items: center;
+  background: var(--surface); border: 1px dashed var(--line); border-radius: 17px; }
+.empty-state p { color: var(--secondary); }
+.empty-state[hidden] { display: none; }
+.tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: .74rem; font-weight: 550;
+  vertical-align: 2px; color: var(--secondary); background: var(--sidebar); }
+.warn-tag { color: var(--amber); background: color-mix(in srgb, var(--amber) 12%, transparent); }
+.checklist-note .tag { margin: 0 2px; }
+.kept summary span { margin-left: 8px; color: var(--secondary); font-weight: 400; font-size: .85rem; }
+.kept .lines { margin-top: 10px; }
+.group[hidden], .lines > li[hidden] { display: none; }

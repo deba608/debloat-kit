@@ -142,7 +142,150 @@ DISPLAY_NAMES = {
     "com.taboola.scoop": "Taboola news",
     "com.motorola.smartfeed": "Moto Smart Feed",
     "com.google.android.apps.nbu.paisa.user": "Google Pay",
+    "com.google.android.as": "Android System Intelligence",
+    "com.google.android.as.oss": "Private Compute Services",
+    "com.google.android.gms": "Google Play services",
+    "com.google.android.gsf": "Google Services Framework",
+    "com.google.android.apps.subscriptions.red": "Google One",
+    "com.google.android.apps.restore": "Google Restore",
+    "com.google.android.apps.turbo": "Device Health Services",
+    "com.google.android.apps.googleassistant": "Google Assistant",
+    "com.google.android.apps.messaging": "Google Messages",
+    "com.google.android.apps.nbu.files": "Files by Google",
+    "com.google.android.apps.chromecast.app": "Google Home",
+    "com.google.android.googlequicksearchbox": "Google",
+    "com.google.android.inputmethod.latin": "Gboard",
+    "com.google.android.marvin.talkback": "Android Accessibility Suite",
+    "com.google.android.projection.gearhead": "Android Auto",
+    "com.google.android.gms.location.history": "Google Location History",
+    "com.google.android.gms.supervision": "Family Link",
+    "com.google.android.ims": "Carrier Services",
+    "com.google.android.tts": "Speech Services by Google",
+    "com.google.android.feedback": "Google Feedback",
+    "com.google.ar.lens": "Google Lens",
+    "com.google.android.apps.tachyon": "Google Meet",
+    "com.google.android.keep": "Google Keep",
+    "com.google.android.calculator": "Calculator",
+    "com.google.android.deskclock": "Clock",
+    "com.google.android.dialer": "Phone",
+    "com.google.android.contacts": "Contacts",
+    "com.google.android.calendar": "Google Calendar",
+    "com.android.chrome": "Chrome",
+    "com.android.vending": "Google Play Store",
+    "com.android.partnerbrowsercustomizations.example": "Partner browser bookmarks",
+    "com.android.egg": "Android Easter Egg",
+    "com.android.traceur": "System Tracing",
+    "com.android.stk": "SIM Toolkit",
+    "com.android.bips": "Default Print Service",
+    "com.android.mms.service": "MMS Service",
+    "com.android.email.partnerprovider": "Email partner settings",
+    "com.android.theme.font.notoserifsource": "Noto Serif font",
+    "com.applovin.array.apphub.vincere": "AppLovin App Hub",
+    "com.heytap.browser": "HeyTap Browser",
+    "com.heytap.mcs": "HeyTap Push Messages",
+    "com.nearme.romupdate": "ROM Update Service",
+    "com.nearme.statistics.rom": "OPPO User Experience Program",
+    "com.oplus.commercial": "OPPO Commercial Content",
+    "com.oplus.lfeh": "OPPO Logging",
+    "com.oppo.operationmanual": "User Manual",
+    "com.oppo.quicksearchbox": "OPPO Quick Search",
+    "com.oppoex.afterservice": "E-Warranty Card",
+    "com.realme.link": "realme Link",
+    "com.realmecomm.app": "realme Community",
+    "com.realmestore.app": "realme Store",
+    "com.sprd.engineermode": "Engineer Mode",
+    "com.sprd.logmanager": "Log Manager",
+    "com.spreadtrum.sgps": "Unisoc GPS",
+    "com.spreadtrum.proxy.nfwlocation": "Carrier Location",
+    "com.truecaller": "Truecaller",
+    "com.whatsapp": "WhatsApp",
+    "com.phonepe.app": "PhonePe",
+    "net.one97.paytm": "Paytm",
+    "in.amazon.mshop.android.shopping": "Amazon Shopping",
 }
+
+VENDORS = {
+    "google": "Google", "android": "Android", "coloros": "ColorOS", "heytap": "HeyTap", "oplus": "OPPO",
+    "oppo": "OPPO", "nearme": "OPPO", "realme": "realme", "sprd": "Unisoc", "spreadtrum": "Unisoc",
+    "unisoc": "Unisoc", "samsung": "Samsung", "sec": "Samsung", "miui": "Xiaomi", "xiaomi": "Xiaomi",
+    "vivo": "vivo", "bbk": "vivo", "huawei": "Huawei", "hihonor": "Honor", "motorola": "Motorola",
+    "oneplus": "OnePlus", "transsion": "Transsion", "facebook": "Facebook", "microsoft": "Microsoft",
+}
+GENERIC = {
+    "com", "org", "net", "in", "android", "app", "apps", "service", "services", "provider", "providers",
+    "overlay", "ui", "client", "internal", "user", "module", "mainline", "resources", "system", "core",
+    "forframework", "modules", "gmsconfig", "priv", "proxy", "plugin", "globalactions", "server",
+}
+ABBREVIATIONS = {
+    "ui": "UI", "ota": "OTA", "ims": "IMS", "nfc": "NFC", "gps": "GPS", "sms": "SMS", "mms": "MMS",
+    "vpn": "VPN", "html": "HTML", "mtp": "MTP", "uwb": "UWB", "wifi": "Wi-Fi", "midi": "MIDI", "sim": "SIM",
+    "tts": "TTS", "cts": "CTS", "pac": "PAC", "rf": "RF", "ext": "Extension",
+}
+NAME_WORDS = sorted({
+    "account", "assistant", "auto", "backup", "battery", "box", "browser", "calendar", "calibration", "call",
+    "camera", "cell", "center", "clock", "cloud", "compass", "config", "contacts", "desk", "dialer", "document",
+    "download", "engineer", "factory", "feedback", "file", "game", "gallery", "health", "home", "keyboard",
+    "launcher", "location", "lock", "log", "manager", "market", "media", "message", "mode", "music", "network",
+    "notes", "operation", "phone", "photo", "power", "print", "quick", "recorder", "screen", "search", "secret",
+    "setup", "sim", "sound", "store", "theme", "tool", "tools", "update", "validation", "video", "wallpaper",
+    "weather", "wizard", "save", "manual", "broadcast", "receiver", "space", "boot", "silent", "reboot",
+    "bluetooth", "midi", "bookmark", "bookmarks", "extensions", "carrier", "default", "cert", "installer",
+    "companion", "device", "devices", "dynamic", "external", "storage", "html", "viewer", "input", "key",
+    "chain", "local", "transport", "managed", "provisioning", "pac", "processor", "spooler", "blocked",
+    "number", "partner", "dictionary", "handler", "shared", "shell", "push", "picker", "live", "cropper",
+    "portal", "login", "captive", "permission", "controller", "package", "sandbox", "safety", "half",
+    "sheet", "warning", "updater", "metadata", "slice", "initializer", "one", "time", "vpn", "dialogs",
+    "dialog", "documents", "ui", "entitlement", "ims", "sms", "mms", "nfc", "gps", "ota", "wifi",
+    "emergency", "dialer", "confirm", "assistant", "activation", "reg", "toolkit", "rf", "core", "engine",
+    "secret", "privacy", "personalization", "on", "telemetry", "config", "registry", "tethering", "stack",
+    "service", "services", "sdk", "server", "cell", "broadcast",
+}, key=len, reverse=True)
+
+
+def _words(segment: str) -> str:
+    """Split glued or camelCase words: 'engineermode' -> 'Engineer Mode'."""
+    parts = re.sub(r"([a-z])([A-Z])", r"\1 \2", segment).replace("_", " ").split()
+    out = []
+    for part in parts:
+        low, found = part.lower(), []
+        while low:
+            word = next((w for w in NAME_WORDS if low.startswith(w)), None)
+            if not word:
+                found = []
+                break
+            found.append(word)
+            low = low[len(word):]
+        out.extend(found) if found else out.append(part)
+    words = [re.sub(r"\d+$", "", word) for word in out]
+    return " ".join(ABBREVIATIONS.get(w.lower(), w.capitalize()) for w in words if w).strip()
+
+
+def friendly_name(package: str, description: str = "") -> str:
+    """A readable app name for people who do not know package IDs."""
+    p = package.lower()
+    if p in DISPLAY_NAMES:
+        return DISPLAY_NAMES[p]
+    # UAD-ng descriptions often start with the app's name, then a link or note in brackets.
+    match = re.match(r"^([A-Z][\w&+'./ -]{2,38}?)\s*\((?:https?://|previously|formerly)", description)
+    if match and not re.search(r"\b(the|this|is|are|it|of|for|to)\b", match[1]):
+        return match[1].strip()
+    segments = p.split(".")
+    if "auto_generated_rro" in p:
+        return "System settings overlay"
+    vendor = next((VENDORS[s] for s in segments[:3] if s in VENDORS and s not in {"android"}), "")
+    useful = [s for s in segments[1:] if s not in GENERIC and s not in VENDORS and len(s) > 1]
+    if not useful:
+        return vendor or package.rsplit(".", 1)[-1].capitalize()
+    name = _words(useful[-1])
+    plain = re.sub(r"\d+$", "", useful[-1])
+    # 'engineermode.camera' is the Engineer Mode camera test, not a camera app.
+    if len(useful) > 1 and plain in NAME_WORDS and "overlay" not in segments:
+        name = f"{_words(useful[-2])} {name}"
+    if vendor and vendor.lower() not in name.lower():
+        name = f"{vendor} {name}"
+    if "overlay" in segments or "resources" in segments:
+        name += " overlay"
+    return name
 
 
 def subgroup(row):
@@ -177,7 +320,7 @@ def classify(info, uad):
         desc = " ".join((item.get("description") or "").split())
         text = desc.lower()
         entry = local.get(p)
-        name = entry.name if entry else DISPLAY_NAMES.get(p, p.rsplit(".", 1)[-1].capitalize())
+        name = entry.name if entry else friendly_name(pkg, desc)
         downloaded = pkg in info.get("downloaded", set())
         disabled = pkg in info.get("disabled", set())
         remove = "uninstall" if downloaded or info.get("restore", sdk >= 26) else off
