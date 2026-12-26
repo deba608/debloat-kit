@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The Windows download is named after its release, for example `DebloatKit-v1.6.0.exe`, with a matching `.sha256` file.
+
 - Android rounds can share one restart: at the restart step choose **Review more apps first** (`more` on the command line). Changes stay applied, the next review notes the waiting rounds, and one restart, health check, undo and report cover them all.
 
 ### Changed

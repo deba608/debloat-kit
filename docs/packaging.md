@@ -4,18 +4,18 @@ The Windows build opens the local browser interface for this PC and Android phon
 
 ## Verify and open
 
-For local builds, open the `dist` folder. For a release that offers binaries, get `DebloatKit.exe` and `DebloatKit.exe.sha256` together from the [same release](https://github.com/deba608/debloat-kit/releases). In PowerShell in that folder, run
+For local builds, open the `dist` folder. For a release that offers binaries, get `DebloatKit-v1.5.2.exe` and `DebloatKit-v1.5.2.exe.sha256` together from the [same release](https://github.com/deba608/debloat-kit/releases). In PowerShell in that folder, run
 
 ```powershell
-$expected = ((Get-Content .\DebloatKit.exe.sha256 -Raw) -split '\s+')[0]
-$actual = (Get-FileHash .\DebloatKit.exe -Algorithm SHA256).Hash
+$expected = ((Get-Content .\DebloatKit-v1.5.2.exe.sha256 -Raw) -split '\s+')[0]
+$actual = (Get-FileHash .\DebloatKit-v1.5.2.exe -Algorithm SHA256).Hash
 if ($actual -ne $expected) { throw "Checksum mismatch. Do not run this file." }
 "Checksum matches"
 ```
 
 A match checks file integrity. It cannot establish who published the files. Windows SmartScreen may warn because the build is unsigned. Stop if the source is unfamiliar or your organization blocks the file. Keep Windows protections enabled.
 
-1. Double-click **DebloatKit.exe** as a standard user. A classic app uninstaller may separately ask for permission.
+1. Double-click **DebloatKit-v1.5.2.exe** as a standard user. A classic app uninstaller may separately ask for permission.
 2. Choose **Use this PC** or [connect a phone](android.md#android-in-the-browser). Check the device name and serial before reviewing any removal.
 3. Read the restore status for each app and back up personal data. Reinstalling an app may leave its data missing.
 4. Open **History** on the same device to try a restore. Use **Quit** to close the local server. Keep the records in `%USERPROFILE%\.debloat-kit` or your custom `DEBLOAT_HOME`.

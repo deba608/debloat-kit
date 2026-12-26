@@ -32,6 +32,11 @@ class ReleaseTests(unittest.TestCase):
             new = prepare(root, "minor", "2026-12-26", "v" + __version__)
             for name in FILES:
                 self.assertIn(new, (root / name).read_text(encoding="utf-8"))
+            for name in ("README.md", "docs/packaging.md"):
+                text = (root / name).read_text(encoding="utf-8")
+                self.assertIn(f"DebloatKit-v{new}.exe", text)
+                self.assertNotIn(f"DebloatKit-v{__version__}.exe", text)
+                self.assertNotIn("DebloatKit.exe", text)
             updated = log.read_text(encoding="utf-8")
             self.assertIn(old_entry, updated)
             self.assertIn(f"## [Unreleased]\n\n## [{new}] - 2026-12-26", updated)

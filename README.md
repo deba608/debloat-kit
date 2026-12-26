@@ -40,7 +40,7 @@
 
 ### Windows executable
 
-Download the latest [Windows x64 executable and checksum](https://github.com/deba608/debloat-kit/releases/tag/v1.5.2), verify the checksum ([how](docs/packaging.md)), and double-click `DebloatKit.exe`. No Python installation is needed. The build is unsigned, so Windows SmartScreen may warn you.
+Download the latest [Windows x64 executable and checksum](https://github.com/deba608/debloat-kit/releases/tag/v1.5.2), verify the checksum ([how](docs/packaging.md)), and double-click `DebloatKit-v1.5.2.exe`. No Python installation is needed. The build is unsigned, so Windows SmartScreen may warn you.
 
 ### From source
 

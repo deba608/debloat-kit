@@ -33,7 +33,7 @@ def prepare(root: Path, part: str, day: str, latest: str) -> str:
     for name in ("README.md", "docs/packaging.md"):
         if f"/releases/tag/v{old}" not in files[name]:
             raise ValueError(f"Missing current download link in {name}")
-        for prefix in ("/releases/tag/v", "badge/version-", "version ", "[v"):
+        for prefix in ("/releases/tag/v", "badge/version-", "version ", "[v", "DebloatKit-v"):
             files[name] = files[name].replace(prefix + old, prefix + new)
 
     log = files["CHANGELOG.md"]
