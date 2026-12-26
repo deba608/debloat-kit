@@ -61,10 +61,10 @@ def check(browser, mode, expected):
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 if mode=="before":
                     phone.system.clear()
-                click("Review changes")
+                click("Review 1 change")
                 see("Confirm changes")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-                erase = page.get_by_role("checkbox", name="Permanently delete data and cache", exact=False)
+                erase = page.get_by_role("checkbox", name="Also delete app data and cache", exact=False)
                 assert not erase.is_checked()
                 erase.check()
                 see("Delete data and apply")
@@ -77,7 +77,9 @@ def check(browser, mode, expected):
                 if mode=="two":
                     see("Restart your phone")
                     click("Restart now")
-                    click("Checks passed")
+                    for box in page.locator(".checks input[type=checkbox]").all():
+                        box.check()
+                    click("Everything works")
                     see("Your Android report")
                     click("Finish")
                     click("History")
