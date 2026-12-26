@@ -1,6 +1,7 @@
 """Fake phone and Windows PC used by the tests. Nothing here touches a real device."""
 
 import io
+import shlex
 from contextlib import redirect_stderr, redirect_stdout
 
 from debloat import cli
@@ -15,7 +16,10 @@ class FakeAdb:
     executable = "fake-adb"
 
     def __init__(self, installed=(), devices=None, uninstall_fail=(), install_fail=(), system=None,
-                 uninstall_raise=None, install_raise=None, disconnect_on=None, rescan_fails=False):
+                 uninstall_raise=None, install_raise=None, disconnect_on=None, rescan_fails=False,
+                 settings=None, sdk=34):
+        self.settings = dict(settings or {})
+        self.sdk_version = sdk
         self.installed = set(installed)
         self.system = set(installed) if system is None else set(system)
         self.device_list = devices or [Device("SERIAL1", "device", "samsung", "SM-G991B", "14")]
@@ -30,12 +34,26 @@ class FakeAdb:
 
     def shell(self, serial, cmd, check=False):
         from subprocess import CompletedProcess
+        tokens = shlex.split(cmd)
+        if tokens and tokens[0] == 'settings':
+            operation, namespace = tokens[1:3]
+            answer = ''
+            if operation == 'list':
+                answer = '\n'.join(f'{ref.split("/", 1)[1]}={value}' for ref, value in self.settings.items()
+                                   if ref.startswith(namespace + '/'))
+            elif operation == 'get':
+                answer = self.settings.get(namespace + '/' + tokens[3], 'null')
+            elif operation == 'put':
+                self.settings[namespace + '/' + tokens[3]] = tokens[4]
+            elif operation == 'delete':
+                self.settings.pop(namespace + '/' + tokens[3], None)
+            return CompletedProcess([], 0, answer, '')
         pm = "pm list packages --user 0"
         apps = self.installed_packages(serial) if cmd.startswith(pm) else set()
         def packages(names):
             return "\n".join("package:" + p for p in sorted(names))
         answer = {
-            "getprop ro.build.version.sdk": "34",
+            "getprop ro.build.version.sdk": str(self.sdk_version),
             "getprop ro.build.version.release": "14",
             "pm list users": "UserInfo{0:Secret:13}",
             "dumpsys device_policy": "Current Device Policy Manager state:",
@@ -61,6 +79,11 @@ class FakeAdb:
 
     mdns = {"pair": [], "connect": []}
     find_address = Adb.find_address
+    sdk = Adb.sdk
+    _validate_setting = staticmethod(Adb._validate_setting)
+    get_setting = Adb.get_setting
+    put_setting = Adb.put_setting
+    delete_setting = Adb.delete_setting
 
     def discover(self):
         return {kind: list(found) for kind, found in self.mdns.items()}
@@ -122,7 +145,8 @@ class FakeHost:
     winget_available = True
 
     def __init__(self, appx=(), win32=(), remove_fail=(), uninstall_fail=(), install_fail=(),
-                 uninstall_raise=None, install_raise=None, rescan_fails=False):
+                 uninstall_raise=None, install_raise=None, rescan_fails=False, registry=None):
+        self.registry = dict(registry or {})
         self.appx = {
             name: AppxPackage(name=name, version="1.0.0.0", full_name=f"{name}_1.0.0.0_x64__test")
             for name in appx
@@ -138,6 +162,15 @@ class FakeHost:
         self.uninstall_calls = []
         self.install_appx_calls = []
         self.install_win32_calls = []
+
+    def read_dwords(self, refs):
+        return {ref: self.registry.get(ref) for ref in refs}
+
+    def set_dword(self, key, name, value):
+        self.registry[key, name] = value
+
+    def delete_value(self, key, name):
+        self.registry.pop((key, name), None)
 
     def host_info(self):
         return {"machine": "TEST-PC", "os": "Windows 11", "os_version": "10.0", "user": "tester"}

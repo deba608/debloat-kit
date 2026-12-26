@@ -80,6 +80,20 @@ def _combined(proc: subprocess.CompletedProcess) -> str:
     return ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()
 
 
+def _registry_ref(key: str, name: str) -> tuple[str, str]:
+    prefix = "Software\\Microsoft\\Windows\\CurrentVersion\\"
+    if (not isinstance(key, str) or not key.lower().startswith(prefix.lower())
+            or any(part in {"", ".", ".."} for part in key.split("\\"))
+            or any(c in key for c in ":/*?[]\x00\r\n")
+            or not isinstance(name, str) or not name or any(c in name for c in "\x00\r\n")):
+        raise WinHostError("Invalid current-user registry key or value name")
+    return key, name
+
+
+def _ps_literal(value: str) -> str:
+    return "'" + value.replace("'", "''") + "'"
+
+
 class WindowsHost:
     """Interact with this Windows PC through PowerShell and winget."""
 
@@ -160,6 +174,63 @@ class WindowsHost:
             "os_version": platform.version(),
             "user": os.environ.get("USERNAME") or os.environ.get("USER") or "",
         }
+
+    def read_dwords(self, refs: list[tuple[str, str]]) -> dict[tuple[str, str], int | None]:
+        refs = list(dict.fromkeys(_registry_ref(key, name) for key, name in refs))
+        if not refs:
+            return {}
+        entries = ",".join(
+            "@{key=" + _ps_literal(key) + ";name=" + _ps_literal(name) + "}" for key, name in refs
+        )
+        script = (
+            "$ErrorActionPreference='Stop'; $refs=@(" + entries + "); "
+            "$items=@(foreach($ref in $refs) { $value=$null; "
+            "$key=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($ref.key); "
+            "try { if($null -ne $key -and $key.GetValueNames() -contains $ref.name) { "
+            "if($key.GetValueKind($ref.name) -ne [Microsoft.Win32.RegistryValueKind]::DWord) "
+            "{ throw 'Registry value is not a DWORD' }; "
+            "$value=[long]$key.GetValue($ref.name) -band 4294967295 }; "
+            "@{key=$ref.key;name=$ref.name;value=$value} "
+            "} finally { if($null -ne $key) { $key.Dispose() } } }); "
+            "ConvertTo-Json -InputObject $items -Compress"
+        )
+        raw = _parse_json(self.run_ps(script), None)
+        result = {}
+        if not isinstance(raw, list):
+            raise WinHostError("Invalid registry JSON output")
+        for item in raw:
+            if not isinstance(item, dict) or set(item) != {"key", "name", "value"}:
+                raise WinHostError("Incomplete registry JSON output")
+            key, name, value = item["key"], item["name"], item["value"]
+            if (not isinstance(key, str) or not isinstance(name, str)
+                    or (key, name) not in refs or (key, name) in result
+                    or (value is not None and (type(value) is not int or not 0 <= value <= 0xFFFFFFFF))):
+                raise WinHostError("Invalid registry value in JSON output")
+            result[key, name] = value
+        if len(result) != len(refs):
+            raise WinHostError("Incomplete registry JSON output")
+        return result
+
+    def set_dword(self, key: str, name: str, value: int) -> None:
+        _registry_ref(key, name)
+        if type(value) is not int or not 0 <= value <= 0xFFFFFFFF:
+            raise WinHostError("Registry DWORD must be an unsigned 32-bit integer")
+        signed = value if value < 0x80000000 else value - 0x100000000
+        self.run_ps(
+            "$ErrorActionPreference='Stop'; "
+            f"$key=[Microsoft.Win32.Registry]::CurrentUser.CreateSubKey({_ps_literal(key)}); "
+            f"try {{ $key.SetValue({_ps_literal(name)}, [int]{signed}, "
+            "[Microsoft.Win32.RegistryValueKind]::DWord) } finally { $key.Dispose() }"
+        )
+
+    def delete_value(self, key: str, name: str) -> None:
+        _registry_ref(key, name)
+        self.run_ps(
+            "$ErrorActionPreference='Stop'; "
+            f"$key=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey({_ps_literal(key)}, $true); "
+            "if($null -ne $key) { "
+            f"try {{ $key.DeleteValue({_ps_literal(name)}, $false) }} finally {{ $key.Dispose() }} }}"
+        )
 
     def powershell_version(self) -> str:
         return self.run_ps("$PSVersionTable.PSVersion.ToString()", timeout=60).strip() or "unknown"
