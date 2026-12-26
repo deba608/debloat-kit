@@ -483,23 +483,62 @@ function guideText(text) {
 
 // A step is issued once by the server. Never persist Android choices across reviews.
 export function android({ page }, actions) {
-  const titles = { retry: "Check disabled apps", optimize: "Optimize apps", review: "Review Android apps", confirm: "Confirm changes", refused: "Apps that declined changes",
+  const titles = { retry: "Check disabled apps", optimize: "Optimize apps", review: "Review Android apps", confirm: "Confirm changes", refused: "Some apps declined changes",
     restart: "Restart your phone", health: "Check your phone", manual: "Finish in Settings",
     report: "Your Android report", done: "Session ended" };
   const labels = { retry: "Retry once", apply: "Apply", "delete data": "Delete data and apply", cancel: "Cancel",
-    restart: "Restart now", stop: "Stop here", ok: "Checks passed", "undo tier": "Undo latest group", undo: "Undo this round", done: "Done", yes: "Review more apps", no: "Finish" };
+    restart: "Restart now", stop: "Stop here", ok: "Everything works", "undo tier": "Undo latest group", undo: "Undo this round", done: "Done", yes: "Review more apps", no: "Finish" };
   const view = [intro(titles[page.kind])];
   const bar = [];
   const prose = (text) => h("div", {}, guideText(text));
+  const choiceButtons = () => page.choices.map((choice) => {
+    const label = page.kind === "optimize" ? (choice === "yes" ? "Yes" : "No") : labels[choice] || choice;
+    return button(label, () => actions.answer(choice), choice === page.choices[0] ? "main" : "");
+  });
+  /** A checkable app line, built like the Windows list. */
+  const appRow = (box, title, id, side, ...about) => {
+    const node = h("label", { class: "row" }, box, h("span", { class: "name" }, title), h("span", { class: "id" }, id),
+      h("span", { class: "side" }, side), about.filter(Boolean).map((text) => h("span", { class: "about" }, text)));
+    const paint = () => node.classList.toggle("picked", box.checked);
+    box.addEventListener("change", paint);
+    paint();
+    return h("li", {}, node);
+  };
+  const action = (name) => ({ uninstall: "Uninstall", disable: "Turn off", hide: "Hide", background: "Limit background", keep: "Keep" }[name] || name);
+
   if (page.kind === "review") {
-    view.push(prose(page.intro));
+    const head = page.header;
+    if (head) {
+      view[0].append(h("p", { class: "phone" }, h("strong", {}, head.device), ...head.facts.map((fact) => h("span", {}, fact))));
+      view.push(h("ul", { class: "note checklist-note" },
+        h("li", {}, "Charge above 50% and back up important data first."),
+        h("li", {}, "App data is kept unless you choose to delete it."),
+        head.downloaded ? h("li", {}, h("b", {}, "† "), "Downloaded app. Undo cannot restore it, reinstall it from Play Store.") : "",
+        ...head.notes.map((text) => h("li", {}, text))));
+    } else view.push(prose(page.intro));
     if (page.issue) view.push(note("Check your choices", page.issue, true));
     const boxes = [];
-    const groups = { A: "Lock-screen feeds, ads and stores", R: "Recommended", V: "Advanced",
-      E: "Expert", P: "Probably yours · not suggested", C: "Background restrictions", K: "Kept for safety" };
-    for (const [key, title] of Object.entries(groups)) {
+    const count = h("p", { class: "count" });
+    const go = button("", () => {}, "main");
+    const update = () => {
+      const picked = boxes.filter(([box]) => box.checked).length;
+      count.textContent = picked ? `${plural(picked)} selected` : "Nothing selected";
+      go.textContent = picked ? `Review ${plural(picked, "change")}` : "Review changes";
+    };
+    const groups = { A: ["Ads, lock-screen feeds and stores", "Selected for you. Safe to remove."],
+      R: ["Recommended", "Phone-maker and partner extras most people do not need."],
+      V: ["Advanced", "Remove only if you know what they do."], E: ["Expert", "May break features."],
+      P: ["Probably yours", "Apps you may use. Not suggested."], C: ["Background limits", "Notifications may arrive late."],
+      K: ["Kept for safety", ""] };
+    for (const [key, [title, about]] of Object.entries(groups)) {
       const rows = page.rows.filter((row) => row.code.startsWith(key));
       if (!rows.length) continue;
+      if (key === "K") {
+        view.push(h("details", { class: "kept" }, h("summary", {}, `Kept for safety (${rows.length})`),
+          h("p", { class: "kept-list" }, rows.map((r) => r.name).join(", "))));
+        continue;
+      }
+      const mine = [];
       const list = [];
       let heading = "";
       const sorted = "ARVE".includes(key) ? [...rows].sort((a, b) => (a.subgroup || "").localeCompare(b.subgroup || "")) : rows;
@@ -508,54 +547,109 @@ export function android({ page }, actions) {
           heading = r.subgroup;
           list.push(h("li", { class: "guide-sub" }, heading));
         }
-        list.push(appLine(r));
-      }
-      function appLine(r) {
-        const box = h("input", { type: "checkbox", checked: key === "A", disabled: key === "K" });
+        const box = h("input", { type: "checkbox", checked: key === "A", "aria-label": r.name, onchange: update });
         boxes.push([box, r.code]);
-        const flags = (r.downloaded ? " †" : "") + (r.disabled ? " · already off" : "");
-        return h("li", {}, h("label", { class: "guide-app" }, box, h("span", {},
-          h("strong", {}, r.code + "  " + r.name + flags + " · " + r.action),
-          h("small", {}, r.reason), h("small", {}, r.package + " · " + r.source))));
+        mine.push(box);
+        const side = [action(r.action), r.disabled ? "already off" : ""].filter(Boolean).join(", ");
+        list.push(appRow(box, (r.downloaded ? "† " : "") + r.name, `${r.code} · ${r.package}`, side, r.reason,
+          r.check ? "Check this one first." : ""));
       }
-      const first = rows.filter((r) => r.check).map((r) => r.code).join(", ");
-      const content = group(title + " (" + rows.length + ")", key === "R" ? "Check these first · " + (first || "none") : "", list);
-      view.push(key === "K" ? h("details", {}, h("summary", {}, "Kept for safety (" + rows.length + ")"), content) : content);
+      const all = button("Select all", () => {
+        const on = !mine.every((box) => box.checked);
+        mine.forEach((box) => { box.checked = on; box.dispatchEvent(new Event("change")); });
+        all.textContent = on ? "Clear" : "Select all";
+      }, "link");
+      if (mine.every((box) => box.checked)) all.textContent = "Clear";
+      view.push(h("section", { class: "group" },
+        h("header", { class: "group-head" }, h("div", {}, h("h2", {}, `${title} (${rows.length})`), about ? h("p", {}, about) : ""),
+          key === "P" ? "" : all),
+        h("ul", { class: "lines" }, list)));
     }
-    view.push(h("details", {}, h("summary", {}, "Full review and optimization options"), prose(page.text)));
-    const extra = h("input", { type: "text", placeholder: "O1 or O2 followed by package names", "aria-label": "Optional optimization" });
-    if (page.sdk >= 24) view.push(h("label", {}, "Optional optimization", extra));
-    const fallback = h("select", {}, ...["ask", "leave", "disable", "restrict"].map((x) => h("option", { value: x }, x)));
-    view.push(h("label", {}, "If the phone refuses a change ", fallback));
-    bar.push(button("Cancel", () => actions.answer("cancel")), button("Review changes", () => {
+    const extra = h("input", { type: "text", placeholder: "O1, or O2 followed by package names", "aria-label": "Optional optimization" });
+    const fallback = h("select", { "aria-label": "If the phone refuses a change" },
+      ...[["ask", "Ask me"], ["leave", "Leave the app"], ["disable", "Turn it off instead"], ["restrict", "Limit background instead"]]
+        .map(([value, text]) => h("option", { value }, text)));
+    view.push(h("details", { class: "panel options" }, h("summary", {}, "More options"),
+      h("label", {}, "If the phone refuses a change", fallback),
+      page.sdk >= 24 ? h("label", {}, "Optimize apps after the restart", extra) : "",
+      h("details", {}, h("summary", {}, "Full review text"), prose(page.text))));
+    go.onclick = () => {
       const ids = boxes.filter(([box]) => box.checked).map(([, id]) => id);
       if (extra.value.trim()) ids.push(extra.value.trim());
-      if (!ids.length) return extra.focus();
+      if (!ids.length) return;
       actions.answer(ids.join(" + ") + (fallback.value === "ask" ? "" : ", if refused: " + fallback.value));
-    }, "main"));
-  } else {
-    view.push(prose(page.text));
-    if (page.kind === "refused") {
-      const answer = h("input", { type: "text", "aria-label": "Fallback numbers", placeholder: "all, none or numbers" });
-      view.push(answer);
-      bar.push(button("Leave unchanged", () => actions.answer("none")), button("Continue", () => actions.answer(answer.value), "main"));
-    }
-    if (page.kind === "confirm" && page.choices.includes("delete data")) {
-      const removeData = h("input", { type: "checkbox" });
-      const apply = button("Apply and keep data", () => actions.answer(removeData.checked ? "delete data" : "apply"), "main");
-      removeData.addEventListener("change", () => {
-        apply.textContent = removeData.checked ? "Delete data and apply" : "Apply and keep data";
-      });
-      view.push(h("label", { class: "guide-app" }, removeData,
-        h("span", {}, h("strong", {}, "Permanently delete data and cache"),
-          h("small", {}, "For every uninstall this round. Rollback cannot recover this data."))));
-      return { view, bar: [button("Cancel", () => actions.answer("cancel")), apply] };
-    }
-    if (page.kind === "done") bar.push(button("Devices", actions.start, "main"));
-    for (const choice of page.choices) {
-      const label = page.kind === "optimize" ? (choice === "yes" ? "Yes" : "No") : choice === "apply" && page.choices.includes("delete data") ? "Apply and keep data" : labels[choice];
-      bar.push(button(label, () => actions.answer(choice), choice === page.choices[0] ? "main" : ""));
-    }
+    };
+    update();
+    bar.push(count, h("div", { class: "actions" }, button("Cancel", () => actions.answer("cancel")), go));
+    return { view, bar };
   }
-  return { view, bar };
+
+  if (page.kind === "confirm" && page.items) {
+    if (page.issue) view.push(note("Some apps were left out", page.issue));
+    const uninstalls = page.items.filter((item) => item.action === "uninstall").length;
+    view[0].append(h("p", {}, uninstalls === page.items.length
+      ? `${plural(page.items.length)} will be uninstalled for your user. The phone restarts once afterwards.`
+      : `${plural(page.items.length, "change")} will be made. The phone restarts once afterwards.`));
+    view.push(h("ul", { class: "lines" }, page.items.map((item) =>
+      line("gone", "-", (item.downloaded ? "† " : "") + item.name, item.package, action(item.action)))));
+    const notes = [...page.notes, page.downloaded ? "† Downloaded apps need reinstalling from Play Store." : ""].filter(Boolean);
+    if (notes.length) view.push(h("ul", { class: "plain-list" }, notes.map((text) => h("li", {}, text))));
+    view.push(h("p", { class: "quiet" }, "Keep the phone unlocked and connected until it restarts."));
+    const choices = page.choices;
+    if (!choices.includes("delete data")) return { view, bar: [h("div", { class: "actions" }, button("Cancel", () => actions.answer("cancel")), button("Apply", () => actions.answer("apply"), "main"))] };
+    const removeData = h("input", { type: "checkbox" });
+    const apply = button("Apply and keep data", () => actions.answer(removeData.checked ? "delete data" : "apply"), "main");
+    const panel = h("label", { class: "danger-toggle" }, removeData,
+      h("span", {}, h("strong", {}, "Also delete app data and cache"),
+        h("small", {}, "Frees storage, but undo cannot bring this data back.")));
+    removeData.addEventListener("change", () => {
+      panel.classList.toggle("on", removeData.checked);
+      apply.textContent = removeData.checked ? "Delete data and apply" : "Apply and keep data";
+      apply.className = removeData.checked ? "remove" : "main";
+    });
+    view.push(panel);
+    return { view, bar: [h("div", { class: "actions" }, button("Cancel", () => actions.answer("cancel")), apply)] };
+  }
+
+  if (page.kind === "refused" && page.items) {
+    view[0].append(h("p", {}, `${plural(page.succeeded, "change")} worked. The phone refused these. Pick any to turn off or limit instead. They keep their storage.`));
+    const boxes = page.items.map(() => h("input", { type: "checkbox", checked: true }));
+    view.push(h("ul", { class: "lines" }, page.items.map((item, i) => appRow(boxes[i], item.name, "", action(item.action), page.errors[i] || ""))));
+    const send = () => {
+      const picked = boxes.map((box, i) => (box.checked ? String(i + 1) : "")).filter(Boolean);
+      actions.answer(picked.length === boxes.length ? "all" : picked.length ? picked.join(" ") : "none");
+    };
+    return { view, bar: [h("div", { class: "actions" }, button("Leave unchanged", () => actions.answer("none")), button("Apply alternatives", send, "main"))] };
+  }
+
+  if (page.kind === "restart" && page.folder) {
+    view[0].append(h("p", {}, "Changes are done. Restart once so Android settles, then check the phone."));
+    view.push(h("details", { class: "panel options" }, h("summary", {}, "If something goes wrong"),
+      h("p", {}, page.rollback), h("p", { class: "id" }, page.folder)));
+    return { view, bar: [h("div", { class: "actions" }, choiceButtons().reverse())] };
+  }
+
+  if (page.kind === "health" && page.checks) {
+    view[0].append(h("p", {}, "Unlock the phone and tick each item once it works."));
+    const boxes = page.checks.map(() => h("input", { type: "checkbox" }));
+    const ok = button(labels.ok, () => actions.answer("ok"), "main");
+    const sync = () => { ok.disabled = !boxes.every((box) => box.checked); };
+    boxes.forEach((box) => box.addEventListener("change", sync));
+    view.push(h("ul", { class: "lines checks" }, page.checks.map((text, i) =>
+      h("li", {}, h("label", { class: "row" }, boxes[i], h("span", { class: "name" }, text))))));
+    if (page.tier) view.push(h("p", { class: "quiet" }, `Undo latest group restores only ${page.tier.packages.join(", ")}.`));
+    sync();
+    const rest = page.choices.filter((choice) => choice !== "ok").map((choice) => button(labels[choice], () => actions.answer(choice)));
+    return { view, bar: [h("p", { class: "count" }, "Something broken? Undo it."), h("div", { class: "actions" }, rest, ok)] };
+  }
+
+  view.push(prose(page.text));
+  if (page.kind === "refused") {
+    const answer = h("input", { type: "text", "aria-label": "Fallback numbers", placeholder: "all, none or numbers" });
+    view.push(answer);
+    bar.push(button("Leave unchanged", () => actions.answer("none")), button("Continue", () => actions.answer(answer.value), "main"));
+  }
+  if (page.kind === "done") bar.push(button("Devices", actions.start, "main"));
+  bar.push(...choiceButtons());
+  return { view, bar: bar.length ? [h("div", { class: "actions" }, bar)] : undefined };
 }

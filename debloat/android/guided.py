@@ -34,6 +34,17 @@ HEALTH = (
     "alarms, banking and PIN entry, and system updates. Some banking apps require debugging off.\n"
     "Enter ok if everything works, or undo to roll back this round and restart."
 )
+HEALTH_CHECKS = [
+    "Unlock works: PIN, face and fingerprint",
+    "Home screen, widgets and wallpaper look right",
+    "Quick settings and Back, Home, Recents work",
+    "Calls and SMS work, with caller ID",
+    "Mobile data, Wi-Fi and Bluetooth connect",
+    "Camera, video and gallery work",
+    "Message notifications arrive",
+    "Play Store updates and alarms work",
+    "Banking apps open (some need debugging off)",
+]
 DONE = "When you are finished, turn off USB debugging and Developer options."
 
 
@@ -147,6 +158,24 @@ def prepare(adb, device, folder, args=None, round_no=1):
         lines.append("| " + " | ".join(s.replace("|", r"\|") for s in cells) + " |")
     (folder / "review.md").write_text("\n".join(lines), encoding="utf8")
     return info, data, rows
+
+
+def review_header(info, data, rows):
+    """Short facts for the page header. The full text stays in review_text for the command line."""
+    name = " ".join(dict.fromkeys(part for part in (info.get("brand", "").strip(), info.get("model", "").strip()) if part))
+    notes = list(info.get("notes", ()))
+    if not data:
+        notes.append("Online ratings were unavailable, so local ratings are unverified.")
+    return dict(
+        device=name or "Android phone",
+        facts=[fact for fact in (
+            "Android " + info["android"] if info.get("android") else "",
+            info.get("skin", "").strip(),
+            f"{len(info.get('installed', ()))} apps",
+        ) if fact],
+        notes=notes,
+        downloaded=any(r["downloaded"] for r in rows),
+    )
 
 
 def review_text(info, data, rows, folder):
@@ -373,7 +402,11 @@ def health_check(actions, folder):
             last = list(tiers)[-1]
             choices.insert(1, "undo tier")
             extra = "\nUndo tier restores only " + last + " · " + ", ".join(sorted(tiers[last]))
-        answer = yield prompt("health", HEALTH + extra, choices)
+        answer = yield dict(
+            prompt("health", HEALTH + extra, choices),
+            checks=HEALTH_CHECKS,
+            tier=dict(name=last, packages=sorted(tiers[last])) if tiers else None,
+        )
         if answer == "ok":
             if restored:
                 half = sorted(restored)[: (len(restored) + 1) // 2]
@@ -406,6 +439,7 @@ def workflow(adb, device, folder, args=None):
                 rows=rows,
                 issue=issue,
                 intro=review.split("\n\n")[0],
+                header=review_header(info, data, rows),
                 sdk=info["sdk"],
             )
             if reply.lower().strip() in {"cancel", "no", ""}:
@@ -455,12 +489,18 @@ def workflow(adb, device, folder, args=None):
                 if removing
                 else ""
             )
-            answer = yield prompt(
+            answer = yield dict(prompt(
                 "confirm",
                 "\n".join(
                     [issue, *details, warning, "One restart follows changes. Keep the phone connected."]
                 ),
                 options,
+            ),
+                items=[dict(name=r["name"], package=r["package"], action=r["action"], downloaded=r["downloaded"])
+                       for r in selected],
+                notes=[line for line in details[len(selected):]],
+                issue=issue.strip(),
+                downloaded=any(r["downloaded"] and r["action"] == "uninstall" for r in selected),
             )
             if answer.strip().lower() not in options[:-1]:
                 return "Aborted. Nothing else changed. " + DONE
@@ -486,7 +526,12 @@ def workflow(adb, device, folder, args=None):
                     *[f"{i} {r['name']} [{r['action']}]" for i, r in enumerate(refused, 1)],
                 ]
                 while True:
-                    answer = (yield prompt("refused", "\n".join(message))).strip().lower()
+                    answer = (yield dict(
+                        prompt("refused", "\n".join(message)),
+                        succeeded=len(actions.successes),
+                        errors=errors,
+                        items=[dict(name=r["name"], action=r["action"]) for r in refused],
+                    )).strip().lower()
                     if answer in {"none", "all"}:
                         refused = refused if answer == "all" else []
                         break
@@ -500,11 +545,11 @@ def workflow(adb, device, folder, args=None):
                 last = actions.apply(refused)
                 if fallback == "disable":
                     actions.apply([r for r in last if r["action"] == "background"])
-            answer = yield prompt(
+            answer = yield dict(prompt(
                 "restart",
                 f"Changes logged in {folder}. Restart once now. " + rollback_help(round_no),
                 ["restart", "stop"],
-            )
+            ), folder=str(folder), rollback=rollback_help(round_no))
             if answer != "restart":
                 return f"Verification pending. Rollback files in {folder}."
             actions.restart()

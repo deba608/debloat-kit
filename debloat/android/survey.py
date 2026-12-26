@@ -356,15 +356,17 @@ def survey(adb, device, folder: Path, round_no=1):
         f"{platform.system()} · {manufacturer} {brand} {model} · Android {props['ro.build.version.release']} "
         f"(SDK {sdk}) · {skin} · carrier {carrier}\n{len(installed)} apps for user 0. "
     )
+    notes = []
     if not restore:
-        summary += "System apps will be hidden or disabled and keep their files. "
+        notes.append("System apps will be hidden or disabled and keep their files.")
     go = props.get("ro.config.low_ram", "").lower() == "true"
     if go:
-        summary += "Android Go: Go apps such as Files Go stay in Probably yours. "
+        notes.append("Android Go: Go apps such as Files Go stay in Probably yours.")
     if sdk >= 37:
-        summary += "The phone may refuse all preinstalled uninstalls. "
+        notes.append("The phone may refuse all preinstalled uninstalls.")
     if sdk < 24:
-        summary += "Background controls and optimization unavailable. Use Settings > Apps > Battery."
+        notes.append("Background controls and optimization unavailable. Use Settings > Apps > Battery.")
+    summary += " ".join(notes)
     info.update(
         sdk=sdk,
         go=go,
@@ -374,6 +376,8 @@ def survey(adb, device, folder: Path, round_no=1):
         model=model,
         skin=skin,
         carrier=carrier,
+        android=props["ro.build.version.release"],
+        notes=notes,
         summary=summary.strip(),
         overlays=overlays,
         launchable=launchable,
