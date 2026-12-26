@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Guided Android reviews no longer keep every app on ROMs whose `cmd role` lacks `get-role-holders` (seen on realme ColorOS 13): default apps are read from `dumpsys role` instead of the full preferred-activities dump. Apps listed in device policy only as suspension or disallowed candidates are no longer treated as protected.
+
 ## [1.5.1] - 2026-12-26
 
 ### Fixed

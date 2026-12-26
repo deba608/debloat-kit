@@ -82,6 +82,49 @@ class SurveyTests(unittest.TestCase):
             survey(*self.args)
         self.assertFalse(list(self.folder.iterdir()))
 
+    def test_policy_lists_of_ordinary_apps_are_not_protected(self):
+        from debloat.android.survey import policy_text, protect
+        policy = (
+            "Current Device Policy Manager state:\n"
+            "    PersonalAppsSuspensionHelper\n"
+            "      critical packages: 1 app\n"
+            "        0: com.admin\n"
+            "      SMS package: com.sms\n"
+            "      Packages subject to suspension: 2 apps\n"
+            "        0: com.game\n"
+            "        1: com.music\n"
+            "      Settings package: com.settings\n"
+            "    vendor_disallowed_apps_managed_user: 1 app\n"
+            "      0: com.notes\n"
+        )
+        text = policy_text(policy)
+        self.assertIn("com.admin", text)
+        self.assertIn("com.sms", text)
+        self.assertIn("com.settings", text)
+        self.assertNotIn("com.game", text)
+        self.assertNotIn("com.notes", text)
+
+        # 'cmd role' without get-role-holders: read 'dumpsys role', and skip the huge preferred-activities dump.
+        installed = {"com.admin", "com.sms", "com.game", "com.music", "com.notes", "com.web", "com.settings"}
+        answers = {
+            "dumpsys role": (
+                "roles=[\n  {\n    name=android.app.role.BROWSER\n    holders=com.web\n  }\n"
+                "  {\n    name=android.app.role.SMS\n    holders=com.sms\n  }\n"
+                "  {\n    name=android.app.role.CALL_SCREENING\n  }\n]"
+            ),
+            "dumpsys package preferred-activities": "\n".join(sorted(installed)),
+        }
+        asked = []
+        def read(command, required=False):
+            asked.append(command)
+            return answers.get(command, "")
+        info = protect(read, 33, installed, policy)
+        self.assertTrue({"com.admin", "com.sms", "com.web", "com.settings"} <= info["protected"])
+        self.assertFalse({"com.game", "com.music", "com.notes"} & info["protected"])
+        self.assertNotIn("browser", info["unresolved_roles"])
+        self.assertNotIn("dumpsys package preferred-activities", asked)
+        self.assertEqual(asked.count("dumpsys role"), 1)
+
     def test_protection_path_classification_and_role_changes(self):
         info = survey(*self.args)
         self.assertEqual(info["sdk"], 36)

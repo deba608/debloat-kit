@@ -110,9 +110,39 @@ def managed(read):
     return policy
 
 
+def policy_text(policy: str) -> str:
+    """Device policy text without lists of ordinary apps, such as apps a work profile would suspend."""
+    kept, skip = [], None
+    for line in policy.splitlines():
+        indent = len(line) - len(line.lstrip())
+        if skip is not None and (indent > skip or not line.strip()):
+            continue
+        skip = None
+        if re.search(r"subject to suspension|disallowed_apps\w*\s*:", line, re.I):
+            skip = indent
+            continue
+        kept.append(line)
+    return "\n".join(kept)
+
+
+def role_holders(dump: str) -> dict[str, str]:
+    """Parse 'dumpsys role' for ROMs whose 'cmd role' has no get-role-holders."""
+    holders: dict[str, str] = {}
+    for block in re.findall(r"name=android\.app\.role\.(\w+)\s*(?:holders=([^\n}]*))?", dump):
+        holders[block[0].lower()] = block[1].strip()
+    return holders
+
+
 def protect(read, sdk, installed, policy):
     protected = set()
     missing = set()
+    dumped: dict[str, str] | None = None
+
+    def dumpsys_role(role):
+        nonlocal dumped
+        if dumped is None:
+            dumped = role_holders(read("dumpsys role")) if sdk >= 29 else {}
+        return dumped.get(role, "")
 
     def record(raw, role=""):
         found = set(re.findall(r"(?<![\w.])[\w]+(?:\.[\w]+)+(?![\w.])", raw)) & installed
@@ -121,7 +151,7 @@ def protect(read, sdk, installed, policy):
             missing.add(role)
         return found
 
-    record(policy)
+    record(policy_text(policy))
     record(read("settings get secure default_input_method"), "keyboard")
     record(read("settings get secure enabled_accessibility_services"))
     for role, fallback in dict(
@@ -132,7 +162,8 @@ def protect(read, sdk, installed, policy):
         call_screening="",
     ).items():
         value = read("cmd role get-role-holders android.app.role." + role.upper()) if sdk >= 29 else ""
-        if not value and role == "browser":
+        value = value or dumpsys_role(role)
+        if not value and role == "browser" and role not in (dumped or {}):
             value = read("dumpsys package preferred-activities")
             record(value)
             # Preferred activities also include unrelated defaults. Keep browser candidates too.
