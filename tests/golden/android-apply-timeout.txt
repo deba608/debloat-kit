@@ -34,15 +34,15 @@ C1  Netflix † (AI) [background] Background updates and notifications may arriv
 Kept for safety (3)
 Android, Google Photos, Google Play services
 Protected roles · com.google.android.apps.photos
-O1  Optimize apps now (5–20 minutes, may warm phone). Verify entries · not measured
+O1  Optimize apps now (5-20 minutes, may warm phone). Verify entries · not measured
 O2  Speed-compile up to ten named packages. Uses extra storage.
 
 Choose go for A, go + all Recommended, go except A2, or specific IDs like R1 + V2 + C1.
 Use P numbers individually. For O2 add package names separated by spaces. Optional suffix · if refused: disable, restrict or leave. Enter cancel to stop.
 
 
-Facebook App Manager → com.facebook.appmanager [uninstall]
-Facebook → com.facebook.katana [uninstall]
+Facebook App Manager -> com.facebook.appmanager [uninstall]
+Facebook -> com.facebook.katana [uninstall]
 Apply keeps data and cache by default. Delete data permanently deletes app data and cache. Rollback cannot recover it. Downloaded apps require reinstallation.
 One restart follows changes. Keep the phone connected.
 1 changes verified, 1 failed.

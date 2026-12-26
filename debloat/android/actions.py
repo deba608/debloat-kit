@@ -611,7 +611,7 @@ class Actions:
             self._benchmark(apps, "before")
             if o1:
                 target = "bg-dexopt-job"
-                print("Optimization may take 5–20 minutes. Keep the phone connected.")
+                print("Optimization may take 5-20 minutes. Keep the phone connected.")
                 for attempt in range(2):
                     self._thermal_check()
                     try:

@@ -33,7 +33,7 @@ C1  Netflix † (AI) [background] Background updates and notifications may arriv
 Kept for safety (3)
 Android, Google Photos, Google Play services
 Protected roles · com.google.android.apps.photos
-O1  Optimize apps now (5–20 minutes, may warm phone). Verify entries · not measured
+O1  Optimize apps now (5-20 minutes, may warm phone). Verify entries · not measured
 O2  Speed-compile up to ten named packages. Uses extra storage.
 
 Choose go for A, go + all Recommended, go except A2, or specific IDs like R1 + V2 + C1.

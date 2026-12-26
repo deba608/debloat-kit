@@ -210,7 +210,7 @@ def review_text(info, data, rows, folder):
     if info["sdk"] >= 24:
         lines.extend(
             [
-                f"O1  Optimize apps now (5–20 minutes, may warm phone). Verify entries · {info.get('verify')}",
+                f"O1  Optimize apps now (5-20 minutes, may warm phone). Verify entries · {info.get('verify')}",
                 "O2  Speed-compile up to ten named packages. Uses extra storage.",
             ]
         )
@@ -432,7 +432,7 @@ def workflow(adb, device, folder, args=None):
             if not (selected or o1 or o2):
                 issue += "\nNo eligible changes selected."
                 continue
-            details = [f"{r['name']} → {r['package']} [{r['action']}]" for r in selected]
+            details = [f"{r['name']} -> {r['package']} [{r['action']}]" for r in selected]
             if o1:
                 details.append("Optimize apps now. Allow 5 to 20 minutes and keep the phone connected.")
             if o2:
