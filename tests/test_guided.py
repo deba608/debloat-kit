@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from debloat.android.guided import choose, workflow, numbered
+from debloat.android.guided import choose, numbered, review_text, workflow
 from debloat.android.policy import classify
 from debloat.android.adb import Device
 from tests.test_survey import Phone, PM
@@ -113,3 +113,19 @@ class GuidedTests(unittest.TestCase):
                 ],
             )
             run.close()
+
+    def test_review_names_pop_up_holders_kept_on_purpose(self):
+        def row(code, package, name):
+            return dict(
+                code=code, package=package, name=name, group="A3" if code[0] == "A" else "Keep",
+                subgroup="Pop-ups", downloaded=False, disabled=False, source="UAD-ng",
+                action="restrict", reason="", check=False,
+            )
+
+        rows = [row("A1", "com.weather", "Weather"), row("K1", "com.android.incallui", "In-call screen")]
+        info = dict(summary="", protected=set(), busy=set(), sdk=21,
+                    overlays={"com.weather", "com.android.incallui", "com.miui.powerkeeper"})
+        text = review_text(info, {}, rows, Path("session"))
+        self.assertIn("Pop-ups kept on purpose · In-call screen, com.miui.powerkeeper", text)
+        info["overlays"] = {"com.weather"}
+        self.assertNotIn("kept on purpose", review_text(info, {}, rows, Path("session")))

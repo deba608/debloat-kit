@@ -186,6 +186,12 @@ def review_text(info, data, rows, folder):
                 flags += " (AI)"
             lines.append(f"{r['code']}  {r['name']}{flags} [{r['action']}] {r['reason']}")
     lines.append("Protected roles · " + ", ".join(sorted(info["protected"])))
+    # A3 shows what is restricted. Name the remaining pop-up holders so the check is visible.
+    acted = {r["package"] for r in rows if r["code"][:1] in "ARVE"}
+    names = {r["package"]: r["name"] for r in rows}
+    kept = sorted(names.get(p, p) for p in set(info.get("overlays", ())) - acted)
+    if kept:
+        lines.append("Pop-ups kept on purpose · " + ", ".join(kept))
     unknown = sorted(
         {
             r["package"]

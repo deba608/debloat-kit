@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Android `plan` and `apply` now support `--profile minimal` for preinstalled ads and analytics and repeatable `--category` filters.
 - Android sessions save CPU core clocks before and after and report the fastest core next to busy-app CPU use.
 - On Android Go phones, Go apps such as Google Go and Files Go stay in "Probably yours".
+- The Android review names apps allowed to show pop-ups that were kept on purpose.
 
 ### Fixed
 
@@ -57,7 +58,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- Branding: project logo in `assets/` — `logo.svg` (light), `logo-dark.svg` (dark), `logo-mark.svg` (icon), PNG exports (`logo.png`, `logo-dark.png`, `logo-mark.png`), a 1280×640 GitHub social preview (`social-preview.png`), and brand notes (`assets/README.md`).
+- Branding: project logo in `assets/` - `logo.svg` (light), `logo-dark.svg` (dark), `logo-mark.svg` (icon), PNG exports (`logo.png`, `logo-dark.png`, `logo-mark.png`), a 1280×640 GitHub social preview (`social-preview.png`), and brand notes (`assets/README.md`).
 - `plan` and `apply` show how each app can be restored: `automatic`, `manual`, or `uncertain`. JSON plans include it as `undo`.
 - Data warning before removing Microsoft Sticky Notes.
 - Backups list apps that were `not_attempted`.
@@ -88,7 +89,7 @@ First public release. One command-line tool and one workflow for **Android phone
 
 ### Added
 
-- **CLI** — `debloat` with platform subcommands:
+- **CLI** - `debloat` with platform subcommands:
   - `debloat android {doctor,scan,plan,apply,restore}`
   - `debloat windows {doctor,scan,plan,apply,restore}`
   - `--profile safe|advanced`, repeatable `--only` / `--exclude`, `--json` on `scan`/`plan`, `--yes` on `apply`, and `--device SERIAL` on Android.
