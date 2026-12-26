@@ -14,13 +14,13 @@ git add README.md CHANGELOG.md debloat/__init__.py pyproject.toml docs/packaging
 git diff --cached --check
 git commit -m "chore: release $TAG"
 
-exe=DebloatKit.exe
+exe="DebloatKit-$TAG.exe"
 digest=$(sha256sum "dist/$exe" | cut -d' ' -f1)
 expected="$digest  $exe"
 [[ "$(tr -d '\r' < "dist/$exe.sha256")" == "$expected" ]] || fail "Checksum mismatch"
 notes="$RUNNER_TEMP/notes.md"
 cat > "$notes" <<EOF
-Download **DebloatKit.exe** and **DebloatKit.exe.sha256** for Windows x64. Python is included.
+Download **$exe** and **$exe.sha256** for Windows x64. Python is included.
 Compare the SHA-256 value with the checksum before opening the executable.
 
 **SHA-256**  $digest
