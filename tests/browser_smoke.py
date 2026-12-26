@@ -77,6 +77,7 @@ def check(browser, mode, expected):
                 if mode=="two":
                     see("Restart your phone")
                     click("Restart now")
+                    see("Check your phone")
                     for box in page.locator(".checks input[type=checkbox]").all():
                         box.check()
                     click("Everything works")
