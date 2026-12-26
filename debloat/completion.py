@@ -25,6 +25,7 @@ def _words() -> dict[str, str]:
         options[platform + ":scan"] = "--all --json" + common
         options[platform + ":plan"] = plan + " --json"
         options[platform + ":apply"] = plan + " --dry-run" + ("" if phone else " --yes")
+        options[platform + ":preview"] = plan + " --json"
         options[platform + ":restore"] = "--all --backup --list" + common
         options[platform + ":--profile"] = " ".join(sorted(ANDROID_PROFILES if phone else PROFILES))
         options[platform + ":--category"] = " ".join(sorted({app.category for app in apps}))
@@ -48,6 +49,9 @@ _BASH = r"""_debloat_complete() {
             *) key="$platform:${COMP_WORDS[2]}" ;;
         esac
     fi
+    if [[ "$key" == "$platform:apply" && " ${COMP_WORDS[*]} " == *" --dry-run "* ]]; then
+        key="$platform:preview"
+    fi
     case "$key" in
 @OPTIONS@
     esac
@@ -68,6 +72,9 @@ _POWERSHELL = r"""Register-ArgumentCompleter -Native -CommandName debloat -Scrip
         $platform = $tokens[1].Extent.Text
         $previous = $tokens[-1].Extent.Text
         $key = $platform + ':' + $tokens[2].Extent.Text
+        if ($tokens[2].Extent.Text -eq 'apply' -and $tokens.Extent.Text -contains '--dry-run') {
+            $key = $platform + ':preview'
+        }
         if ($previous -in '--category','--profile') { $key = $platform + ':' + $previous }
         if ($previous -in '--only','--exclude') { $key = $platform + ':ids' }
         if ($previous -in '--device','--backup') { return }

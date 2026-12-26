@@ -74,6 +74,14 @@ class CliOptionsTests(unittest.TestCase):
             run_cli(["windows", "apply", "--yes", "--json"])
         self.assertEqual(self.host.remove_calls, [])
 
+    def test_preview_completion_includes_json_only_after_dry_run(self):
+        from debloat.completion import _words
+        options = _words()
+        for platform in ("android", "windows"):
+            self.assertNotIn("--json", options[platform + ":apply"].split())
+            self.assertIn("--json", options[platform + ":preview"].split())
+            self.assertNotIn("--yes", options[platform + ":preview"].split())
+
     def test_shell_scripts_are_generated_offline(self):
         for shell, registration in (("bash", "complete -F"), ("powershell", "Register-ArgumentCompleter")):
             code, out, err = run_cli(["completion", shell])
