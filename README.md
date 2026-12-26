@@ -145,6 +145,7 @@ Full walkthrough (manual PowerShell, OEM trials like McAfee/Norton, all-users re
   - Store restores use `winget --source msstore` when a product ID is recorded (19 Store apps have one); otherwise you get a Store search link.
 - **Shared**
   - `doctor`, `scan`, `plan`, `apply`, `restore`.
+  - `apply --dry-run` previews the plan. Repeat `--category` to combine categories on either platform.
   - `--profile safe|advanced`, `--only ID`, `--exclude ID`, `--json` on `scan`/`plan`.
   - Confirmation prompt before any change, backup written before the first removal, state recorded after each app.
   - Unit tests that run without a phone, and Windows tests that run without touching a real PC.
@@ -290,8 +291,8 @@ Everything is stored under `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` on W
 - [x] [Windows executable build](docs/packaging.md) that opens the UI without installing Python
 - [ ] Validate real removal and restore on test devices
 - [x] Android `--profile minimal` and per-category filters
-- [ ] Windows deprovisioning option (`--all-users`) with an explicit admin warning
-- [ ] Optional `--dry-run` alias and shell completion
+- [x] [Separate safety design for Windows all-users operations](docs/superpowers/specs/2026-12-26-windows-all-users-safety.md) (proposal only, outside the current CLI)
+- [x] [Read-only `apply --dry-run` and PowerShell/Bash completion](docs/guide.md#preview-and-shell-completion)
 - [x] Tagged release and changelog ([v1.3.0](https://github.com/deba608/debloat-kit/releases/tag/v1.3.0))
 
 ---

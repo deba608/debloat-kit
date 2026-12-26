@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from tests.fakes import FakeHost, run_cli
+from tests.fakes import FakeAdb, FakeHost, run_cli
 
 NEWS = "Microsoft.BingNews"
 WEATHER = "Microsoft.BingWeather"
@@ -34,6 +34,16 @@ class CliOptionsTests(unittest.TestCase):
                 passed = plan.call_args.args[0]
                 self.assertTrue(passed.json)
                 self.assertEqual(passed.category, ["news"])
+
+    def test_android_preview_reads_inventory_without_starting_a_workflow(self):
+        phone = FakeAdb(installed={"com.facebook.katana"})
+        with patch("debloat.android.commands.get_adb", return_value=phone), \
+                patch("debloat.android.guided.load_uad", return_value={}), \
+                patch("builtins.input", side_effect=AssertionError("unexpected prompt")):
+            code, out, err = run_cli(["android", "apply", "--dry-run", "--json", "--category", "social"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out)["categories"], ["social"])
+        self.assertEqual(phone.uninstall_calls, [])
 
     def test_preview_matches_plan_and_filters_are_repeated_in_hint(self):
         flags = ["--category", "NEWS", "--category", "weather", "--exclude", WEATHER]

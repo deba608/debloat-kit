@@ -17,8 +17,10 @@ def _add_plan_options(parser: argparse.ArgumentParser, *, android: bool = False)
     profile_help = "safe (default) only removes safe-rated apps; advanced also allows optional apps"
     if android:
         profile_help = "safe or advanced opens a tiered review. minimal limits it to preinstalled catalog ads"
-    parser.add_argument("--category", action="append", type=str.lower, metavar="NAME",
-                            help="limit selection to these catalog categories (repeatable, e.g. media or social)")
+    parser.add_argument(
+        "--category", action="append", type=str.lower, metavar="NAME",
+        help="limit selection to catalog categories (repeatable, e.g. media or news)",
+    )
     parser.add_argument(
         "--profile",
         choices=sorted(ANDROID_PROFILES if android else PROFILES),
