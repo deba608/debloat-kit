@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Guided Android reviews with explicit approval, recovery scripts for individual rounds and device verification before rollback.
+
+### Fixed
+
+- Prevent unsupported console characters from interrupting CLI reviews on legacy Windows terminals.
+
+### Added
+
 - Preview with `apply --dry-run` on either platform. Add `--json` for structured output.
 - Filter Windows plans by category and generate PowerShell and Bash completion scripts.
 - Android `plan` and `apply` now support `--profile minimal` for preinstalled ads and analytics and repeatable `--category` filters.

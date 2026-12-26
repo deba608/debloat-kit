@@ -289,7 +289,7 @@ Everything is stored under `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` on W
 - [x] Local browser UI for Windows, `debloat ui` ([plan](docs/superpowers/plans/2026-12-25-local-ui.md))
 - [x] Android phones in the browser UI
 - [x] [Windows executable build](docs/packaging.md) that opens the UI without installing Python
-- [ ] Validate real removal and restore on test devices
+- [x] Validate real removal and restore on test devices ([validation record](docs/validation-android-workflow.md))
 - [x] Android `--profile minimal` and per-category filters
 - [x] [Separate safety design for Windows all-users operations](docs/superpowers/specs/2026-12-26-windows-all-users-safety.md) (proposal only, outside the current CLI)
 - [x] [Read-only `apply --dry-run` and PowerShell/Bash completion](docs/guide.md#preview-and-shell-completion)
