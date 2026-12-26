@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-26
+
 ### Added
 
 - Wireless debugging (Android 11+): `debloat android pair IP:PORT [CODE]` and `debloat android connect IP:PORT`, plus a **Connect wirelessly** form on the UI device screen. Wi-Fi phones are labelled in the device list. Phones with Wireless debugging on are found on the network, so `debloat android pair CODE` and `debloat android connect` need no address. A phone that adb reaches both by mDNS name and by IP is listed once.
@@ -134,7 +136,8 @@ First public release. One command-line tool and one workflow for **Android phone
 - Matching is by package/app ID, so a catalog app installed by the user (for example Spotify or Netflix) can appear in a plan; review plans and use `--exclude`.
 - Debloat Kit is not on PyPI; install it from the repository.
 
-[Unreleased]: https://github.com/deba608/debloat-kit/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/deba608/debloat-kit/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/deba608/debloat-kit/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/deba608/debloat-kit/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/deba608/debloat-kit/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/deba608/debloat-kit/compare/v1.2.0...v1.3.0

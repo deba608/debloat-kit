@@ -1,6 +1,6 @@
 # Windows executable
 
-The Windows build opens the local browser interface for this PC and Android phones. Python is included. ADB, PowerShell and winget are external tools. The [v1.4.0 Windows x64 executable](https://github.com/deba608/debloat-kit/releases/tag/v1.4.0) is **unsigned**. Removal and restore have been tested with simulated devices. The Android removal and restore test passed on an OPPO CPH2363. The user confirmed post-restart phone checks and Windows VM checks. See the [validation record](validation-android-workflow.md) for evidence and remaining candidate verification.
+The Windows build opens the local browser interface for this PC and Android phones. Python is included. ADB, PowerShell and winget are external tools. The [v1.5.0 Windows x64 executable](https://github.com/deba608/debloat-kit/releases/tag/v1.5.0) is **unsigned**. Removal and restore have been tested with simulated devices. The Android removal and restore test passed on an OPPO CPH2363. The user confirmed post-restart phone checks and Windows VM checks. See the [validation record](validation-android-workflow.md) for evidence and remaining candidate verification.
 
 ## Verify and open
 
