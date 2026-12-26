@@ -156,7 +156,9 @@ class GuidedTests(unittest.TestCase):
             health = run.send("restart")
             self.assertEqual((health["kind"], len(reboots)), ("health", 1))
             # One undo covers both rounds.
-            run.send("undo")
+            phone.rebooted = False
+            with self.assertRaisesRegex(StopIteration, "Check the phone again"):
+                run.send("undo")
             self.assertTrue({"com.glance.internet", "com.facebook.appmanager"} <= phone.installed)
 
     def test_stopping_after_more_says_rounds_are_unchecked(self):
