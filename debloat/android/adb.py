@@ -120,16 +120,6 @@ def parse_mdns(output: str) -> dict[str, list[str]]:
     return found
 
 
-def parse_mdns_names(output: str) -> dict[str, str]:
-    """Map each advertised connect service name to its IP:PORT."""
-    names: dict[str, str] = {}
-    for raw in output.splitlines():
-        match = re.match(r"^(\S+)\s+_adb-tls-connect\._tcp\.?\s+(\S+:\d+)\s*$", raw.strip())
-        if match:
-            names[match[1]] = match[2]
-    return names
-
-
 def is_wireless(serial: str) -> bool:
     return bool(re.search(r":\d+$", serial)) or "._adb-tls-connect." in serial
 
@@ -201,10 +191,17 @@ class Adb:
         devices = parse_devices(self.run("devices", "-l").stdout)
         if not any("._adb-tls-connect." in device.serial for device in devices):
             return devices
-        # adb reconnects paired phones by their mDNS name, so 'connect IP:PORT' can list one phone twice.
-        names = parse_mdns_names(self.run("mdns", "services", check=False, timeout=10).stdout or "")
-        listed = {device.serial for device in devices}
-        twins = {address for name, address in names.items() if f"{name}._adb-tls-connect._tcp" in listed}
+        # adb reconnects paired phones by their mDNS name ('adb-<hardware serial>-<id>'), so
+        # 'connect IP:PORT' can list one phone twice. mDNS may have gone quiet, so ask the phone.
+        named = [device.serial for device in devices if "._adb-tls-connect." in device.serial]
+        twins = set()
+        for device in devices:
+            if device.state != "device" or not re.search(r":\d+$", device.serial):
+                continue
+            proc = self.shell(device.serial, "getprop", "ro.serialno", check=False)
+            serial = (proc.stdout or "").strip() if proc.returncode == 0 else ""
+            if serial and any(name.startswith(f"adb-{serial}-") for name in named):
+                twins.add(device.serial)
         return [device for device in devices if device.serial not in twins]
 
     def _wireless_run(self, prefix: str, *args: str, timeout: int) -> subprocess.CompletedProcess:

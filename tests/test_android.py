@@ -89,15 +89,16 @@ class AdbParsingTests(unittest.TestCase):
         self.assertEqual(parse_mdns(output), {"pair": ["172.20.10.3:41011"], "connect": ["172.20.10.3:38329"]})
 
     def test_one_phone_connected_twice_is_listed_once(self):
-        adb = Adb(executable="fake-adb")
-        name = "adb-0L03211R11001D26-HEnrO3"
-        answers = {
-            "devices": proc(f"List of devices attached\n172.20.10.3:38329\tdevice\n{name}._adb-tls-connect._tcp\tdevice\n"
-                            "10.0.0.9:5555\tdevice\n"),
-            "mdns": proc(f"List of discovered mdns services\n{name}\t_adb-tls-connect._tcp\t172.20.10.3:38329\n"),
-        }
-        adb.run = lambda *args, **kwargs: answers[args[0]]
-        self.assertEqual([d.serial for d in adb.devices()], [f"{name}._adb-tls-connect._tcp", "10.0.0.9:5555"])
+        name = "adb-0L03211R11001D26-HEnrO3._adb-tls-connect._tcp"
+        listing = proc(f"List of devices attached\n172.20.10.3:41417\tdevice\n{name}\tdevice\n10.0.0.9:5555\tdevice\n")
+        adb = RecordingShellAdb([proc("0L03211R11001D26"), proc("OTHER123")])
+        adb.run = lambda *args, **kwargs: listing
+        self.assertEqual([d.serial for d in adb.devices()], [name, "10.0.0.9:5555"])
+        self.assertEqual(adb.calls, [("getprop", "ro.serialno")] * 2)
+        # Without an mDNS-named connection, nothing is asked.
+        adb = RecordingShellAdb([])
+        adb.run = lambda *args, **kwargs: proc("List of devices attached\n172.20.10.3:41417\tdevice\n")
+        self.assertEqual([d.serial for d in adb.devices()], ["172.20.10.3:41417"])
 
     def test_pair_and_connect_read_adb_text(self):
         adb = Adb(executable="fake-adb")

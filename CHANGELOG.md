@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- A phone connected over Wi-Fi both by IP and by mDNS name is listed once even after the phone stops advertising, so `scan` and `plan` no longer stop with "Multiple devices connected".
+
 ## [1.5.0] - 2026-12-26
 
 ### Added
