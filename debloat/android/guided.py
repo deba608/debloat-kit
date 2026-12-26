@@ -426,9 +426,20 @@ def health_check(actions, folder):
         actions.restart()
 
 
+def unchecked(pending, folder):
+    if not pending:
+        return ""
+    rounds = len(pending)
+    return (
+        f"Stopped. {rounds} earlier round{'s' if rounds > 1 else ''} stayed applied without a restart or check. "
+        f"Restart the phone and check calls, messages and notifications. Rollback files in {folder}."
+    )
+
+
 def workflow(adb, device, folder, args=None):
     failures = False
     round_no = 1
+    pending = []  # rounds applied without a restart; one restart and check covers them all
     while True:
         info, data, rows = prepare(adb, device, folder, args, round_no)
         review = review_text(info, data, rows, folder)
@@ -443,7 +454,7 @@ def workflow(adb, device, folder, args=None):
                 sdk=info["sdk"],
             )
             if reply.lower().strip() in {"cancel", "no", ""}:
-                return "Aborted. Nothing else changed. " + DONE
+                return unchecked(pending, folder) or "Aborted. Nothing else changed. " + DONE
             try:
                 selected, fallback, o1, o2 = choose(reply, rows, info)
             except ValueError as exc:
@@ -503,7 +514,7 @@ def workflow(adb, device, folder, args=None):
                 downloaded=any(r["downloaded"] and r["action"] == "uninstall" for r in selected),
             )
             if answer.strip().lower() not in options[:-1]:
-                return "Aborted. Nothing else changed. " + DONE
+                return unchecked(pending, folder) or "Aborted. Nothing else changed. " + DONE
             info["delete_data"] = answer.lower().strip() == "delete data"
             break
         with RunLock():
@@ -545,13 +556,32 @@ def workflow(adb, device, folder, args=None):
                 last = actions.apply(refused)
                 if fallback == "disable":
                     actions.apply([r for r in last if r["action"] == "background"])
+            waiting = len(pending)
             answer = yield dict(prompt(
                 "restart",
-                f"Changes logged in {folder}. Restart once now. " + rollback_help(round_no),
-                ["restart", "stop"],
-            ), folder=str(folder), rollback=rollback_help(round_no))
+                f"Changes logged in {folder}. Restart once now, or enter more to review more apps first "
+                "and restart once at the end. "
+                + (f"This restart also covers {waiting} earlier round{'s' if waiting > 1 else ''}. " if waiting else "")
+                + rollback_help(round_no),
+                ["restart", "more", "stop"],
+            ), folder=str(folder), rollback=rollback_help(round_no), waiting=waiting)
+            if answer == "more":
+                pending.append(dict(actions=actions, info=info, round_no=round_no))
+                round_no += 1
+                continue
             if answer != "restart":
                 return f"Verification pending. Rollback files in {folder}."
+            report_round = round_no
+            if pending:
+                # Check, undo and report every round since the last restart together.
+                for earlier in reversed(pending):
+                    actions.successes[:0] = earlier["actions"].successes
+                    actions._undo[:0] = earlier["actions"]._undo
+                    actions._buckets |= earlier["actions"]._buckets
+                    info["delete_data"] = info.get("delete_data") or earlier["info"].get("delete_data")
+                info["log_start"] = pending[0]["info"]["log_start"]
+                report_round = pending[0]["round_no"]
+                pending.clear()
             actions.restart()
             recovery = yield from health_check(actions, folder)
             if recovery:
@@ -571,7 +601,7 @@ def workflow(adb, device, folder, args=None):
                         break
                     response = (yield prompt("optimize", question, ["yes", "no"])) == "yes"
             try:
-                summary = report(adb, device, folder, info, round_no)
+                summary = report(adb, device, folder, info, report_round)
             except AdbError:
                 if not info.get("reenabled"):
                     raise
@@ -585,7 +615,7 @@ def workflow(adb, device, folder, args=None):
                 if retry != "retry":
                     return f"Verification incomplete. Review {folder}."
                 actions.retry([r for r in actions.successes if r["package"] in info["reenabled"]])
-                summary = report(adb, device, folder, info, round_no)
+                summary = report(adb, device, folder, info, report_round)
         failures = bool(
             failures or any(r["result"] not in {"Success", "Already off"} for r in log_rows(folder))
         )

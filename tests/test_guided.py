@@ -114,6 +114,69 @@ class GuidedTests(unittest.TestCase):
             )
             run.close()
 
+    def test_more_rounds_share_one_restart_check_and_undo(self):
+        from tests.fakes import FakeAdb
+
+        reboots = []
+
+        class Batch(FakeAdb):
+            def run(self, *args, **kwargs):
+                if args[-1] == "reboot":
+                    reboots.append(args)
+                return super().run(*args, **kwargs)
+
+            def shell(self, serial, cmd, check=False):
+                from subprocess import CompletedProcess
+                if cmd.startswith("cmd package install-existing"):
+                    package = cmd.split()[-1]
+                    self.installed.add(package)
+                    return CompletedProcess([], 0, f"Package {package} installed for user: 0", "")
+                return super().shell(serial, cmd, check)
+
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch("debloat.android.guided.load_uad", return_value={}),
+            patch.dict("os.environ", {"DEBLOAT_HOME": folder}),
+        ):
+            phone = Batch(installed={"com.glance.internet", "com.facebook.appmanager"})
+            run = workflow(phone, phone.device_list[0], Path(folder))
+            next(run)
+            phone.rebooted = False
+            self.assertEqual(run.send("com.glance.internet")["kind"], "confirm")
+            page = run.send("apply")
+            self.assertEqual((page["kind"], page["waiting"]), ("restart", 0))
+            self.assertIn("more", page["choices"])
+            review = run.send("more")
+            self.assertEqual(review["kind"], "review")
+            self.assertNotIn("com.glance.internet", {r["package"] for r in review["rows"]})
+            self.assertEqual(run.send("com.facebook.appmanager")["kind"], "confirm")
+            page = run.send("apply")
+            self.assertEqual((page["kind"], page["waiting"]), ("restart", 1))
+            self.assertEqual(reboots, [])
+            health = run.send("restart")
+            self.assertEqual((health["kind"], len(reboots)), ("health", 1))
+            # One undo covers both rounds.
+            run.send("undo")
+            self.assertTrue({"com.glance.internet", "com.facebook.appmanager"} <= phone.installed)
+
+    def test_stopping_after_more_says_rounds_are_unchecked(self):
+        from tests.fakes import FakeAdb
+
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch("debloat.android.guided.load_uad", return_value={}),
+            patch.dict("os.environ", {"DEBLOAT_HOME": folder}),
+        ):
+            phone = FakeAdb(installed={"com.glance.internet", "com.facebook.appmanager"})
+            run = workflow(phone, phone.device_list[0], Path(folder))
+            next(run)
+            run.send("com.glance.internet")
+            run.send("apply")
+            run.send("more")
+            with self.assertRaises(StopIteration) as end:
+                run.send("cancel")
+            self.assertIn("1 earlier round stayed applied without a restart", str(end.exception.value))
+
     def test_review_names_pop_up_holders_kept_on_purpose(self):
         def row(code, package, name):
             return dict(
