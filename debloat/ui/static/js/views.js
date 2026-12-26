@@ -414,6 +414,39 @@ export function history(state, actions) {
   };
 }
 
+// Report text holds Markdown tables. Draw them as tables and keep everything else as plain text.
+function guideText(text) {
+  const out = [];
+  let prose = [];
+  let table = [];
+  const flushProse = () => {
+    if (prose.length) out.push(h("div", { class: "guide-copy" }, prose.join("\n")));
+    prose = [];
+  };
+  const flushTable = () => {
+    if (!table.length) return;
+    const cells = (row) => row.replace(/^\s*\|/, "").replace(/\|\s*$/, "").split("|").map((c) => c.trim());
+    const rows = table.filter((row) => !/^\s*\|[\s:|-]+\|\s*$/.test(row)).map(cells);
+    const [head, ...body] = rows;
+    out.push(h("div", { class: "guide-table" }, h("table", {},
+      h("thead", {}, h("tr", {}, head.map((c) => h("th", { scope: "col" }, c)))),
+      h("tbody", {}, body.map((row) => h("tr", {}, row.map((c, i) => (i ? h("td", {}, c) : h("th", { scope: "row" }, c)))))))));
+    table = [];
+  };
+  for (const row of String(text || "").split("\n")) {
+    if (/^\s*\|.*\|\s*$/.test(row)) {
+      flushProse();
+      table.push(row);
+    } else {
+      flushTable();
+      prose.push(row);
+    }
+  }
+  flushTable();
+  flushProse();
+  return out;
+}
+
 // A step is issued once by the server. Never persist Android choices across reviews.
 export function android({ page }, actions) {
   const titles = { retry: "Check disabled apps", optimize: "Optimize apps", review: "Review Android apps", confirm: "Confirm changes", refused: "Apps that declined changes",
@@ -423,7 +456,7 @@ export function android({ page }, actions) {
     restart: "Restart now", stop: "Stop here", ok: "Checks passed", "undo tier": "Undo latest group", undo: "Undo this round", done: "Done", yes: "Review more apps", no: "Finish" };
   const view = [intro(titles[page.kind])];
   const bar = [];
-  const prose = (text) => h("div", { class: "guide-copy" }, text);
+  const prose = (text) => h("div", {}, guideText(text));
   if (page.kind === "review") {
     view.push(prose(page.intro));
     if (page.issue) view.push(note("Check your choices", page.issue, true));
@@ -433,14 +466,24 @@ export function android({ page }, actions) {
     for (const [key, title] of Object.entries(groups)) {
       const rows = page.rows.filter((row) => row.code.startsWith(key));
       if (!rows.length) continue;
-      const list = rows.map((r) => {
+      const list = [];
+      let heading = "";
+      const sorted = "ARVE".includes(key) ? [...rows].sort((a, b) => (a.subgroup || "").localeCompare(b.subgroup || "")) : rows;
+      for (const r of sorted) {
+        if ("ARVE".includes(key) && r.subgroup && r.subgroup !== heading) {
+          heading = r.subgroup;
+          list.push(h("li", { class: "guide-sub" }, heading));
+        }
+        list.push(appLine(r));
+      }
+      function appLine(r) {
         const box = h("input", { type: "checkbox", checked: key === "A", disabled: key === "K" });
         boxes.push([box, r.code]);
         const flags = (r.downloaded ? " †" : "") + (r.disabled ? " · already off" : "");
         return h("li", {}, h("label", { class: "guide-app" }, box, h("span", {},
           h("strong", {}, r.code + "  " + r.name + flags + " · " + r.action),
           h("small", {}, r.reason), h("small", {}, r.package + " · " + r.source))));
-      });
+      }
       const first = rows.filter((r) => r.check).map((r) => r.code).join(", ");
       const content = group(title + " (" + rows.length + ")", key === "R" ? "Check these first · " + (first || "none") : "", list);
       view.push(key === "K" ? h("details", {}, h("summary", {}, "Kept for safety (" + rows.length + ")"), content) : content);
