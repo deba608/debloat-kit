@@ -335,10 +335,11 @@ def choose(reply, rows, info):
     removing = {r["package"] for r in chosen if r["action"] in REMOVE}
     if set(o2) & info.get("disabled", set()):
         raise ValueError("Cannot optimize disabled apps.")
-    if removing.intersection(o2) or any(
-        r["package"] in removing and r["action"] not in REMOVE for r in chosen
-    ):
+    if removing.intersection(o2):
         raise ValueError("Choose only one action for an app being removed.")
+    # Picking whole groups can pick an app twice, e.g. remove it and limit its background.
+    # Removing it already covers the limit, so keep only the removal.
+    chosen = [r for r in chosen if r["action"] in REMOVE or r["package"] not in removing]
     return chosen, policy, o1, o2
 
 
@@ -624,10 +625,18 @@ def workflow(adb, device, folder, args=None):
         remaining = [
             r["code"] + " " + r["name"] for r in rows if r["code"][0] in "RVEP" and r["package"] not in done
         ]
-        answer = yield prompt(
-            "report",
-            summary + "\n\nRemaining · " + ", ".join(remaining) + "\nDo you want to remove any more apps?",
-            ["yes", "no"],
+        names = {r["package"]: r["name"] for r in rows}
+        data = info.get("report_data") or {}
+        answer = yield dict(
+            prompt(
+                "report",
+                summary + "\n\nRemaining · " + ", ".join(remaining) + "\nDo you want to remove any more apps?",
+                ["yes", "no"],
+            ),
+            changes=[dict(c, name=names.get(c["package"], c["package"])) for c in data.get("changes", [])],
+            measures=data.get("measures", []),
+            remaining=len(remaining),
+            folder=str(folder),
         )
         if answer != "yes":
             return ("Some changes failed. See removal_log.csv. " if failures else "") + DONE

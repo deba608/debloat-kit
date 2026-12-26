@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-25",
+  "updated": "2026-12-26",
   "packages": [
     {
       "package": "com.facebook.katana",
@@ -550,6 +550,24 @@
       "rating": "unsafe",
       "oems": ["xiaomi"],
       "reason": "Backend for Mi Cloud, Find Device and some Xiaomi apps; remove only if you do not use Xiaomi services."
+    },
+    {
+      "package": "com.realmecomm.app",
+      "name": "realme Community",
+      "vendor": "realme",
+      "category": "social",
+      "rating": "safe",
+      "oems": ["realme", "oppo"],
+      "reason": "realme fan forum app; preinstalled, and no phone feature depends on it."
+    },
+    {
+      "package": "com.realmestore.app",
+      "name": "realme Store",
+      "vendor": "realme",
+      "category": "shopping",
+      "rating": "safe",
+      "oems": ["realme", "oppo"],
+      "reason": "realme online shop for phones and accessories; sends offers. Not an app store, so updates are unaffected."
     },
     {
       "package": "com.android.systemui",

@@ -537,7 +537,7 @@ The catalog only lists packages that were reviewed. New packages arrive through 
 
 ## Manual package reference
 
-The full catalog lives in [`debloat/data/android_packages.json`](../debloat/data/android_packages.json) (68 entries: 32 `safe`, 25 `advanced`, 2 `unsafe`, 9 `never`). Run `debloat android scan` to see which of them are installed on your phone. Highlights:
+The full catalog lives in [`debloat/data/android_packages.json`](../debloat/data/android_packages.json) (70 entries: 34 `safe`, 25 `advanced`, 2 `unsafe`, 9 `never`). Run `debloat android scan` to see which of them are installed on your phone. Highlights:
 
 | Package | App | Rating |
 | --- | --- | --- |

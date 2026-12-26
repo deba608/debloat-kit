@@ -56,7 +56,16 @@ function undoText(app, device) {
 }
 
 export function loading(state) {
-  return { view: [intro(state.loading), h("p", { class: "empty" }, "This can take up to a minute.")] };
+  return {
+    view: [
+      h("div", { class: "loader", role: "status", "aria-live": "polite" },
+        h("span", { class: "spinner", "aria-hidden": "true" }),
+        h("h1", { tabindex: "-1" }, state.loading),
+        h("p", {}, state.device?.platform === "android" ? "This can take up to a minute. Keep the phone connected." : "This can take up to a minute."),
+        h("div", { class: "loader-bar", "aria-hidden": "true" }, h("span", {}))),
+      h("div", { class: "skeleton", "aria-hidden": "true" }, ...[0, 1, 2, 3].map(() => h("span", {}))),
+    ],
+  };
 }
 
 export function closed(state) {
@@ -572,6 +581,7 @@ export function android({ page }, actions) {
       const filtering = filter !== "all" || search.value.trim();
       shown.textContent = filtering ? `Showing ${visible} of ${entries.length} apps` : `${entries.length} apps on this phone`;
       empty.hidden = visible > 0;
+      syncToggles();
     };
     search.addEventListener("input", refresh);
     search.addEventListener("keydown", (event) => { if (event.key === "Escape") { search.value = ""; refresh(); } });
@@ -581,13 +591,46 @@ export function android({ page }, actions) {
     view.push(empty);
 
     const update = () => {
-      const picked = boxes.filter(([box]) => box.checked).length;
-      count.textContent = picked ? `${plural(picked)} selected` : "Nothing selected";
-      go.textContent = picked ? `Review ${plural(picked, "change")}` : "Review changes";
-      go.disabled = !picked && !extra.value.trim();
+      // Removing an app already covers its background limit, so that limit cannot be picked too.
+      for (const [box, li, pkg] of limits) {
+        const covered = (removals.get(pkg) || []).some((other) => other.checked);
+        if (covered) box.checked = false;
+        box.disabled = covered;
+        li.classList.toggle("covered", covered);
+      }
+      const total = boxes.filter(([box]) => box.checked).length;
+      count.textContent = total ? `${plural(total)} selected` : "Nothing selected";
+      go.textContent = total ? `Review ${plural(total, "change")}` : "Review changes";
+      const optimizing = optimizeValue();
+      go.disabled = !total && !optimizing;
+      summarize();
+      syncToggles();
       if (filter === "selected") refresh();
       else for (const [key, chip] of chips) chip.lastChild.textContent = entries.filter((e) => matches(e, key)).length;
     };
+
+    // "Select all" links for groups and subheadings act on the apps shown, and stay in sync with the boxes.
+    const toggles = [];
+    const usable = (list) => list.filter((box) => !box.closest("li").hidden && !box.disabled);
+    const toggle = (list) => {
+      const link = button("Select all", () => {
+        const shownBoxes = usable(list);
+        const on = !shownBoxes.every((box) => box.checked);
+        shownBoxes.forEach((box) => { box.checked = on; });
+        update();
+      }, "link");
+      toggles.push([link, list]);
+      return link;
+    };
+    const syncToggles = () => {
+      for (const [link, list] of toggles) {
+        const shownBoxes = usable(list);
+        link.hidden = !shownBoxes.length;
+        link.textContent = shownBoxes.length && shownBoxes.every((box) => box.checked) ? "Clear" : "Select all";
+      }
+    };
+    const removals = new Map(); // package -> boxes that remove it
+    const limits = []; // [box, li, package] background limits
 
     for (const [key, [heading, about]] of Object.entries(groups)) {
       const rows = page.rows.filter((row) => row.code.startsWith(key));
@@ -598,10 +641,12 @@ export function android({ page }, actions) {
       let current = null;
       const sorted = "ARVE".includes(key) ? [...rows].sort((a, b) => (a.subgroup || "").localeCompare(b.subgroup || "")) : rows;
       for (const r of sorted) {
-        if ("ARVE".includes(key) && r.subgroup && r.subgroup !== current?.[0].textContent) {
-          current = [h("li", { class: "guide-sub" }, r.subgroup), []];
-          subs.push(current);
-          list.push(current[0]);
+        if ("ARVE".includes(key) && r.subgroup && r.subgroup !== current?.name) {
+          const subBoxes = [];
+          current = { name: r.subgroup, items: [], boxes: subBoxes };
+          current.li = h("li", { class: "guide-sub" }, h("span", {}, r.subgroup), toggle(subBoxes));
+          subs.push([current.li, current.items]);
+          list.push(current.li);
         }
         let li;
         let box = null;
@@ -611,19 +656,17 @@ export function android({ page }, actions) {
           box = h("input", { type: "checkbox", checked: key === "A", "aria-label": r.name, onchange: update });
           boxes.push([box, r.code]);
           mine.push(box);
+          current?.boxes.push(box);
           li = appRow(box, title(r), r.package, action(r.action), r.reason, r.check ? "Check this one first." : "");
+          if (key === "C") limits.push([box, li, r.package]);
+          else if (["uninstall", "disable", "hide"].includes(r.action)) {
+            removals.set(r.package, [...(removals.get(r.package) || []), box]);
+          }
         }
-        current?.[1].push(li);
+        current?.items.push(li);
         entries.push({ r, li, box });
         list.push(li);
       }
-      const all = button("Select all", () => {
-        const visible = mine.filter((box) => !box.closest("li").hidden);
-        const on = !visible.every((box) => box.checked);
-        visible.forEach((box) => { box.checked = on; box.dispatchEvent(new Event("change")); });
-        all.textContent = on ? "Clear" : "Select all";
-      }, "link");
-      if (mine.length && mine.every((box) => box.checked)) all.textContent = "Clear";
       const ul = h("ul", { class: "lines" }, list);
       if (key === "K") {
         const kept = h("details", { class: "kept" }, h("summary", {}, `${heading} (${rows.length})`, h("span", {}, about)), ul);
@@ -634,29 +677,94 @@ export function android({ page }, actions) {
       }
       const section = h("section", { class: "group" },
         h("header", { class: "group-head" }, h("div", {}, h("h2", {}, `${heading} (${rows.length})`), about ? h("p", {}, about) : ""),
-          key === "P" ? "" : all),
+          toggle(mine)),
         ul);
       sections.push({ section, subs });
       view.push(section);
     }
-    const extra = h("input", { type: "text", placeholder: "O1, or O2 followed by package names", "aria-label": "Optional optimization" });
-    const fallback = h("select", { "aria-label": "If the phone refuses a change" },
-      ...[["ask", "Ask me"], ["leave", "Leave the app"], ["disable", "Turn it off instead"], ["restrict", "Limit background instead"]]
-        .map(([value, text]) => h("option", { value }, text)));
-    extra.addEventListener("input", update);
-    view.push(h("details", { class: "panel options" }, h("summary", {}, "More options"),
-      h("label", {}, "If the phone refuses a change", fallback),
-      page.sdk >= 24 ? h("label", {}, "Optimize apps after the restart", extra) : "",
-      h("details", {}, h("summary", {}, "Full review text"), prose(page.text))));
+
+    // More options: plain choices instead of codes.
+    const choice = (name, value, label, hint, checked = false) => h("label", { class: "option" },
+      h("input", { type: "radio", name, value, checked, onchange: update }),
+      h("span", {}, h("strong", {}, label), hint ? h("small", {}, hint) : ""));
+    const refusedChoices = h("div", { class: "options-group", role: "radiogroup", "aria-label": "If the phone refuses a change" },
+      choice("refused", "ask", "Ask me each time", "", true),
+      choice("refused", "disable", "Turn the app off instead", "Hidden and stopped, easy to undo."),
+      choice("refused", "restrict", "Limit it in the background", "Keeps the app, cuts pop-ups and battery use."),
+      choice("refused", "leave", "Leave the app as it is"));
+    const appsToSpeed = h("input", { type: "text", placeholder: "For example com.whatsapp com.instagram.android",
+      "aria-label": "Package names to speed up", spellcheck: "false", autocomplete: "off", oninput: update });
+    const speedBox = h("div", { class: "option-extra", hidden: true }, appsToSpeed,
+      h("small", {}, "Up to ten package names, separated by spaces. Uses extra storage."));
+    const optimizeChoices = h("div", { class: "options-group", role: "radiogroup", "aria-label": "Optimize after the restart" },
+      choice("optimize", "", "Don't optimize", "", true),
+      choice("optimize", "O1", "Optimize all apps", "Takes 5 to 20 minutes. The phone may get warm."),
+      choice("optimize", "O2", "Speed up chosen apps", "Makes a few apps open faster."), speedBox);
+    const optimizeValue = () => {
+      const value = optimizeChoices.querySelector("input:checked")?.value || "";
+      speedBox.hidden = value !== "O2";
+      if (value === "O2") return appsToSpeed.value.trim() ? `O2 ${appsToSpeed.value.trim()}` : "";
+      return value;
+    };
+    const refusedValue = () => refusedChoices.querySelector("input:checked")?.value || "ask";
+    const settings = h("p", { class: "options-summary" });
+    const summarize = () => {
+      const parts = [];
+      const r = refusedValue();
+      if (r !== "ask") parts.push({ disable: "turn off if refused", restrict: "limit if refused", leave: "leave if refused" }[r]);
+      const o = optimizeChoices.querySelector("input:checked")?.value;
+      if (o) parts.push(o === "O1" ? "optimize all apps" : "speed up chosen apps");
+      settings.textContent = parts.length ? parts.join(", ") : "";
+    };
+    view.push(h("details", { class: "panel options" },
+      h("summary", {}, h("span", {}, "More options"), settings),
+      h("fieldset", {}, h("legend", {}, "If the phone refuses a change"), refusedChoices),
+      page.sdk >= 24 ? h("fieldset", {}, h("legend", {}, "After the restart"), optimizeChoices) : "",
+      h("details", { class: "full-text" }, h("summary", {}, "Show the full review as text"), prose(page.text))));
+
     go.onclick = () => {
       const ids = boxes.filter(([box]) => box.checked).map(([, id]) => id);
-      if (extra.value.trim()) ids.push(extra.value.trim());
+      if (optimizeValue()) ids.push(optimizeValue());
       if (!ids.length) return;
-      actions.answer(ids.join(" + ") + (fallback.value === "ask" ? "" : ", if refused: " + fallback.value));
+      actions.answer(ids.join(" + ") + (refusedValue() === "ask" ? "" : ", if refused: " + refusedValue()));
     };
     update();
     refresh();
     bar.push(count, h("div", { class: "actions" }, button("Cancel", () => actions.answer("cancel")), go));
+    return { view, bar };
+  }
+
+  if (page.kind === "report" && page.changes) {
+    const verbs = { uninstall: "Removed", hide: "Hidden", disable: "Turned off", restrict: "Pop-ups limited",
+      background: "Background limited", mute: "Notifications off", enable: "Turned on", restore: "Restored" };
+    const good = (c) => ["Success", "Already off"].includes(c.result);
+    const ok = page.changes.filter(good);
+    const failed = page.changes.filter((c) => !good(c));
+    const number = (n, unit) => (n === null || n === undefined ? "—" : `${Math.round(n).toLocaleString()}${unit}`);
+    const delta = (m) => {
+      if (m.before === null || m.after === null || m.before === undefined || m.after === undefined) return "";
+      const d = Math.round(m.after - m.before);
+      return d ? `${d > 0 ? "+" : "−"}${Math.abs(d).toLocaleString()}${m.unit}` : "No change";
+    };
+    view.push(h("p", { class: "lead" }, failed.length
+      ? `${plural(ok.length, "change")} worked, ${failed.length} did not.`
+      : `All ${plural(ok.length, "change")} worked and your phone passed the check.`));
+    view.push(h("div", { class: "stats" }, page.measures.map((m) => h("div", { class: "stat" },
+      h("span", { class: "stat-label" }, m.label),
+      h("strong", {}, number(m.after, m.unit)),
+      h("span", { class: "stat-delta" }, delta(m) ? `${delta(m)} (was ${number(m.before, m.unit)})` : "")))));
+    const changeRow = (c) => line(good(c) ? "ok" : "bad", good(c) ? "✓" : "!", c.name, c.package,
+      good(c) ? (c.result === "Already off" ? "Already off" : verbs[c.action] || c.action) : "Phone refused",
+      good(c) ? "" : c.result, !good(c));
+    if (failed.length) view.push(h("section", { class: "group" }, h("h2", {}, `Did not change (${failed.length})`),
+      h("ul", { class: "lines" }, failed.map(changeRow))));
+    view.push(h("section", { class: "group" }, h("h2", {}, `What changed (${ok.length})`),
+      ok.length ? h("ul", { class: "lines" }, ok.map(changeRow)) : h("p", { class: "quiet" }, "Nothing was changed this time.")));
+    view.push(h("details", { class: "panel options" }, h("summary", {}, h("span", {}, "Full report and tips")),
+      h("p", { class: "quiet" }, `Saved in ${page.folder}`), prose(page.text)));
+    bar.push(h("p", { class: "count" }, page.remaining ? `${plural(page.remaining)} left you could review` : ""),
+      h("div", { class: "actions" }, button("Finish", () => actions.answer("no")),
+        page.remaining ? button("Review more apps", () => actions.answer("yes"), "main") : ""));
     return { view, bar };
   }
 

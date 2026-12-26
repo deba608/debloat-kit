@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Android review: Select all on every group and subheading, including Probably yours. It follows the search and filters.
+- Android report page shows what changed and what the phone refused, plus apps, turned-off apps, free storage and RAM before and after. The full text report stays one click away.
+- Loading screens show a spinner, progress bar and placeholder rows. Pages ease in, and open panels reveal smoothly. All motion respects reduced-motion settings.
+
+### Changed
+
+- More options in the Android review uses plain choices instead of codes: what to do if the phone refuses a change, and whether to optimize all apps or speed up chosen ones.
+- realme Community and realme Store are in the catalog as safe to remove, and maker apps that ship as updatable apps are no longer treated as yours. Paytm is listed as a personal app.
+
+### Fixed
+
+- Selecting Probably yours and Background limits together no longer fails with "Choose only one action". Removing an app covers its background limit, which is greyed out in the review.
+
 ## [1.7.0] - 2026-12-26
 
 ### Added

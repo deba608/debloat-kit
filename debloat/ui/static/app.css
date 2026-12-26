@@ -290,3 +290,68 @@ label.row.picked { background: var(--selection); }
 .kept summary span { margin-left: 8px; color: var(--secondary); font-weight: 400; font-size: .85rem; }
 .kept .lines { margin-top: 10px; }
 .group[hidden], .lines > li[hidden] { display: none; }
+
+/* Group and subheading select-all */
+.guide-sub { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.guide-sub button.link { font-size: .82rem; }
+.lines > li.covered { opacity: .55; }
+.lines > li.covered .about::after { content: " Removing this app already covers it."; }
+
+/* More options */
+.options summary { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; cursor: pointer; font-weight: 600; }
+.options-summary { color: var(--secondary); font-weight: 400; font-size: .85rem; }
+.options-summary:not(:empty)::before { content: "· "; }
+.options fieldset { border: 0; margin: 6px 0 0; padding: 0; display: grid; gap: 8px; }
+.options legend { padding: 0 0 8px; font-size: .91rem; font-weight: 600; }
+.options-group { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 640px) { .options-group { grid-template-columns: 1fr; } }
+.options label.option { display: flex; font-weight: 400; font-size: inherit; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line);
+  border-radius: 12px; background: var(--surface); cursor: pointer; transition: border-color .15s, background-color .15s; }
+.option:hover { border-color: var(--secondary); }
+.option:has(input:checked) { border-color: var(--blue); background: var(--selection); }
+.option input { margin-top: 3px; accent-color: var(--blue); }
+.option span { display: grid; gap: 2px; }
+.option strong { font-weight: 550; font-size: .91rem; }
+.option small, .option-extra small { color: var(--secondary); font-size: .8rem; }
+.option-extra { grid-column: 1 / -1; display: grid; gap: 6px; }
+.option-extra[hidden] { display: none; }
+.full-text summary { color: var(--blue); font-weight: 500; font-size: .88rem; }
+
+/* Report */
+.lead { margin-top: 10px; font-size: 1.08rem; }
+.stats { margin-top: 24px; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.stat { display: grid; gap: 4px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.stat-label, .stat-delta { color: var(--secondary); font-size: .82rem; }
+.stat strong { font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ok .sign, .ok .side { color: var(--green); }
+
+/* Loading */
+.loader { display: grid; justify-items: center; text-align: center; gap: 12px; padding: 48px 0 28px; }
+.loader p { color: var(--secondary); }
+.spinner { width: 38px; height: 38px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--blue);
+  animation: spin .8s linear infinite; }
+.loader-bar { width: min(320px, 80%); height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.loader-bar span { display: block; width: 40%; height: 100%; border-radius: inherit; background: var(--blue);
+  animation: slide 1.4s ease-in-out infinite; }
+.skeleton { display: grid; gap: 10px; margin-top: 12px; }
+.skeleton span { height: 58px; border-radius: 14px; background: linear-gradient(90deg, var(--sidebar) 0%, var(--surface) 50%, var(--sidebar) 100%);
+  background-size: 200% 100%; animation: shimmer 1.6s ease-in-out infinite; }
+.skeleton span:nth-child(2) { opacity: .75; } .skeleton span:nth-child(3) { opacity: .5; } .skeleton span:nth-child(4) { opacity: .3; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+@keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+
+/* Page entrance, button feedback, panels */
+.enter { animation: enter .22s ease-out; }
+@keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+button { transition: background-color .12s, border-color .12s, transform .08s; }
+button:active:not(:disabled) { transform: scale(.97); }
+details[open] > :not(summary) { animation: reveal .18s ease-out; }
+@keyframes reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.count { transition: color .2s; }
+@media (prefers-reduced-motion: reduce) {
+  .enter, details[open] > :not(summary), .skeleton span, .loader-bar span { animation: none; }
+  .spinner { animation-duration: 2.4s; }
+  button, .option { transition: none; }
+  button:active:not(:disabled) { transform: none; }
+}

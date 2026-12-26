@@ -147,7 +147,7 @@ The full protected-package lists and restore behaviour live in the [Android](doc
 
 Catalogs are plain JSON, reviewed in pull requests, and validated by tests:
 
-- **Android** - [68 catalog packages: 32 `safe`, 25 `advanced`, 2 `unsafe`, 9 `never`](debloat/data/android_packages.json) across AOSP/Google, Samsung, Xiaomi, and common preloads.
+- **Android** - [70 catalog packages: 34 `safe`, 25 `advanced`, 2 `unsafe`, 9 `never`](debloat/data/android_packages.json) across AOSP/Google, Samsung, Xiaomi, and common preloads.
 - **Windows** - [61 catalog apps: 53 Store (Appx) packages + 8 classic Win32 apps; 30 `safe`, 19 `advanced`, 12 `never`](debloat/data/windows_apps.json), with exact winget IDs and Store product IDs where available.
 
 Also available: Android `--profile minimal`, repeatable `--category` filters on both platforms, `doctor`/`scan`/`plan`/`apply`/`restore`, and `--profile`, `--only`, `--exclude`, and `--json` options. See the [guide hub](docs/guide.md#the-five-commands) for the full command reference.

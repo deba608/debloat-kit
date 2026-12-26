@@ -560,6 +560,24 @@ def report(adb, device, folder, info, round_no=1):
     if info["reenabled"]:
         raise AdbError("Turned back on · " + ", ".join(sorted(info["reenabled"])))
     tag = "before" if round_no == 1 else f"before_round{round_no}"
+    first = stats(folder, tag)
+
+    def measure(label, key, unit="", count=False):
+        a, b = first.get(key), after.get(key)
+        if count:
+            a, b = len(a or ()), len(b or ())
+        return dict(label=label, before=a, after=b, unit=unit)
+
+    # Plain results for the browser page; report.md keeps the full detail.
+    info["report_data"] = dict(
+        changes=[dict(package=r["package"], action=r["action"], result=r["result"]) for r in current],
+        measures=[
+            measure("Apps on the phone", "packages", count=True),
+            measure("Turned-off apps", "packages_disabled", count=True),
+            measure("Free storage", "free", " MB"),
+            measure("RAM in use", "Used RAM", " MB"),
+        ],
+    )
     maker = (info["brand"] + " " + info["manufacturer"]).lower()
     tips = []
     for brands, instructions in [

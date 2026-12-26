@@ -60,6 +60,11 @@ function show(screen, changes = {}) {
   visit += 1;
   Object.assign(state, { error: "" }, changes, { screen });
   draw();
+  // One short entrance per new page, so a change of step is easy to notice.
+  const page = find("view");
+  page.classList.remove("enter");
+  void page.offsetWidth;
+  page.classList.add("enter");
   const heading = find("view").querySelector("h1");
   document.title = `${heading.textContent} - Debloat Kit`;
   window.scrollTo(0, 0);

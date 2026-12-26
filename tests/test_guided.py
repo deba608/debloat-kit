@@ -194,3 +194,17 @@ class GuidedTests(unittest.TestCase):
         self.assertIn("Pop-ups kept on purpose · In-call screen, com.miui.powerkeeper", text)
         info["overlays"] = {"com.weather"}
         self.assertNotIn("kept on purpose", review_text(info, {}, rows, Path("session")))
+
+
+class GroupSelectionTests(unittest.TestCase):
+    def test_removing_an_app_drops_its_background_limit(self):
+        from debloat.android.guided import choose
+
+        rows = [
+            dict(code="P1", group="Personal", package="com.music", name="Music", action="uninstall", subgroup=""),
+            dict(code="C1", group="C", package="com.music", name="Music", action="background", subgroup=""),
+            dict(code="C2", group="C", package="com.news", name="News", action="background", subgroup=""),
+        ]
+        info = dict(installed={"com.music", "com.news"}, sdk=33)
+        chosen, *_ = choose("P1 + C1 + C2", rows, info)
+        self.assertEqual([r["code"] for r in chosen], ["P1", "C2"])

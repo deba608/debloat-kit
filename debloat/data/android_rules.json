@@ -93,7 +93,8 @@
     "com.samsung.android.forest",
     "com.whatsapp",
     "com.facebook.orca",
-    "com.netflix.mediaclient"
+    "com.netflix.mediaclient",
+    "net.one97.paytm"
   ],
   "partner": [
     "com.adobe.spark.post",

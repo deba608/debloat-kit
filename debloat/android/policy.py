@@ -476,7 +476,8 @@ def classify(info, uad):
                 add("Personal", remove, "You may use this app. Reinstallation may require signing in again.")
             elif partner and rating not in ("Advanced", "Expert"):
                 add("Recommended", remove, "Partner preload. You lose the app and may need to sign in again.")
-            elif downloaded and (rating or entry):
+            # Maker apps such as realme Store ship as updatable apps, so they look downloaded.
+            elif downloaded and (rating or entry) and not (entry and "any" not in entry.oems):
                 add("Personal", remove, "Possibly installed by you. You may need to sign in again.")
             elif rating in ("Recommended", "Advanced", "Expert") or p in KNOWN["promo"] or entry:
                 group = rating or ("Advanced" if entry and entry.rating == "advanced" else "Recommended")
