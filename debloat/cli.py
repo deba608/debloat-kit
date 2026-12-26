@@ -82,6 +82,15 @@ def build_parser() -> argparse.ArgumentParser:
     p = android_cmds.add_parser("doctor", help="check ADB and the connected phone")
     p.set_defaults(func=android_commands.cmd_doctor)
 
+    p = android_cmds.add_parser("pair", help="pair with a phone over Wi-Fi (Android 11+ Wireless debugging)")
+    p.add_argument("address", metavar="IP:PORT", help="address from 'Pair device with pairing code'")
+    p.add_argument("code", nargs="?", help="6-digit pairing code (asked for if omitted)")
+    p.set_defaults(func=android_commands.cmd_pair)
+
+    p = android_cmds.add_parser("connect", help="connect to a paired phone over Wi-Fi")
+    p.add_argument("address", metavar="IP:PORT", help="address under 'IP address & Port' on the Wireless debugging screen")
+    p.set_defaults(func=android_commands.cmd_connect)
+
     p = android_cmds.add_parser("scan", help="list installed packages that match the catalog")
     p.add_argument("--device", metavar="SERIAL", help="target device serial (needed when several phones are connected)")
     p.add_argument("--all", action="store_true", help="list every installed package, not only catalog matches")

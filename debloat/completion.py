@@ -22,6 +22,9 @@ def _words() -> dict[str, str]:
         plan = "--profile --category --only --exclude" + common
         options[platform] = "doctor scan plan apply restore --help"
         options[platform + ":doctor"] = "--help"
+        if phone:
+            options[platform] = "doctor pair connect scan plan apply restore --help"
+            options[platform + ":pair"] = options[platform + ":connect"] = "--help"
         options[platform + ":scan"] = "--all --json" + common
         options[platform + ":plan"] = plan + " --json"
         options[platform + ":apply"] = plan + " --dry-run" + ("" if phone else " --yes")

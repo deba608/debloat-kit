@@ -95,6 +95,33 @@ export function device(state, actions) {
     automatic ? button("Agree and install ADB", actions.installAdb, "main") : "",
     h("details", { open: !automatic }, h("summary", {}, "Set up manually"), manual),
   );
+  const field = (id, label, hint, props = {}) => {
+    const input = h("input", { id, type: "text", autocomplete: "off", spellcheck: "false", ...props });
+    return [h("label", { for: id }, label, hint ? h("small", {}, " " + hint) : ""), input];
+  };
+  const [pairLabel, pairAddress] = field("pair-address", "Pairing IP address & port", "(only the first time)",
+    { placeholder: "192.168.1.50:37123" });
+  const [codeLabel, code] = field("pair-code", "Pairing code", "(only the first time)",
+    { inputmode: "numeric", maxlength: "6", pattern: "[0-9]{6}", placeholder: "123456" });
+  const [addressLabel, address] = field("wireless-address", "IP address & port", "",
+    { required: true, placeholder: "192.168.1.50:37891" });
+  const adbReady = !state.devices.some((item) => item.setup);
+  const wireless = h("details", { class: "help panel", id: "wireless" },
+    h("summary", {}, "Connect wirelessly (Android 11 or later)"),
+    h("ol", {},
+      h("li", {}, "Connect the phone and this computer to the same Wi-Fi network."),
+      h("li", {}, "In Developer options, turn on Wireless debugging and open it."),
+      h("li", {}, "First time only: tap Pair device with pairing code and enter the address and code it shows."),
+      h("li", {}, "Enter the address shown under IP address & Port on the Wireless debugging screen."),
+    ),
+    h("form", { class: "setup", onsubmit: (event) => {
+      event.preventDefault();
+      actions.wireless({ pair_address: pairAddress.value.trim(), code: code.value.trim(), address: address.value.trim() });
+    } },
+      pairLabel, pairAddress, codeLabel, code, addressLabel, address,
+      h("button", { type: "submit" }, "Pair and connect"),
+    ),
+  );
   const choice = (item) => {
     const phone = item.platform === "android";
     const title = phone ? "Android phone" : "This PC";
@@ -120,6 +147,7 @@ export function device(state, actions) {
       errorNote(state),
       h("div", { class: "choices" }, state.devices.map(choice)),
       state.setupOpen && state.devices.some((item) => item.setup) ? setup : "",
+      adbReady ? wireless : "",
       h("details", { class: "help panel" },
         h("summary", {}, "How to connect an Android phone"),
         h("ol", {},

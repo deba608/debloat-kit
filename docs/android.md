@@ -350,23 +350,25 @@ If you prefer not to use a cable, or your USB port is flaky:
 1. Phone and computer must be on the same Wi-Fi network.
 2. On the phone: **Developer options > Wireless debugging** > on.
 3. Tap **Pair device with pairing code**. Note the `IP:PAIRING_PORT` and the 6-digit code.
-4. On the computer:
+4. On the computer (first time only):
    ```bash
-   adb pair 192.168.1.50:37123
+   debloat android pair 192.168.1.50:37123 123456
    ```
-   Enter the pairing code when prompted.
+   Leave out the code to be asked for it.
 5. Go back to the Wireless debugging screen (it shows a different port under "IP address & Port") and connect:
    ```bash
-   adb connect 192.168.1.50:37891
-   adb devices
+   debloat android connect 192.168.1.50:37891
+   debloat android doctor
    ```
    The device appears as `192.168.1.50:37891  device`.
 6. Run Debloat Kit normally. If more than one device is listed, add `--device 192.168.1.50:37891`.
 
+In the local UI (`debloat ui`), open **Connect wirelessly** on the device screen, fill in the same addresses and code, and choose **Pair and connect**. Plain `adb pair` / `adb connect` also work.
+
 Notes:
 
-- The IP and **connect** port stay the same only while Wireless debugging stays on; after a reboot or toggle they may change, so reconnect with `adb connect`.
-- The pairing port from step 3 is used only for `adb pair`.
+- The IP and **connect** port stay the same only while Wireless debugging stays on; after a reboot or toggle they may change, so reconnect with `debloat android connect`.
+- The pairing port from step 3 is used only for pairing.
 - Keep the phone unlocked while pairing.
 - Some public/corporate Wi-Fi networks block device-to-device traffic; use a home network or hotspot.
 

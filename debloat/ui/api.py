@@ -9,7 +9,7 @@ from dataclasses import asdict
 
 from ..android import setup
 from ..android.guided import session_folder, workflow
-from ..android.adb import Adb, AdbError
+from ..android.adb import Adb, AdbError, is_wireless
 from .. import settings, state as state_store
 from ..engine import AndroidBackend, BusyError, SelectionError, WindowsBackend, list_history, run_apply, run_restore
 from ..errors import DebloatError
@@ -60,6 +60,7 @@ class Api:
             "/api/android": self._android,
             "/api/adb-install": self._install_adb,
             "/api/adb-folder": self._adb_folder,
+            "/api/adb-wireless": self._adb_wireless,
             "/api/devices": self._devices,
             "/api/apps": self._apps,
             "/api/review": self._start_review,
@@ -153,6 +154,24 @@ class Api:
         settings.save({**settings.load(), "adb_folder": folder})
         return {}
 
+    @_exclusive
+    def _adb_wireless(self, body: dict) -> dict:
+        """Pair (when a code is given) and connect over Wi-Fi. adb validates nothing, so check here."""
+        connect, pair, code = (body.get(key) for key in ("address", "pair_address", "code"))
+        if not all(isinstance(value, (str, type(None))) for value in (connect, pair, code)):
+            raise ApiError(400, "Enter the addresses as text.")
+        adb = self._make_adb()
+        if not adb.available:
+            raise ApiError(400, "Set up ADB first.")
+        if pair or code:
+            if not (pair and code):
+                raise ApiError(400, "Enter both the pairing address and the 6-digit code.")
+            adb.pair(pair, code)
+        if not connect:
+            raise ApiError(400, "Enter the IP address and port under 'IP address & Port'.")
+        adb.connect(connect)
+        return {}
+
     def _phones(self) -> list[dict]:
         adb = self._make_adb()
         base = dict(platform="android", device_id="", label="Android phone", detail="USB",
@@ -167,10 +186,12 @@ class Api:
                          fix="Check your Platform-Tools installation and try again.")]
         if not phones:
             return [dict(base, problem="No phone detected.",
-                         fix="Connect your unlocked phone with a USB data cable and enable USB debugging.")]
+                         fix="Connect your unlocked phone with a USB data cable and enable USB debugging, "
+                             "or connect wirelessly below.")]
         rows = []
         for phone in phones:
-            row = dict(base, device_id=phone.serial, detail=f"Phone {len(rows)+1}")
+            row = dict(base, device_id=phone.serial,
+                       detail=f"Phone {len(rows)+1}, {'Wi-Fi' if is_wireless(phone.serial) else 'USB'}")
             if phone.state == "device":
                 try:
                     info = adb.hydrate(phone)

@@ -99,6 +99,28 @@ def find_adb() -> str | None:
     )
 
 
+def wireless_address(value: str) -> str:
+    """Validate an IP:PORT (or [IPv6]:PORT / host:PORT) typed by the user."""
+    text = (value or "").strip()
+    match = re.fullmatch(r"(\[[0-9a-fA-F:.%\w]+\]|[A-Za-z0-9][A-Za-z0-9.\-]*):(\d{1,5})", text)
+    if not match or not 0 < int(match[2]) < 65536:
+        raise AdbError("Enter the IP address and port shown on the phone, for example 192.168.1.50:37891.")
+    return text
+
+
+def is_wireless(serial: str) -> bool:
+    return bool(re.search(r":\d+$", serial)) or "._adb-tls-connect." in serial
+
+
+def _wireless_failure(prefix: str, message: str) -> str:
+    detail = message.strip().splitlines()[-1].rstrip(".") if message.strip() else ""
+    hint = (
+        "Check that the phone and this computer are on the same Wi-Fi network, "
+        "Wireless debugging is on, and the IP address and port match the phone."
+    )
+    return f"{prefix}: {detail}. {hint}" if detail else f"{prefix}. {hint}"
+
+
 def _combined(proc: subprocess.CompletedProcess) -> str:
     return "\n".join(
         line
@@ -155,6 +177,27 @@ class Adb:
 
     def devices(self) -> list[Device]:
         return parse_devices(self.run("devices", "-l").stdout)
+
+    def pair(self, address: str, code: str) -> str:
+        """Pair with a phone over Wi-Fi (Android 11+ Wireless debugging)."""
+        address = wireless_address(address)
+        code = code.strip()
+        if not re.fullmatch(r"\d{6}", code):
+            raise AdbError("Enter the 6-digit pairing code shown on the phone.")
+        proc = self.run("pair", address, code, check=False, timeout=30)
+        message = _combined(proc)
+        if proc.returncode != 0 or "successfully paired" not in message.lower():
+            raise AdbError(_wireless_failure("Pairing failed", message))
+        return message
+
+    def connect(self, address: str) -> str:
+        """Connect to a paired phone over Wi-Fi. adb exits 0 even on failure, so read the text."""
+        address = wireless_address(address)
+        proc = self.run("connect", address, check=False, timeout=20)
+        message = _combined(proc)
+        if proc.returncode != 0 or not re.search(r"^(already )?connected to ", message, re.I | re.M):
+            raise AdbError(_wireless_failure("Could not connect", message))
+        return message
 
     def shell(self, serial: str, *args: str, check: bool = True) -> subprocess.CompletedProcess:
         return self.run("-s", serial, "shell", " ".join(args), check=check)

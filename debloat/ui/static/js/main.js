@@ -192,6 +192,11 @@ const actions = {
     show("device", { setupOpen: true });
     find("setup").focus();
   },
+  wireless: (body) => attempt(async () => {
+    wait("Connecting over Wi-Fi");
+    await post("/api/adb-wireless", body, 0);
+    await start();
+  }, (error) => show("device", { device: null, error })),
   installAdb: () => attempt(async () => {
     wait("Downloading and verifying Platform-Tools");
     await post("/api/adb-install", { accepted: true }, 0);

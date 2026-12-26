@@ -94,6 +94,18 @@ class PhoneTests(ApiTestCase):
         self.assertEqual([d["device_id"] for d in phones()], ["A", "B"])
         self.assertTrue(all(d["ready"] and d["problem"] and d["fix"] for d in phones()))
 
+    def test_wireless(self):
+        self.fails(400, "/api/adb-wireless", pair_address="192.168.1.50:37123")
+        self.fails(400, "/api/adb-wireless")
+        self.fails(400, "/api/adb-wireless", address=5)
+        self.ok("/api/adb-wireless", pair_address="192.168.1.50:37123", code="123456", address="192.168.1.50:37891")
+        self.assertEqual(self.adb.paired, ("192.168.1.50:37123", "123456"))
+        phone = self.ok("/api/devices")["devices"][-1]
+        self.assertEqual(phone["device_id"], "192.168.1.50:37891")
+        self.assertIn("Wi-Fi", phone["detail"])
+        self.adb.available = False
+        self.fails(400, "/api/adb-wireless", address="192.168.1.50:37891")
+
     def test_review_bound_to_serial(self):
         apps = self.ok("/api/apps", **self.target)["apps"]
         self.assertEqual({a["id"] for a in apps if a["preselected"]}, self.adb.system)

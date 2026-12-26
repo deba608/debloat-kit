@@ -74,6 +74,7 @@ def cmd_doctor(args) -> int:
     if not devices:
         print("[FAIL] No devices connected.")
         print("       Enable Developer options and USB debugging, then reconnect the cable.")
+        print("       No cable? Use Wireless debugging: debloat android pair IP:PORT, then debloat android connect IP:PORT.")
         return 1
     healthy = True
     for device in devices:
@@ -93,6 +94,21 @@ def cmd_doctor(args) -> int:
             continue
         print(f"[ OK ] {info.label}")
     return 0 if healthy else 1
+
+
+def cmd_pair(args) -> int:
+    adb = get_adb()
+    code = args.code or input("Pairing code shown on the phone: ")
+    print(adb.pair(args.address, code))
+    print("Now run: debloat android connect IP:PORT (the address under 'IP address & Port').")
+    return 0
+
+
+def cmd_connect(args) -> int:
+    adb = get_adb()
+    print(adb.connect(args.address))
+    print("Run 'debloat android doctor' to confirm the phone is ready.")
+    return 0
 
 
 def cmd_scan(args) -> int:

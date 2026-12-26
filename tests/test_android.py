@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from debloat.android.adb import Adb, AdbError, Device, parse_devices, parse_package_list
+from debloat.android.adb import Adb, AdbError, Device, is_wireless, parse_devices, parse_package_list, wireless_address
 from debloat.android.catalog import AndroidPackage
 from debloat.android.planner import build_plan, is_protected, undo_status
 from debloat.engine import RunLock
@@ -66,6 +66,40 @@ class AdbParsingTests(unittest.TestCase):
             [(d.serial, d.state) for d in parse_devices(output)],
             [("adb-R5 (2)._adb-tls-connect._tcp", "device")],
         )
+
+    def test_wireless_address(self):
+        for good in ("192.168.1.50:37891", "pixel.local:5555", "[fe80::1%wlan0]:40000"):
+            self.assertEqual(wireless_address(" " + good + " "), good)
+        for bad in ("", "192.168.1.50", "192.168.1.50:0", "1.2.3.4:70000", "-s:5", "a b:5", "1.2.3.4:5;rm"):
+            with self.assertRaises(AdbError):
+                wireless_address(bad)
+        self.assertTrue(is_wireless("192.168.1.7:5555"))
+        self.assertTrue(is_wireless("adb-R5 (2)._adb-tls-connect._tcp"))
+        self.assertFalse(is_wireless("R58M123"))
+
+    def test_pair_and_connect_read_adb_text(self):
+        adb = Adb(executable="fake-adb")
+        calls = []
+        def run(*args, **kwargs):
+            calls.append(args)
+            return answers.pop(0)
+        adb.run = run
+        answers = [proc("Successfully paired to 192.168.1.50:37123 [guid=adb-X]")]
+        adb.pair("192.168.1.50:37123", "123456")
+        self.assertEqual(calls[-1], ("pair", "192.168.1.50:37123", "123456"))
+        with self.assertRaisesRegex(AdbError, "6-digit"):
+            adb.pair("192.168.1.50:37123", "12ab")
+        answers = [proc("Failed: Wrong password or connection was dropped.", returncode=1)]
+        with self.assertRaisesRegex(AdbError, "Wrong password"):
+            adb.pair("192.168.1.50:37123", "123456")
+        answers = [proc("connected to 192.168.1.50:37891"), proc("already connected to 192.168.1.50:37891")]
+        adb.connect("192.168.1.50:37891")
+        adb.connect("192.168.1.50:37891")
+        self.assertEqual(calls[-1], ("connect", "192.168.1.50:37891"))
+        # adb connect exits 0 when it fails.
+        answers = [proc("failed to connect to '192.168.1.50:37891': Connection refused")]
+        with self.assertRaisesRegex(AdbError, "Connection refused"):
+            adb.connect("192.168.1.50:37891")
 
     def test_parse_package_list(self):
         output = "package:com.facebook.katana\npackage:com.google.android.gms\nnoise\npackage:\n"
@@ -249,6 +283,18 @@ class AndroidCliTests(unittest.TestCase):
         code, out, _ = self.run_with(fake, ["android", "doctor"])
         self.assertEqual(code, 1)
         self.assertIn("unauthorized", out)
+
+    def test_pair_and_connect_commands(self):
+        fake = FakeAdb()
+        code, out, _ = self.run_with(fake, ["android", "pair", "192.168.1.50:37123", "123456"])
+        self.assertEqual((code, fake.paired), (0, ("192.168.1.50:37123", "123456")))
+        self.assertIn("connect", out)
+        with patch("builtins.input", return_value="654321"):
+            code, _, _ = self.run_with(fake, ["android", "pair", "192.168.1.50:37123"])
+        self.assertEqual(fake.paired[1], "654321")
+        code, out, _ = self.run_with(fake, ["android", "connect", "192.168.1.50:37891"])
+        self.assertEqual(code, 0)
+        self.assertIn("connected to 192.168.1.50:37891", out)
 
     def test_scan_default_and_all(self):
         fake = FakeAdb(installed={"com.facebook.katana", "com.google.android.gms", "com.example.unknown"})

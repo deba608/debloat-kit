@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Wireless debugging (Android 11+): `debloat android pair IP:PORT [CODE]` and `debloat android connect IP:PORT`, plus a **Connect wirelessly** form on the UI device screen. Wi-Fi phones are labelled in the device list.
+
 ## [1.4.0] - 2026-12-26
 
 ### Added

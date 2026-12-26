@@ -59,6 +59,14 @@ class FakeAdb:
     def version(self):
         return "Android Debug Bridge version 1.0.41"
 
+    def pair(self, address, code):
+        self.paired = (address, code)
+        return f"Successfully paired to {address}"
+
+    def connect(self, address):
+        self.device_list = [*self.device_list, Device(address, "device", "google", "Pixel 8", "15")]
+        return f"connected to {address}"
+
     def devices(self):
         return list(self.device_list)
 
