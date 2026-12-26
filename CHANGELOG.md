@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Android sessions save CPU core clocks before and after and report the fastest core next to busy-app CPU use.
 - On Android Go phones, Go apps such as Google Go and Files Go stay in "Probably yours".
 - The Android review names apps allowed to show pop-ups that were kept on purpose.
+- The browser Android review groups apps under plain headings such as "Ads and promos", and the report shows its before and after numbers as a table.
 
 ### Fixed
 
