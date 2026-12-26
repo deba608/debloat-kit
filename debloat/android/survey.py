@@ -15,6 +15,7 @@ from .policy import ROLES, RULES
 
 PM = "pm list packages --user 0"
 TOP = "top -b -n 1 -m 10"
+CPUFREQ = "cat /sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq"
 LAUNCH = (
     "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "
 )
@@ -238,6 +239,7 @@ def snapshot(read, folder, sdk, tag, before):
         if sdk >= 24:
             dex = save("dexopt", "dumpsys package dexopt")
             data["verify"] = dex.count("status=verify") if "status=" in dex else "not measured"
+    save("cpufreq", CPUFREQ)
     top = TOP if sdk >= 24 else "top -n 1 -m 10"
     active = cpu(save("top", top), data["installed"])
     if active and before:
@@ -311,6 +313,7 @@ def survey(adb, device, folder: Path, round_no=1):
             "ro.product.manufacturer",
             "ro.build.version.sdk",
             "ro.build.version.release",
+            "ro.config.low_ram",
         }
     )
     carrier = (
@@ -324,12 +327,16 @@ def survey(adb, device, folder: Path, round_no=1):
     )
     if not restore:
         summary += "System apps will be hidden or disabled and keep their files. "
+    go = props.get("ro.config.low_ram", "").lower() == "true"
+    if go:
+        summary += "Android Go: Go apps such as Files Go stay in Probably yours. "
     if sdk >= 37:
         summary += "The phone may refuse all preinstalled uninstalls. "
     if sdk < 24:
         summary += "Background controls and optimization unavailable. Use Settings > Apps > Battery."
     info.update(
         sdk=sdk,
+        go=go,
         restore=restore,
         brand=brand,
         manufacturer=manufacturer,
@@ -372,6 +379,8 @@ def stats(folder, tag):
         values["packages" + suffix] = parse_package_list(
             (folder / f"packages_{tag}{suffix}.txt").read_text(encoding="utf8")
         )
+    khz = [int(n) for n in get("cpufreq").split() if n.isdigit()]
+    values["cpufreq"] = max(khz) / 1000 if khz else None
     values.update(
         pss=pss, disk=get("diskstats"), cpu=cpu(get("top"), values["packages"]), thermal=get("thermal")
     )
@@ -454,6 +463,7 @@ def table(before, after, log, folder):
             return int(m[1]) if m else None
 
         row("Thermal status", thermal(before), thermal(after))
+        row("Fastest CPU core clock", before["cpufreq"], after["cpufreq"], " MHz")
 
     def launches(tag):
         path = folder / f"launch_{tag}.txt"

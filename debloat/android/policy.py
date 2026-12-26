@@ -33,6 +33,17 @@ ROLES = dict(
     gallery="gallery|album|photos",
 )
 REMOVE = {"uninstall", "disable", "hide"}
+# Android Go (ro.config.low_ram=true) ships Go builds that may be the only search, files or maps app.
+GO_APPS = {
+    "com.google.android.apps.searchlite",
+    "com.google.android.apps.assistant",
+    "com.google.android.apps.nbu.files",
+    "com.google.android.apps.mapslite",
+    "com.google.android.apps.navlite",
+    "com.google.android.apps.photosgo",
+    "com.google.android.apps.youtube.mango",
+    "com.google.android.gm.lite",
+}
 
 
 def load_uad(folder):
@@ -199,7 +210,7 @@ def classify(info, uad):
         )
         if p in {"com.phonepe.app", "net.one97.paytm", "com.truecaller"} and downloaded:
             partner = pkg in info.get("preloaded", set())
-        personal = p in KNOWN["personal"] or re.search(
+        personal = p in KNOWN["personal"] or (info.get("go") and p in GO_APPS) or re.search(
             "messaging|banking|payment|wallet|whatsapp|calculator|clock|notes|filemanager|recorder|weather|music|"
             "widget|health|gesture|wellbeing|netflix|myjio|digilocker|aadhaar|aarogyasetu|umang",
             p + " " + text,

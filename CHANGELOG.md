@@ -13,6 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Preview with `apply --dry-run` on either platform. Add `--json` for structured output.
 - Filter Windows plans by category and generate PowerShell and Bash completion scripts.
 - Android `plan` and `apply` now support `--profile minimal` for preinstalled ads and analytics and repeatable `--category` filters.
+- Android sessions save CPU core clocks before and after and report the fastest core next to busy-app CPU use.
+- On Android Go phones, Go apps such as Google Go and Files Go stay in "Probably yours".
 
 ### Fixed
 

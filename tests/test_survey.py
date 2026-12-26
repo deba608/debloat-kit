@@ -49,6 +49,7 @@ class Phone:
                 "App Data Sizes: [2097152]\nCache Sizes: [1048576]"
             ),
             "df /data": "/dev/dm-1 8192 5120 3072 65% /data",
+            "cat /sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq": "533000\n1800000\n2400000",
         }
 
     def shell(self, serial, command, check=False):
@@ -147,3 +148,20 @@ class SurveyTests(unittest.TestCase):
         self.assertIn("com.game", (self.folder / "packages_before.txt").read_text())
         self.assertNotIn("com.game", (self.folder / "packages_before_round2.txt").read_text())
         self.assertEqual(result.count("| Measure | Before | After | Change |"), 2)
+
+    def test_cpu_clock_snapshot_and_android_go(self):
+        self.phone.answers["getprop ro.config.low_ram"] = "true"
+        info = survey(*self.args)
+        self.assertTrue(info["go"])
+        self.assertIn("Android Go", info["summary"])
+        self.assertNotIn("low_ram", info["skin"])
+        self.assertIn("2400000", (self.folder / "cpufreq_before.txt").read_text(encoding="utf8"))
+        self.phone.answers["cat /sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq"] = ""
+        (self.folder / "removal_log.csv").write_text("time,package,group,action,result\n")
+        text = report(*self.args, info)
+        self.assertIn("| Fastest CPU core clock | 2,400 MHz | not measured |", text)
+
+    def test_regular_phone_is_not_go(self):
+        info = survey(*self.args)
+        self.assertFalse(info["go"])
+        self.assertNotIn("Android Go", info["summary"])

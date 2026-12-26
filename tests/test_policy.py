@@ -193,3 +193,8 @@ class PolicyTests(unittest.TestCase):
         rows = review(catalog, catalog)
         self.assertFalse([r for r in rows if r["group"].startswith("A")])
         self.assertEqual(groups(rows, "Personal")["com.netflix.mediaclient"], "disable")
+
+    def test_android_go_apps_stay_probably_yours(self):
+        go = {"com.google.android.apps.searchlite", "com.google.android.apps.navlite"}
+        self.assertEqual(groups(review(go, go=True), "Personal").keys(), go)
+        self.assertFalse(groups(review(go), "Personal").keys() & go)
