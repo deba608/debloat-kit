@@ -451,6 +451,7 @@ def workflow(adb, device, folder, args=None):
                 issue=issue,
                 intro=review.split("\n\n")[0],
                 header=review_header(info, data, rows),
+                waiting=len(pending),
                 sdk=info["sdk"],
             )
             if reply.lower().strip() in {"cancel", "no", ""}:

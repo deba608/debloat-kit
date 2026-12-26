@@ -487,7 +487,7 @@ export function android({ page }, actions) {
     restart: "Restart your phone", health: "Check your phone", manual: "Finish in Settings",
     report: "Your Android report", done: "Session ended" };
   const labels = { retry: "Retry once", apply: "Apply", "delete data": "Delete data and apply", cancel: "Cancel",
-    restart: "Restart now", stop: "Stop here", ok: "Everything works", "undo tier": "Undo latest group", undo: "Undo this round", done: "Done", yes: "Review more apps", no: "Finish" };
+    restart: "Restart now", more: "Review more apps first", stop: "Stop here", ok: "Everything works", "undo tier": "Undo latest group", undo: "Undo this round", done: "Done", yes: "Review more apps", no: "Finish" };
   const view = [intro(titles[page.kind])];
   const bar = [];
   const prose = (text) => h("div", {}, guideText(text));
@@ -516,6 +516,10 @@ export function android({ page }, actions) {
         head.downloaded ? h("li", {}, h("b", {}, "† "), "Downloaded app. Undo cannot restore it, reinstall it from Play Store.") : "",
         ...head.notes.map((text) => h("li", {}, text))));
     } else view.push(prose(page.intro));
+    if (page.waiting) {
+      const rounds = page.waiting === 1 ? "Your last round is" : `Your last ${page.waiting} rounds are`;
+      view.push(note(`${rounds} applied and waiting for a restart`, "Add more apps here, or cancel. One restart and one check will cover everything."));
+    }
     if (page.issue) view.push(note("Check your choices", page.issue, true));
     const boxes = [];
     const count = h("p", { class: "count" });
@@ -588,13 +592,13 @@ export function android({ page }, actions) {
     if (page.issue) view.push(note("Some apps were left out", page.issue));
     const uninstalls = page.items.filter((item) => item.action === "uninstall").length;
     view[0].append(h("p", {}, uninstalls === page.items.length
-      ? `${plural(page.items.length)} will be uninstalled for your user. The phone restarts once afterwards.`
-      : `${plural(page.items.length, "change")} will be made. The phone restarts once afterwards.`));
+      ? `${plural(page.items.length)} will be uninstalled for your user.`
+      : `${plural(page.items.length, "change")} will be made.`, " Next, restart now or review more apps first."));
     view.push(h("ul", { class: "lines" }, page.items.map((item) =>
       line("gone", "-", (item.downloaded ? "† " : "") + item.name, item.package, action(item.action)))));
     const notes = [...page.notes, page.downloaded ? "† Downloaded apps need reinstalling from Play Store." : ""].filter(Boolean);
     if (notes.length) view.push(h("ul", { class: "plain-list" }, notes.map((text) => h("li", {}, text))));
-    view.push(h("p", { class: "quiet" }, "Keep the phone unlocked and connected until it restarts."));
+    view.push(h("p", { class: "quiet" }, "Keep the phone unlocked and connected."));
     const choices = page.choices;
     if (!choices.includes("delete data")) return { view, bar: [h("div", { class: "actions" }, button("Cancel", () => actions.answer("cancel")), button("Apply", () => actions.answer("apply"), "main"))] };
     const removeData = h("input", { type: "checkbox" });
@@ -623,10 +627,19 @@ export function android({ page }, actions) {
   }
 
   if (page.kind === "restart" && page.folder) {
-    view[0].append(h("p", {}, "Changes are done. Restart once so Android settles, then check the phone."));
+    const rounds = (page.waiting || 0) + 1;
+    view[0].append(h("p", {}, rounds > 1
+      ? `Changes are done. ${rounds} rounds are waiting. One restart and one check cover them all.`
+      : "Changes are done. Restart once, then check the phone."));
+    const path = (title, text, choice, kind) => h("button", { type: "button", class: `path ${kind}`, onclick: () => actions.answer(choice) },
+      h("strong", {}, title), h("span", {}, text));
+    view.push(h("div", { class: "paths" },
+      path("Restart and check", rounds > 1 ? "Restart once, then confirm calls, messages and notifications still work. Undo covers every waiting round."
+        : "Restart once, then confirm calls, messages and notifications still work. Undo is offered if anything broke.", "restart", "primary"),
+      path("Review more apps first", "Changes stay applied. Restart once at the end instead of after every round.", "more", "")));
     view.push(h("details", { class: "panel options" }, h("summary", {}, "If something goes wrong"),
       h("p", {}, page.rollback), h("p", { class: "id" }, page.folder)));
-    return { view, bar: [h("div", { class: "actions" }, choiceButtons().reverse())] };
+    return { view, bar: [h("p", { class: "count" }, "Not now?"), h("div", { class: "actions" }, button("Stop without checking", () => actions.answer("stop")))] };
   }
 
   if (page.kind === "health" && page.checks) {

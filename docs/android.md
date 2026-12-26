@@ -273,7 +273,7 @@ debloat android apply --profile safe
 1. Review the fresh list. Use the IDs shown for this round, such as `R1 + R2`, or enter `go` for group A. Choose personal apps individually. Enter `cancel` to stop.
 2. Check the exact packages and actions. Enter `apply` to keep data by default. **Delete data permanently removes app data and cache.** Rollback cannot recover them. Android requires fresh approval and rejects `--yes`.
 3. Keep the phone connected. If an action fails, review any offered alternatives separately. Check the session's `removal_log.csv` for results. If disconnected, check the phone before retrying.
-4. Allow the restart when ready. Check calls, messages, connectivity, camera, notifications and other essential functions. Choose `undo` to reverse supported actions from this round, or `ok` to continue. Each additional round needs a new review.
+4. Allow the restart when ready, or choose `more` to review more apps first. Rounds chosen with `more` stay applied and share one restart and one check at the end. Check calls, messages, connectivity, camera, notifications and other essential functions. Choose `undo` to reverse supported actions from every round since the last restart, or `ok` to continue. Each additional round needs a new review.
 
 Keep the session folder and the backups under `~/.debloat-kit` (or `DEBLOAT_HOME`). From the session folder, run `.\rollback-1.bat "SERIAL"` on Windows or `sh rollback-1.sh "SERIAL"` on macOS/Linux for round one. Replace the number with the intended round and SERIAL with the original serial from `adb devices`. Unnumbered scripts cover all rounds. Review the commands before use. Downloaded apps may need manual reinstallation. ADB recovery requires a reachable, authorized device.
 

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Android rounds can share one restart: at the restart step choose **Review more apps first** (`more` on the command line). Changes stay applied, the next review notes the waiting rounds, and one restart, health check, undo and report cover them all.
+
 ### Changed
 
 - Android guide pages in the local UI are easier to scan: a one-line phone summary and short checklist replace the review's text header, apps use the same rows as the Windows list with per-group Select all and a live count, the confirm page lists apps and turns red when data deletion is ticked, the health check is a tick list, refused apps are checkboxes, and checkboxes have a consistent style.

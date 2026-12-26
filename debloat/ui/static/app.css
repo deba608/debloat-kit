@@ -255,3 +255,10 @@ label.row.picked { background: var(--selection); }
 .danger-toggle.on { border-color: var(--red); background: color-mix(in srgb, var(--red) 7%, var(--surface)); }
 .danger-toggle.on strong { color: var(--red); }
 .danger-toggle.on input[type="checkbox"] { background: var(--red); border-color: var(--red); }
+.paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 6px; }
+.path { display: grid; gap: 6px; align-content: start; text-align: left; padding: 20px 22px; border-radius: 17px; font-weight: 400; min-height: 0; }
+.path strong { font-size: 1.04rem; font-weight: 620; }
+.path span { color: var(--secondary); font-size: .9rem; line-height: 1.5; }
+.path.primary { border: 2px solid #0669dd; }
+.path.primary strong { color: var(--blue); }
+@media (max-width: 39rem) { .paths { grid-template-columns: minmax(0, 1fr); } }
