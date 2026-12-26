@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/deba608/debloat-kit/releases/tag/v1.5.1"><img src="https://img.shields.io/badge/version-1.5.1-blue" alt="version 1.5.1"></a>
+  <a href="https://github.com/deba608/debloat-kit/releases/tag/v1.5.2"><img src="https://img.shields.io/badge/version-1.5.2-blue" alt="version 1.5.2"></a>
   <img src="https://img.shields.io/badge/platform-Android%20%C2%B7%20Windows-lightgrey" alt="platform: Android and Windows">
   <img src="https://img.shields.io/badge/root-not%20required-brightgreen" alt="root not required">
   <img src="https://img.shields.io/badge/python-3.9%2B-3776ab" alt="python 3.9+">
@@ -40,7 +40,7 @@
 
 ### Windows executable
 
-Download the latest [Windows x64 executable and checksum](https://github.com/deba608/debloat-kit/releases/tag/v1.5.1), verify the checksum ([how](docs/packaging.md)), and double-click `DebloatKit.exe`. No Python installation is needed. The build is unsigned, so Windows SmartScreen may warn you.
+Download the latest [Windows x64 executable and checksum](https://github.com/deba608/debloat-kit/releases/tag/v1.5.2), verify the checksum ([how](docs/packaging.md)), and double-click `DebloatKit.exe`. No Python installation is needed. The build is unsigned, so Windows SmartScreen may warn you.
 
 ### From source
 

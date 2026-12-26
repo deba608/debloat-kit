@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-12-26
+
 ### Fixed
 
 - Guided Android reviews no longer keep every app on ROMs whose `cmd role` lacks `get-role-holders` (seen on realme ColorOS 13): default apps are read from `dumpsys role` instead of the full preferred-activities dump. Apps listed in device policy only as suspension or disallowed candidates are no longer treated as protected.
@@ -146,7 +148,8 @@ First public release. One command-line tool and one workflow for **Android phone
 - Matching is by package/app ID, so a catalog app installed by the user (for example Spotify or Netflix) can appear in a plan; review plans and use `--exclude`.
 - Debloat Kit is not on PyPI; install it from the repository.
 
-[Unreleased]: https://github.com/deba608/debloat-kit/compare/v1.5.1...HEAD
+[Unreleased]: https://github.com/deba608/debloat-kit/compare/v1.5.2...HEAD
+[1.5.2]: https://github.com/deba608/debloat-kit/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/deba608/debloat-kit/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/deba608/debloat-kit/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/deba608/debloat-kit/compare/v1.3.1...v1.4.0
