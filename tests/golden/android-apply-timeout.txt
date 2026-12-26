@@ -47,7 +47,7 @@ Apply keeps data and cache by default. Delete data permanently deletes app data 
 One restart follows changes. Keep the phone connected.
 1 changes verified, 1 failed.
 com.facebook.katana: ADB command timed out
-Changes logged in <SESSION>/. Restart once now. For this round, run .\rollback-1.bat "SERIAL" on Windows or sh rollback-1.sh "SERIAL" on macOS/Linux. Replace SERIAL with the reviewed phone serial from adb devices. The unnumbered scripts cover all rounds. Recovery requires an authorized ADB connection.
+Changes logged in <SESSION>/. Restart once now, or enter more to review more apps first and restart once at the end. For this round, run .\rollback-1.bat "SERIAL" on Windows or sh rollback-1.sh "SERIAL" on macOS/Linux. Replace SERIAL with the reviewed phone serial from adb devices. The unnumbered scripts cover all rounds. Recovery requires an authorized ADB connection.
 Restarting the phone once. Keep the USB cable connected.
 Unlock the phone. Check PIN, face and fingerprint, wallpaper without stories, home and widgets, quick settings, Back/Home/Recents, incoming and outgoing calls and SMS, caller ID, mobile data, Wi-Fi, Bluetooth, camera photos and video, gallery, messaging notifications, Play Store updates, alarms, banking and PIN entry, and system updates. Some banking apps require debugging off.
 Enter ok if everything works, or undo to roll back this round and restart.

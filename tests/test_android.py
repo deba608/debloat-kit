@@ -284,7 +284,7 @@ class AndroidCliTests(unittest.TestCase):
         selection = selection or " + ".join(sorted(fake.installed & SAFE_THREE))
         def confirm(prompt):
             return {"Your selection": "none" if fake.uninstall_calls else selection, "apply / delete data / cancel": "apply",
-                    "restart / stop":"restart", "ok / undo / stop":"ok","ok / undo tier / undo / stop":"ok","yes / no":"no"}.get(prompt.split(" >")[0],"no")
+                    "restart / more / stop":"restart", "ok / undo / stop":"ok","ok / undo tier / undo / stop":"ok","yes / no":"no"}.get(prompt.split(" >")[0],"no")
         with patch("builtins.input", side_effect=confirm):
             return self.run_with(fake, ["android","apply",*flags])
 
