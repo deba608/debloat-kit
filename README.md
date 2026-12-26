@@ -31,10 +31,10 @@
 
 ## Why Debloat Kit
 
-- **Reversible by design** — every removal is per-user and documented, with a backup and restore path.
-- **Review before you apply** — `plan` shows exactly what will be removed and how to bring it back.
-- **Catalog-driven** — only rated, explained apps are touched; protected system packages are always blocked.
-- **One toolkit, two platforms** — the same commands and local browser interface for Android and Windows.
+- **Reversible by design** - every removal is per-user and documented, with a backup and restore path.
+- **Review before you apply** - `plan` shows exactly what will be removed and how to bring it back.
+- **Catalog-driven** - only rated, explained apps are touched; protected system packages are always blocked.
+- **One toolkit, two platforms** - the same commands and local browser interface for Android and Windows.
 
 ## Quick start
 
@@ -106,8 +106,8 @@ debloat ui
 | Platform | Method | Scope | Undo |
 | --- | --- | --- | --- |
 | **Android** | `adb shell pm uninstall -k --user 0 <package>` | Removed for user 0 only; the APK stays on the read-only system partition. No root, no system modification. | `debloat android restore --all` (`cmd package install-existing --user 0`) |
-| **Windows — Store apps** | PowerShell `Remove-AppxPackage` | Removed for your Windows user only. Other accounts are untouched. No admin required. | `winget install --source msstore` when a Store product ID is recorded; otherwise a Store search link is printed |
-| **Windows — classic apps** | `winget uninstall --id <id> --exact --source winget` | Uninstalls the Win32 program (may show UAC or the vendor uninstaller). | `winget install --id <id> --exact --source winget` |
+| **Windows - Store apps** | PowerShell `Remove-AppxPackage` | Removed for your Windows user only. Other accounts are untouched. No admin required. | `winget install --source msstore` when a Store product ID is recorded; otherwise a Store search link is printed |
+| **Windows - classic apps** | `winget uninstall --id <id> --exact --source winget` | Uninstalls the Win32 program (may show UAC or the vendor uninstaller). | `winget install --id <id> --exact --source winget` |
 
 **Deliberately out of scope:** root, custom ROMs, deleting from `/system`, registry tweaks, disabling services/tasks/Defender/Windows Update/Edge/Microsoft Store/frameworks, all-users deprovisioning, and macOS/Linux/iOS debloat.
 
@@ -145,8 +145,8 @@ The full protected-package lists and restore behaviour live in the [Android](doc
 
 Catalogs are plain JSON, reviewed in pull requests, and validated by tests:
 
-- **Android** — [68 catalog packages: 32 `safe`, 25 `advanced`, 2 `unsafe`, 9 `never`](debloat/data/android_packages.json) across AOSP/Google, Samsung, Xiaomi, and common preloads.
-- **Windows** — [61 catalog apps: 53 Store (Appx) packages + 8 classic Win32 apps; 30 `safe`, 19 `advanced`, 12 `never`](debloat/data/windows_apps.json), with exact winget IDs and Store product IDs where available.
+- **Android** - [68 catalog packages: 32 `safe`, 25 `advanced`, 2 `unsafe`, 9 `never`](debloat/data/android_packages.json) across AOSP/Google, Samsung, Xiaomi, and common preloads.
+- **Windows** - [61 catalog apps: 53 Store (Appx) packages + 8 classic Win32 apps; 30 `safe`, 19 `advanced`, 12 `never`](debloat/data/windows_apps.json), with exact winget IDs and Store product IDs where available.
 
 Also available: Android `--profile minimal`, repeatable `--category` filters on both platforms, `doctor`/`scan`/`plan`/`apply`/`restore`, and `--profile`, `--only`, `--exclude`, and `--json` options. See the [guide hub](docs/guide.md#the-five-commands) for the full command reference.
 
@@ -182,9 +182,9 @@ Everything is stored under `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` on W
 
 Issues and pull requests are welcome. The most useful contributions are:
 
-- **Catalog entries** — exact package/app ID, proposed rating, reason, and what you verified it on.
-- **Device reports** — brand, model, Android version, region, what you removed, and whether anything broke.
-- **Windows app IDs** — verified winget IDs or Store product IDs for restore.
+- **Catalog entries** - exact package/app ID, proposed rating, reason, and what you verified it on.
+- **Device reports** - brand, model, Android version, region, what you removed, and whether anything broke.
+- **Windows app IDs** - verified winget IDs or Store product IDs for restore.
 
 Before marking an entry `safe`, explain why it is safe, what stops working without it, and which devices/builds you checked. Run the tests before opening a PR:
 

@@ -1,6 +1,6 @@
-# Windows Guide — from zero to a cleaner PC
+# Windows Guide - from zero to a cleaner PC
 
-This guide takes you from a stock Windows 10 or 11 PC to a cleaner PC with fewer preinstalled apps — using **Debloat Kit** for catalog apps, and showing you the manual options for everything else. No registry hacks, no "optimizer" scripts, no disabled services, no broken updates.
+This guide takes you from a stock Windows 10 or 11 PC to a cleaner PC with fewer preinstalled apps - using **Debloat Kit** for catalog apps, and showing you the manual options for everything else. No registry hacks, no "optimizer" scripts, no disabled services, no broken updates.
 
 If you only read one section, read [Safety rules](#safety-rules) and [The five commands in order](#the-five-commands-in-order).
 
@@ -9,8 +9,8 @@ If you only read one section, read [Safety rules](#safety-rules) and [The five c
 1. [What this does (and how undo works)](#what-this-does-and-how-undo-works)
 2. [Safety rules](#safety-rules)
 3. [What you need](#what-you-need)
-4. [Step 1 — Check Python, PowerShell, and winget](#step-1--check-python-powershell-and-winget)
-5. [Step 2 — Install Debloat Kit](#step-2--install-debloat-kit)
+4. [Step 1 - Check Python, PowerShell, and winget](#step-1---check-python-powershell-and-winget)
+5. [Step 2 - Install Debloat Kit](#step-2---install-debloat-kit)
 6. [The five commands in order](#the-five-commands-in-order)
 7. [Profiles, `--only`, and `--exclude`](#profiles---only-and---exclude)
 8. [Restoring apps](#restoring-apps)
@@ -58,15 +58,15 @@ Store apps are found with `Get-AppxPackage` (fast, no admin) and matched by exac
 ## What you need
 
 - Windows 10 or Windows 11 (x64, ARM64, whatever you have).
-- **Python 3.9 or newer** — `python --version` in PowerShell.
+- **Python 3.9 or newer** - `python --version` in PowerShell.
 - **Windows PowerShell 5.1** (built into Windows) or PowerShell 7 (`pwsh`).
-- **winget** (App Installer from the Microsoft Store) — required to uninstall classic apps and to restore Store apps automatically. Store apps can still be removed for your user without winget, and `doctor` will warn you.
+- **winget** (App Installer from the Microsoft Store) - required to uninstall classic apps and to restore Store apps automatically. Store apps can still be removed for your user without winget, and `doctor` will warn you.
 - An internet connection for `pipx`/`pip` (only if you install the command) and for winget operations.
-- 10–15 minutes.
+- 10-15 minutes.
 
 ---
 
-## Step 1 — Check Python, PowerShell, and winget
+## Step 1 - Check Python, PowerShell, and winget
 
 Open **PowerShell** from the Start menu (no need to run as administrator) and run:
 
@@ -88,7 +88,7 @@ You do **not** need to change your PowerShell execution policy. Debloat Kit runs
 
 ---
 
-## Step 2 — Install Debloat Kit
+## Step 2 - Install Debloat Kit
 
 In PowerShell:
 
@@ -136,7 +136,7 @@ The commands below do the same work from the terminal.
 
 Examples use `debloat`. If you did not install the command, replace `debloat` with `python -m debloat` while inside the `debloat-kit` folder.
 
-### 1. `doctor` — check the setup
+### 1. `doctor` - check the setup
 
 ```powershell
 debloat windows doctor
@@ -159,7 +159,7 @@ Debloat Kit 0.1.0 - Windows
 - `doctor` exits with code 1 only if a required check fails; a winget warning alone does not fail the command.
 - If you run `debloat windows ...` on macOS or Linux, it stops with a clear message telling you to run it on the Windows PC. (`debloat android ...` works on any OS with ADB and Python.)
 
-### 2. `scan` — see what matches the catalog
+### 2. `scan` - see what matches the catalog
 
 ```powershell
 debloat windows scan
@@ -179,7 +179,7 @@ appx   never      Microsoft.AAD.BrokerPlugin                   Microsoft Account
 ...
 ```
 
-- By default only apps that are both **installed** and **in the catalog** are listed, sorted `safe` → `advanced` → `unsafe` → `never`.
+- By default only apps that are both **installed** and **in the catalog** are listed, sorted `safe` > `advanced` > `unsafe` > `never`.
 - `KIND` is `appx` (Store app) or `win32` (classic program).
 - `--all` lists **every installed Store (Appx) package**, including ones not in the catalog (shown as rating `unknown`), plus any catalog classic apps that were found. Classic programs outside the catalog are not listed, because there is no complete "installed programs" API without extra tools.
 - `--json` prints the same data as JSON, including the PC name, OS, user, and app versions.
@@ -189,7 +189,7 @@ What `scan` checks:
 - Store packages with `Get-AppxPackage` (current user).
 - Classic programs by reading the uninstall registry keys under HKLM (64-bit and 32-bit) and HKCU, then matching display names against the eight classic catalog entries (Dropbox, Spotify, ExpressVPN, Mailbird, Webroot SecureAnywhere, WinZip, Microsoft OneDrive, Opera).
 
-### 3. `plan` — preview exactly what would be removed
+### 3. `plan` - preview exactly what would be removed
 
 ```powershell
 debloat windows plan --profile safe
@@ -226,7 +226,7 @@ The `Undo` line shows whether `restore` can reinstall the app or you will need t
 - Want only specific apps? Add `--only <APP_ID>` (repeatable).
 - Machine-readable? Add `--json`.
 
-### 4. `apply` — do it
+### 4. `apply` - do it
 
 Use **the same flags** you previewed:
 
@@ -251,8 +251,8 @@ Then, for each app:
 
 How removals happen:
 
-- **Store apps** — removed for the current user with `Remove-AppxPackage`. No admin prompt. The catalog ID is matched exactly against `Get-AppxPackage`.
-- **Classic apps** — uninstalled with `winget uninstall --id <id> --exact --source winget --disable-interactivity --accept-source-agreements`. Windows may show a **UAC** prompt or the vendor's uninstaller window; follow it. If winget cannot find the app installed (for example it was installed outside winget or is already gone), the line is marked `[failed]`.
+- **Store apps** - removed for the current user with `Remove-AppxPackage`. No admin prompt. The catalog ID is matched exactly against `Get-AppxPackage`.
+- **Classic apps** - uninstalled with `winget uninstall --id <id> --exact --source winget --disable-interactivity --accept-source-agreements`. Windows may show a **UAC** prompt or the vendor's uninstaller window; follow it. If winget cannot find the app installed (for example it was installed outside winget or is already gone), the line is marked `[failed]`.
 
 Before the first removal, Debloat Kit writes a backup to `%USERPROFILE%\.debloat-kit\backups\backup-windows-<YourPCName>-<YYYYMMDDTHHMMSS>.json` (for example `backup-windows-DESKTOP-ABC123-20261225T101500.json`) and updates it after every app. Successful removals are also recorded in `%USERPROFILE%\.debloat-kit\state.json` under this PC's name.
 
@@ -261,13 +261,13 @@ If an app fails, it is printed as `[failed]  <ID>: <message>`, saved in the back
 After `apply`:
 
 1. **Sign out and back in** (or reboot) if a Start menu entry or Store app still looks cached.
-2. Open Settings → Apps → Installed apps and Start menu search to confirm things look normal.
+2. Open Settings > Apps > Installed apps and Start menu search to confirm things look normal.
 3. Use the PC normally for a day or two before removing more.
 4. If you are happy and want more, run `plan --profile advanced` and use `--only` / `--exclude` to choose carefully.
 
 > Use `--yes` only in scripts where you have already reviewed the exact plan (`plan` or `--json`). It skips the typing prompt but not the backup.
 
-### 5. `restore` — undo
+### 5. `restore` - undo
 
 ```powershell
 # What has Debloat Kit removed on this PC?
@@ -285,13 +285,13 @@ debloat windows restore --backup "$env:USERPROFILE\.debloat-kit\backups\backup-w
 
 How restore works:
 
-- **Store apps** — if the catalog has a Microsoft Store product ID for the app, restore runs `winget install --id <Store product ID> --source msstore --exact --accept-package-agreements --accept-source-agreements --disable-interactivity`. No admin needed. If winget is missing, the install fails, or the app has no recorded Store ID, the line is printed as `[manual]` with a Microsoft Store search link and the reason, and the command exits with code 1. The app stays in the recorded-removals list until you install it manually; after installing it, run `restore --all` again and it will be marked `[already installed]` and cleared from the list.
-- **Classic apps** — restore runs `winget install --id <id> --exact --source winget --accept-package-agreements --accept-source-agreements --disable-interactivity`. If that fails, it prints a `[manual]` line with the vendor/winget fallback and exits with code 1.
+- **Store apps** - if the catalog has a Microsoft Store product ID for the app, restore runs `winget install --id <Store product ID> --source msstore --exact --accept-package-agreements --accept-source-agreements --disable-interactivity`. No admin needed. If winget is missing, the install fails, or the app has no recorded Store ID, the line is printed as `[manual]` with a Microsoft Store search link and the reason, and the command exits with code 1. The app stays in the recorded-removals list until you install it manually; after installing it, run `restore --all` again and it will be marked `[already installed]` and cleared from the list.
+- **Classic apps** - restore runs `winget install --id <id> --exact --source winget --accept-package-agreements --accept-source-agreements --disable-interactivity`. If that fails, it prints a `[manual]` line with the vendor/winget fallback and exits with code 1.
 - Apps that are already installed are shown as `[already installed]` and cleared from the recorded-removals list.
 - `restore --all` and `restore --backup FILE` only reinstall what is recorded; they never remove anything.
 - `restore <APP_ID>` only accepts catalog IDs. `--backup` reads the `removed` list from a backup file, and rejects backups made by the Android side.
 
-State is stored per computer name (`platform.node()`). If you rename the PC, `restore --all` will not find the old records — use `restore --backup` with the file from `%USERPROFILE%\.debloat-kit\backups\`. The backup file also lets you restore on a replacement PC.
+State is stored per computer name (`platform.node()`). If you rename the PC, `restore --all` will not find the old records - use `restore --backup` with the file from `%USERPROFILE%\.debloat-kit\backups\`. The backup file also lets you restore on a replacement PC.
 
 ---
 
@@ -302,7 +302,7 @@ State is stored per computer name (`platform.node()`). If you rename the PC, `re
 | `--profile safe` (default) | Only apps rated `safe`. |
 | `--profile advanced` | Apps rated `safe` and `advanced`. |
 
-Apps rated `unsafe` or `never` are never selected. On top of that, a hard-coded guard refuses core apps and frameworks even if a catalog entry were wrong or you passed `--only` — for example Microsoft Store, App Installer (winget), Store Purchase App, Windows Security, Windows Search, Shell Experience Host, Start Menu Experience Host, legacy Cortana search host, Microsoft Edge, AAD BrokerPlugin, AccountsControl, LockApp, and `Microsoft.VCLibs.*` / `Microsoft.UI.Xaml.*` / `Microsoft.NET.Native.*` / `Microsoft.WindowsAppRuntime.*`.
+Apps rated `unsafe` or `never` are never selected. On top of that, a hard-coded guard refuses core apps and frameworks even if a catalog entry were wrong or you passed `--only` - for example Microsoft Store, App Installer (winget), Store Purchase App, Windows Security, Windows Search, Shell Experience Host, Start Menu Experience Host, legacy Cortana search host, Microsoft Edge, AAD BrokerPlugin, AccountsControl, LockApp, and `Microsoft.VCLibs.*` / `Microsoft.UI.Xaml.*` / `Microsoft.NET.Native.*` / `Microsoft.WindowsAppRuntime.*`.
 
 ```powershell
 # Preview and apply just two optional apps
@@ -365,14 +365,14 @@ winget uninstall --id Dropbox.Dropbox --exact --source winget --disable-interact
 winget install --id Dropbox.Dropbox --exact --source winget --accept-package-agreements --accept-source-agreements
 ```
 
-- For any other classic program, use **Settings → Apps → Installed apps → … → Uninstall**, or find its exact winget ID with `winget search <name>` and verify with `winget show --id <id> --exact` before uninstalling.
-- **Do not guess winget IDs** — similar names can refer to different publishers or products.
+- For any other classic program, use **Settings > Apps > Installed apps > ... > Uninstall**, or find its exact winget ID with `winget search <name>` and verify with `winget show --id <id> --exact` before uninstalling.
+- **Do not guess winget IDs** - similar names can refer to different publishers or products.
 
 ### Manual safety notes
 
 - Removing a Store app with `Remove-AppxPackage` affects **only your user**. Other accounts and new accounts are untouched.
 - Never remove Microsoft Store, App Installer, Windows Security, Start Menu / Search / Shell hosts, Edge, AccountsControl, or framework packages (`VCLibs`, `UI.Xaml`, `WindowsAppRuntime`). Some of them cannot be reinstalled easily, and some cannot be removed at all without hacks.
-- `Remove-AppxPackage` failing with an error usually means the app is protected or required by the system — leave it alone.
+- `Remove-AppxPackage` failing with an error usually means the app is protected or required by the system - leave it alone.
 
 ---
 
@@ -382,7 +382,7 @@ winget install --id Dropbox.Dropbox --exact --source winget --accept-package-agr
 
 Why does this exist? Some preinstalled apps are **provisioned**: Windows registers them for every new user account. If you only remove the app for your current user, the next account you create (or sometimes a feature update) can bring it back. Removing the *provisioned* copy and the all-users registration stops that.
 
-In an **Administrator PowerShell** (right-click Start → Terminal (Admin) / PowerShell (Admin)), for one app ID at a time:
+In an **Administrator PowerShell** (right-click Start > Terminal (Admin) / PowerShell (Admin)), for one app ID at a time:
 
 ```powershell
 # Example: Microsoft News. Pick an app you already removed with Debloat Kit
@@ -403,7 +403,7 @@ Get-AppxProvisionedPackage -Online | Where-Object { $_.DisplayName -eq $name }
 
 Notes and warnings:
 
-- Some inbox apps refuse all-users removal on recent Windows 11 builds, or are reinstalled by feature updates. If PowerShell returns an error like "deployment failed" or "package could not be removed", **stop** — do not try to force it by renaming folders, editing the registry, or mounting the install image.
+- Some inbox apps refuse all-users removal on recent Windows 11 builds, or are reinstalled by feature updates. If PowerShell returns an error like "deployment failed" or "package could not be removed", **stop** - do not try to force it by renaming folders, editing the registry, or mounting the install image.
 - `Microsoft.WindowsStore`, `Microsoft.DesktopAppInstaller` (winget), `Microsoft.StorePurchaseApp`, `Microsoft.Windows.SecHealthUI`, `Microsoft.MicrosoftEdge.Stable`, shell/search hosts, and frameworks must **never** be deprovisioned: you lose the Store, winget, updates, security UI, or the Start menu.
 - Removing the provisioned package is only worth it for **leaf apps** (News, Weather, Solitaire, Skype, Xbox companion-style preloads, OEM Store apps like Spotify/Netflix/Disney+/TikTok/Prime Video/LinkedIn/Facebook).
 - To undo: reinstall the app for each account from the Microsoft Store (`winget install --id <store id> --source msstore`), or run `debloat windows restore --backup FILE` for the current user. New accounts will simply not have the app.
@@ -417,13 +417,13 @@ New PCs often ship with trial software. Debloat Kit's classic-app catalog only c
 
 ### Find out what trial you have
 
-- **Settings → Apps → Installed apps** — search for `McAfee`, `Norton`, `Office`, `Dropbox`, `ExpressVPN`, `Adobe`, etc. Store apps and classic apps both appear here.
-- **`debloat windows scan --all`** — lists every Store package, including unknown ones, so an OEM Store app shows up with rating `unknown`.
-- **The OEM's own app** (e.g., Dell SupportAssist, HP Support Assistant, Lenovo Vantage, ASUS MyASUS) — some trials are managed there and may come back after an OEM update.
+- **Settings > Apps > Installed apps** - search for `McAfee`, `Norton`, `Office`, `Dropbox`, `ExpressVPN`, `Adobe`, etc. Store apps and classic apps both appear here.
+- **`debloat windows scan --all`** - lists every Store package, including unknown ones, so an OEM Store app shows up with rating `unknown`.
+- **The OEM's own app** (e.g., Dell SupportAssist, HP Support Assistant, Lenovo Vantage, ASUS MyASUS) - some trials are managed there and may come back after an OEM update.
 
 ### Removing a trial safely
 
-1. Try **Settings → Apps → Installed apps → (app) → Uninstall**. For security suites this usually launches the vendor uninstaller, which is the cleanest route. Approve the UAC prompt and reboot if asked.
+1. Try **Settings > Apps > Installed apps > (app) > Uninstall**. For security suites this usually launches the vendor uninstaller, which is the cleanest route. Approve the UAC prompt and reboot if asked.
 2. If winget knows the exact product, use it:
    ```powershell
    winget search mcafee            # read the results, don't guess
@@ -431,13 +431,13 @@ New PCs often ship with trial software. Debloat Kit's classic-app catalog only c
    winget uninstall --id <exact-id> --exact --source winget --disable-interactivity --accept-source-agreements
    ```
    (IDs vary between consumer products and trial bundles, which is why they are not in the catalog.)
-3. If the vendor uninstaller is missing or fails, use the vendor's official removal tool — for example Norton's Remove & Reinstall tool from Norton's website, or McAfee's MCPR, which is available in winget as `McAfee.MCPR` (`winget install --id McAfee.MCPR --exact --source winget`) — and follow its instructions.
-4. Reboot and confirm the app is gone from Settings → Apps and that no trial subscription prompt appears at sign-in.
+3. If the vendor uninstaller is missing or fails, use the vendor's official removal tool - for example Norton's Remove & Reinstall tool from Norton's website, or McAfee's MCPR, which is available in winget as `McAfee.MCPR` (`winget install --id McAfee.MCPR --exact --source winget`) - and follow its instructions.
+4. Reboot and confirm the app is gone from Settings > Apps and that no trial subscription prompt appears at sign-in.
 
 ### Office trials and Microsoft 365
 
-- The **Microsoft 365 (Office) hub** Store app is `Microsoft.MicrosoftOfficeHub` and is rated `safe` — it is a web-wrapper hub, not desktop Office. Removing it does not uninstall a licensed desktop Microsoft 365 installation.
-- **Desktop Microsoft 365 / Office** is a classic app. If you do not use it, uninstall "Microsoft 365 …" / "Microsoft Office …" from **Settings → Apps → Installed apps**.
+- The **Microsoft 365 (Office) hub** Store app is `Microsoft.MicrosoftOfficeHub` and is rated `safe` - it is a web-wrapper hub, not desktop Office. Removing it does not uninstall a licensed desktop Microsoft 365 installation.
+- **Desktop Microsoft 365 / Office** is a classic app. If you do not use it, uninstall "Microsoft 365 ..." / "Microsoft Office ..." from **Settings > Apps > Installed apps**.
 - Keep Office if your license or school/work account needs it; you can always reinstall it from account.microsoft.com/services or your work portal.
 
 ### OEM updater tools
@@ -452,15 +452,15 @@ Debloat Kit stays deliberately narrow. After `apply`, the safest remaining impro
 
 ### Safe: Settings toggles and manual app uninstalls
 
-- **Start menu suggestions:** Settings → Personalization → Start → turn off **"Show recommendations for tips, shortcuts, new apps, and more"**.
-- **Lock screen tips:** Settings → Personalization → Lock screen → turn off **"Get fun facts, tips, tricks, and more on your lock screen"**.
-- **Notification suggestions:** Settings → System → Notifications → **Additional settings** → turn off the suggestion/reminder options you don't want.
-- **Settings app suggestions:** Settings → Privacy & security → General → turn off **"Show me suggested content in the Settings app"**; you can also turn off the advertising ID options there.
-- **Startup bloat:** Settings → Apps → Startup → turn off apps you don't need at sign-in (disable, don't uninstall, if unsure).
-- **OneDrive:** catalog entry `Microsoft.OneDrive` (classic, `advanced`), so `--profile safe` leaves it alone. If you don't use it, remove it with `debloat windows apply --profile advanced --only Microsoft.OneDrive`, or uninstall **Microsoft OneDrive** from Settings → Apps → Installed apps. Unlink sync or back up files first if you have files in OneDrive; local files stay on disk.
-- **Widgets / news feeds:** right-click the taskbar → Taskbar settings, or Settings → Personalization → Widgets (on Windows 11) to hide them.
-- **Disk space (not bloatware):** Settings → System → Storage → **Storage Sense** / Temporary files, or Disk Cleanup. This removes junk files, not apps.
-- **Review other preinstalled apps:** Settings → Apps → Installed apps → sort by install date and uninstall things you recognize and don't use (OEM trials, extra browsers, coupon/utility apps, duplicate PDF tools). If you don't recognize something, search its publisher first.
+- **Start menu suggestions:** Settings > Personalization > Start > turn off **"Show recommendations for tips, shortcuts, new apps, and more"**.
+- **Lock screen tips:** Settings > Personalization > Lock screen > turn off **"Get fun facts, tips, tricks, and more on your lock screen"**.
+- **Notification suggestions:** Settings > System > Notifications > **Additional settings** > turn off the suggestion/reminder options you don't want.
+- **Settings app suggestions:** Settings > Privacy & security > General > turn off **"Show me suggested content in the Settings app"**; you can also turn off the advertising ID options there.
+- **Startup bloat:** Settings > Apps > Startup > turn off apps you don't need at sign-in (disable, don't uninstall, if unsure).
+- **OneDrive:** catalog entry `Microsoft.OneDrive` (classic, `advanced`), so `--profile safe` leaves it alone. If you don't use it, remove it with `debloat windows apply --profile advanced --only Microsoft.OneDrive`, or uninstall **Microsoft OneDrive** from Settings > Apps > Installed apps. Unlink sync or back up files first if you have files in OneDrive; local files stay on disk.
+- **Widgets / news feeds:** right-click the taskbar > Taskbar settings, or Settings > Personalization > Widgets (on Windows 11) to hide them.
+- **Disk space (not bloatware):** Settings > System > Storage > **Storage Sense** / Temporary files, or Disk Cleanup. This removes junk files, not apps.
+- **Review other preinstalled apps:** Settings > Apps > Installed apps > sort by install date and uninstall things you recognize and don't use (OEM trials, extra browsers, coupon/utility apps, duplicate PDF tools). If you don't recognize something, search its publisher first.
 
 ### Avoid: "debloat" scripts and tweaks
 
@@ -485,8 +485,8 @@ Debloat Kit stays deliberately narrow. After `apply`, the safest remaining impro
 | App says "Not installed for this user" or is gone from `scan` but still visible to another account | Store apps were removed per-user. | Expected. Use the all-users section manually if you want it gone for every account, or ignore it. |
 | A removed app came back for a new user account / after a feature update | The app was provisioned for all users / re-registered by the update. | Normal for some apps. Rerun `scan`/`plan`/`apply`, or see the all-users section. Don't fight OS upgrades. |
 | Removed app still shows in the Start menu or Search | Cached Start layout or search index. | Sign out and back in, or reboot. The app is gone from `Get-AppxPackage`. |
-| `winget uninstall` says "no installed package found" | The program was installed outside winget (or already removed). | Uninstall it from Settings → Apps → Installed apps, or use the vendor's uninstaller. |
-| `[failed]` during `apply` on a classic app (Dropbox, OneDrive, Webroot, …) | winget couldn't find the exact installed product or UAC was cancelled. | Retry from an interactive PowerShell window; if it still fails, remove it from Settings → Apps. |
+| `winget uninstall` says "no installed package found" | The program was installed outside winget (or already removed). | Uninstall it from Settings > Apps > Installed apps, or use the vendor's uninstaller. |
+| `[failed]` during `apply` on a classic app (Dropbox, OneDrive, Webroot, ...) | winget couldn't find the exact installed product or UAC was cancelled. | Retry from an interactive PowerShell window; if it still fails, remove it from Settings > Apps. |
 | `[manual]` lines after `restore` and exit code 1 | Store app has no recorded Store product ID, winget is missing, or the Store install failed; classic app winget install failed. | Follow the printed Microsoft Store search link or vendor/winget hint. Then rerun `restore --all` to clear it from the list. |
 | `restore --all` says "Nothing to restore." after renaming the PC or on a new PC | State is keyed by computer name. | Use `restore --backup <path>` with a file from `%USERPROFILE%\.debloat-kit\backups\`. |
 | `apply` seems to hang waiting | It is waiting for you to type `apply` at the prompt. | Type `apply` and press Enter, or run `plan` and use `--yes` only when you are sure. |
@@ -505,20 +505,20 @@ No for `doctor`, `scan`, `plan`, and for removing/restoring Store apps for your 
 No. Store apps are removed for your user only. Classic apps are uninstalled machine-wide (for all users) because that is how Windows uninstalls Win32 programs. The optional all-users section is manual.
 
 **Are Windows updates affected?**
-Debloat Kit does not modify the system image, registry, services, or Windows Update. Feature updates can restore some preinstalled apps; rerun `scan` and `plan` after major updates. All-users deprovisioning and manual registry tweaks are the things that can affect updates — not the tool.
+Debloat Kit does not modify the system image, registry, services, or Windows Update. Feature updates can restore some preinstalled apps; rerun `scan` and `plan` after major updates. All-users deprovisioning and manual registry tweaks are the things that can affect updates - not the tool.
 
 **Will removed apps free disk space?**
-Store apps: yes, roughly the size of the app for your user, usually tens to a few hundred MB total. Classic apps: yes, whatever they occupied. It will not transform a full drive into an empty one — use Storage Sense and clean up large files for that.
+Store apps: yes, roughly the size of the app for your user, usually tens to a few hundred MB total. Classic apps: yes, whatever they occupied. It will not transform a full drive into an empty one - use Storage Sense and clean up large files for that.
 
 **Will it make my PC faster?**
 A little less background activity and clutter, maybe. No startup edits, services, or registry tweaks are done, so do not expect benchmark-level gains. Be skeptical of tools that promise more.
 
 **Can I remove Xbox, Phone Link, Media Player, Copilot, or Teams?**
-They are rated `advanced`, so `--profile safe` leaves them alone. Decide whether you use them, then remove them with `--profile advanced --only <ID>` if you don't. Removing Xbox Game Bar disables Win+G overlays and some game capture; removing Media Player may leave you without a default music/video player — install another player first. Phone Link breaks phone syncing.
+They are rated `advanced`, so `--profile safe` leaves them alone. Decide whether you use them, then remove them with `--profile advanced --only <ID>` if you don't. Removing Xbox Game Bar disables Win+G overlays and some game capture; removing Media Player may leave you without a default music/video player - install another player first. Phone Link breaks phone syncing.
 
 **What about Microsoft Edge, OneDrive, Store, Defender, or winget?**
 - Edge, Store, App Installer/winget, Windows Security, and shell components are protected and rated `never`. The tool will never remove them.
-- OneDrive is the classic `Microsoft.OneDrive` entry, rated `advanced`: `--profile safe` leaves it alone. Use `--profile advanced --only Microsoft.OneDrive` (or Settings → Apps → Installed apps) if you don't use it. Uninstalling stops syncing but does not delete local files.
+- OneDrive is the classic `Microsoft.OneDrive` entry, rated `advanced`: `--profile safe` leaves it alone. Use `--profile advanced --only Microsoft.OneDrive` (or Settings > Apps > Installed apps) if you don't use it. Uninstalling stops syncing but does not delete local files.
 
 **What happens if I install one of the catalog apps myself (Spotify, Netflix, Dropbox)?**
 It matches by ID/name, so it can appear in `plan` even though you installed it. Use `--exclude` for apps you chose to install, or run with `--only` for the OEM stuff you actually want gone.
@@ -533,10 +533,10 @@ Yes, if it is still supported by Microsoft; you need Python and PowerShell 5.1. 
 Python, PowerShell, and winget run on ARM64 Windows. Appx removal for your user is architecture-independent. If winget isn't available on your device, Store removal still works.
 
 **Can I clean up temp files, old Windows installs, or junk with Debloat Kit?**
-No. Debloat Kit only removes preinstalled apps. Use **Settings → System → Storage → Storage Sense / Temporary files** for junk.
+No. Debloat Kit only removes preinstalled apps. Use **Settings > System > Storage > Storage Sense / Temporary files** for junk.
 
 **Why does the catalog only have 8 classic apps?**
-Because classic app removal is delegated to winget, and every entry needs a verified exact winget ID. The verified apps are Dropbox, Spotify, ExpressVPN, Mailbird, Webroot SecureAnywhere, WinZip, Microsoft OneDrive, and Opera. More will be added as IDs are confirmed. Meanwhile, uninstall other classic programs from Settings → Apps → Installed apps.
+Because classic app removal is delegated to winget, and every entry needs a verified exact winget ID. The verified apps are Dropbox, Spotify, ExpressVPN, Mailbird, Webroot SecureAnywhere, WinZip, Microsoft OneDrive, and Opera. More will be added as IDs are confirmed. Meanwhile, uninstall other classic programs from Settings > Apps > Installed apps.
 
 **Why is app X not in the catalog?**
 Catalog entries are added when reviewed. Store apps are easy to verify (package name + optional Microsoft Store product ID for restore). Open an issue with the exact app ID (from `debloat windows scan --all` or `Get-AppxPackage`), what it is, and why you think it should be rated `safe` or `advanced`.
@@ -545,7 +545,7 @@ Catalog entries are added when reviewed. Store apps are easy to verify (package 
 
 ## App reference
 
-The full catalog is in [`debloat/data/windows_apps.json`](../debloat/data/windows_apps.json) — 61 entries: 53 Store (`appx`) + 8 classic (`win32`); 30 `safe`, 19 `advanced`, 12 `never`. Run `debloat windows scan` to see which are installed on your PC.
+The full catalog is in [`debloat/data/windows_apps.json`](../debloat/data/windows_apps.json) - 61 entries: 53 Store (`appx`) + 8 classic (`win32`); 30 `safe`, 19 `advanced`, 12 `never`. Run `debloat windows scan` to see which are installed on your PC.
 
 ### Store (Appx) apps
 
@@ -554,58 +554,58 @@ The full catalog is in [`debloat/data/windows_apps.json`](../debloat/data/window
 | `Microsoft.BingNews` | Microsoft News | `safe` | `9WZDNCRFHVFW` |
 | `Microsoft.BingWeather` | MSN Weather | `safe` | `9WZDNCRFJ3Q2` |
 | `Microsoft.BingFinance` | MSN Money (legacy) | `safe` | `9WZDNCRFHV4V` |
-| `Microsoft.BingSports` | MSN Sports (legacy) | `safe` | — |
-| `Microsoft.MicrosoftSolitaireCollection` | Microsoft Solitaire Collection | `safe` | — |
-| `Microsoft.MicrosoftOfficeHub` | Microsoft 365 (Office) hub | `safe` | — |
-| `Microsoft.SkypeApp` | Skype | `safe` | — |
-| `Microsoft.windowscommunicationsapps` | Mail and Calendar | `safe` | — |
-| `Microsoft.549981C3F5F10` | Cortana (legacy) | `safe` | — |
-| `Microsoft.MixedReality.Portal` | Mixed Reality Portal | `safe` | — |
-| `Microsoft.Microsoft3DViewer` | 3D Viewer | `safe` | — |
-| `Microsoft.Print3D` | Print 3D | `safe` | — |
-| `Microsoft.Getstarted` | Tips | `safe` | — |
-| `Microsoft.GetHelp` | Get Help | `safe` | — |
+| `Microsoft.BingSports` | MSN Sports (legacy) | `safe` | - |
+| `Microsoft.MicrosoftSolitaireCollection` | Microsoft Solitaire Collection | `safe` | - |
+| `Microsoft.MicrosoftOfficeHub` | Microsoft 365 (Office) hub | `safe` | - |
+| `Microsoft.SkypeApp` | Skype | `safe` | - |
+| `Microsoft.windowscommunicationsapps` | Mail and Calendar | `safe` | - |
+| `Microsoft.549981C3F5F10` | Cortana (legacy) | `safe` | - |
+| `Microsoft.MixedReality.Portal` | Mixed Reality Portal | `safe` | - |
+| `Microsoft.Microsoft3DViewer` | 3D Viewer | `safe` | - |
+| `Microsoft.Print3D` | Print 3D | `safe` | - |
+| `Microsoft.Getstarted` | Tips | `safe` | - |
+| `Microsoft.GetHelp` | Get Help | `safe` | - |
 | `Microsoft.WindowsFeedbackHub` | Feedback Hub | `safe` | `9NBLGGH4R32N` |
-| `Microsoft.XboxApp` | Xbox Console Companion | `safe` | — |
-| `MicrosoftTeams` | Microsoft Teams (classic / personal) | `safe` | — |
+| `Microsoft.XboxApp` | Xbox Console Companion | `safe` | - |
+| `MicrosoftTeams` | Microsoft Teams (classic / personal) | `safe` | - |
 | `SpotifyAB.SpotifyMusic` | Spotify | `safe` | `9NCBCSZSJRSB` |
-| `Disney.37853FC22B2CE` | Disney+ | `safe` | — |
+| `Disney.37853FC22B2CE` | Disney+ | `safe` | - |
 | `4DF9E0F8.Netflix` | Netflix | `safe` | `9WZDNCRFJ3TJ` |
-| `BytedancePte.Ltd.TikTok` | TikTok | `safe` | — |
+| `BytedancePte.Ltd.TikTok` | TikTok | `safe` | - |
 | `AmazonVideo.PrimeVideo` | Prime Video | `safe` | `9P6RC76MSMMJ` |
 | `7EE7776C.LinkedInforWindows` | LinkedIn | `safe` | `9WZDNCRFJ4Q7` |
 | `Facebook.Facebook` | Facebook | `safe` | `9WZDNCRFJ2WL` |
-| `Microsoft.YourPhone` | Phone Link | `advanced` | — |
+| `Microsoft.YourPhone` | Phone Link | `advanced` | - |
 | `Microsoft.GamingApp` | Xbox | `advanced` | `9MV0B5HZVK9Z` |
-| `Microsoft.XboxGamingOverlay` | Xbox Game Bar | `advanced` | — |
-| `Microsoft.XboxSpeechToTextOverlay` | Xbox Speech-to-Text | `advanced` | — |
-| `Microsoft.XboxGameOverlay` | Xbox Game Overlay | `advanced` | — |
+| `Microsoft.XboxGamingOverlay` | Xbox Game Bar | `advanced` | - |
+| `Microsoft.XboxSpeechToTextOverlay` | Xbox Speech-to-Text | `advanced` | - |
+| `Microsoft.XboxGameOverlay` | Xbox Game Overlay | `advanced` | - |
 | `Microsoft.ZuneMusic` | Media Player | `advanced` | `9WZDNCRFJ3PT` |
 | `Microsoft.ZuneVideo` | Movies & TV | `advanced` | `9WZDNCRFJ3P2` |
-| `Microsoft.WindowsMaps` | Windows Maps | `advanced` | — |
+| `Microsoft.WindowsMaps` | Windows Maps | `advanced` | - |
 | `Microsoft.WindowsAlarms` | Alarms & Clock | `advanced` | `9WZDNCRFJ3PR` |
 | `Microsoft.WindowsSoundRecorder` | Sound Recorder | `advanced` | `9WZDNCRFHWKN` |
 | `Microsoft.WindowsCamera` | Camera | `advanced` | `9WZDNCRFJBBG` |
 | `Microsoft.MicrosoftStickyNotes` | Microsoft Sticky Notes | `advanced` | `9NBLGGH4QGHW` |
 | `Clipchamp.Clipchamp` | Microsoft Clipchamp | `advanced` | `9P1J8S7CCWWT` |
-| `MSTeams` | Microsoft Teams (new) | `advanced` | — |
-| `Microsoft.Copilot` | Copilot | `advanced` | — |
+| `MSTeams` | Microsoft Teams (new) | `advanced` | - |
+| `Microsoft.Copilot` | Copilot | `advanced` | - |
 | `Microsoft.OutlookForWindows` | Outlook for Windows | `advanced` | `9NRX63209R7B` |
 | `Microsoft.PowerAutomateDesktop` | Power Automate | `advanced` | `9NFTCH6J7FHV` |
-| `Microsoft.WindowsStore` | Microsoft Store | `never` | — |
-| `Microsoft.DesktopAppInstaller` | App Installer (winget) | `never` | — |
-| `Microsoft.StorePurchaseApp` | Store Purchase App | `never` | — |
-| `Microsoft.Windows.SecHealthUI` | Windows Security | `never` | — |
-| `Microsoft.Windows.Search` | Windows Search | `never` | — |
-| `Microsoft.Windows.ShellExperienceHost` | Shell Experience Host | `never` | — |
-| `Microsoft.Windows.StartMenuExperienceHost` | Start Menu Experience Host | `never` | — |
-| `Microsoft.Windows.Cortana` | Windows Search (legacy Cortana) | `never` | — |
-| `Microsoft.MicrosoftEdge.Stable` | Microsoft Edge | `never` | — |
-| `Microsoft.AAD.BrokerPlugin` | Microsoft Account Control | `never` | — |
-| `Microsoft.AccountsControl` | User Account Control (UAC) | `never` | — |
-| `Microsoft.LockApp` | Windows Lock Screen | `never` | — |
+| `Microsoft.WindowsStore` | Microsoft Store | `never` | - |
+| `Microsoft.DesktopAppInstaller` | App Installer (winget) | `never` | - |
+| `Microsoft.StorePurchaseApp` | Store Purchase App | `never` | - |
+| `Microsoft.Windows.SecHealthUI` | Windows Security | `never` | - |
+| `Microsoft.Windows.Search` | Windows Search | `never` | - |
+| `Microsoft.Windows.ShellExperienceHost` | Shell Experience Host | `never` | - |
+| `Microsoft.Windows.StartMenuExperienceHost` | Start Menu Experience Host | `never` | - |
+| `Microsoft.Windows.Cortana` | Windows Search (legacy Cortana) | `never` | - |
+| `Microsoft.MicrosoftEdge.Stable` | Microsoft Edge | `never` | - |
+| `Microsoft.AAD.BrokerPlugin` | Microsoft Account Control | `never` | - |
+| `Microsoft.AccountsControl` | User Account Control (UAC) | `never` | - |
+| `Microsoft.LockApp` | Windows Lock Screen | `never` | - |
 
-A `—` in the Store ID column means the app has no recorded Store product ID, so `restore` prints a Microsoft Store search link for a manual reinstall.
+A `-` in the Store ID column means the app has no recorded Store product ID, so `restore` prints a Microsoft Store search link for a manual reinstall.
 
 ### Classic (Win32) apps
 

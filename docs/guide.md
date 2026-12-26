@@ -1,4 +1,4 @@
-# Debloat Kit — Guide Hub
+# Debloat Kit - Guide Hub
 
 This is the starting point for all Debloat Kit documentation. Pick your platform guide, or read on for the concepts that both platforms share.
 
@@ -14,8 +14,8 @@ This is the starting point for all Debloat Kit documentation. Pick your platform
 
 The browser interface and command line remove **preinstalled bloatware** from two kinds of devices using one workflow:
 
-- **Android phones** over ADB — removed for user 0 only, no root. System apps can often be restored.
-- **Windows PCs** — Microsoft Store (Appx) apps removed for your Windows user, classic (Win32) apps uninstalled with winget. Restore options depend on the app.
+- **Android phones** over ADB - removed for user 0 only, no root. System apps can often be restored.
+- **Windows PCs** - Microsoft Store (Appx) apps removed for your Windows user, classic (Win32) apps uninstalled with winget. Restore options depend on the app.
 
 It is **catalog-driven**. The tool only acts on entries that have been reviewed, given a safety rating, and explained in plain language. It never runs arbitrary "optimization" scripts, never edits the registry, never disables services, and never touches the system partition.
 
@@ -56,7 +56,7 @@ python -m pip install --user .
 debloat --version
 ```
 
-Debloat Kit is not on PyPI yet — install it from the cloned folder. If `debloat` is not recognized after installing, use `python -m debloat` instead (or add your Python scripts folder to `PATH`).
+Debloat Kit is not on PyPI yet - install it from the cloned folder. If `debloat` is not recognized after installing, use `python -m debloat` instead (or add your Python scripts folder to `PATH`).
 
 On Windows, run these commands in **PowerShell**. On macOS/Linux, use your normal terminal.
 
@@ -72,7 +72,7 @@ Every platform has the same five subcommands:
 | `scan` | No | Lists installed packages/apps that match the catalog, sorted by rating. `--all` lists everything installed. `--json` for scripting. |
 | `plan` | No | Shows exactly what `apply` would remove and what it would skip (and why). `--profile`, `--only`, `--exclude`, `--json`. |
 | `apply` | **Yes** | Removes the planned packages/apps. Prints the list and asks you to type `apply` first. Writes a backup before removing anything. |
-| `restore` | **Yes** | Reinstalls what was removed — all recorded removals, a backup file, or specific IDs. `--list` shows recorded removals without changing anything. |
+| `restore` | **Yes** | Reinstalls what was removed - all recorded removals, a backup file, or specific IDs. `--list` shows recorded removals without changing anything. |
 
 Run them like this:
 
@@ -131,7 +131,7 @@ Every catalog entry has one of four ratings:
 | Rating | Meaning | Removed by `--profile safe`? | Removed by `--profile advanced`? |
 | --- | --- | --- | --- |
 | `safe` | Clearly optional bloatware. The OS and its core features do not depend on it. | Yes | Yes |
-| `advanced` | Optional feature some people use (Xbox app, Phone Link, Bixby, Game Launcher, Media Player…). | No | Yes |
+| `advanced` | Optional feature some people use (Xbox app, Phone Link, Bixby, Game Launcher, Media Player...). | No | Yes |
 | `unsafe` | Removing it breaks common features or tied services. | No | No |
 | `never` | Core OS, security, shell or framework component. Listed only for reference. | No | No |
 
@@ -140,8 +140,8 @@ Every catalog entry has one of four ratings:
 
 ### Profiles
 
-- `--profile safe` (default) — only `safe` entries.
-- `--profile advanced` — `safe` + `advanced` entries.
+- `--profile safe` (default) - only `safe` entries.
+- `--profile advanced` - `safe` + `advanced` entries.
 
 There is no `unsafe` profile. Entries rated `unsafe` or `never` can never be planned or applied.
 
@@ -187,8 +187,8 @@ A `Warning` line means removing the app can delete data stored on the PC, such a
 
 ## Two layers of safety
 
-1. **Rating gate** — only `safe` (default) or `safe` + `advanced` can ever be planned.
-2. **Hard-coded guard** — a list of core packages/prefixes (see the [README](../README.md#never-remove)) that is refused even if a catalog entry were wrong or someone passed `--only`.
+1. **Rating gate** - only `safe` (default) or `safe` + `advanced` can ever be planned.
+2. **Hard-coded guard** - a list of core packages/prefixes (see the [Android](android.md) and [Windows](windows.md) guides) that is refused even if a catalog entry were wrong or someone passed `--only`.
 
 On top of that, every `apply` run:
 
@@ -229,7 +229,7 @@ Keep the `backups/` folder until you are happy with the result. The backup is a 
 - No root, no custom ROMs, no flashing, no Magisk modules, no deleting from `/system`.
 - No registry edits, no disabling Windows services, scheduled tasks, telemetry policies, Defender, Windows Update, Edge or the Microsoft Store.
 - No "one-click optimizer", no unattended removal of apps outside the catalog, no telemetry uploads.
-- No all-users Windows removal from the CLI — the [Windows guide](windows.md#removing-an-app-for-all-users-and-new-accounts-optional) shows the manual PowerShell commands, with an admin warning.
+- No all-users Windows removal from the CLI - the [Windows guide](windows.md#removing-an-app-for-all-users-and-new-accounts-optional) shows the manual PowerShell commands, with an admin warning.
 - No macOS/Linux/iOS debloating.
 
 If you need deeper changes, the platform guides explain the manual options and what they risk. Debloat Kit stays small and reversible on purpose.

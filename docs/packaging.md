@@ -24,7 +24,7 @@ If the page does not open, check your default browser. With the Python version, 
 
 ## Publish from GitHub Actions
 
-Merge reviewed changes into main first. Open [Actions → Release](https://github.com/deba608/debloat-kit/actions/workflows/release.yml), choose **Run workflow**, leave the branch on **main** and confirm. The default publishes the next patch version. Choose minor for new features or major for breaking changes. Select **Preview only** for a rehearsal with downloadable artifacts and no remote changes.
+Merge reviewed changes into main first. Open [Actions > Release](https://github.com/deba608/debloat-kit/actions/workflows/release.yml), choose **Run workflow**, leave the branch on **main** and confirm. The default publishes the next patch version. Choose minor for new features or major for breaking changes. Select **Preview only** for a rehearsal with downloadable artifacts and no remote changes.
 
 The workflow updates package versions, download links and the changelog. It moves Unreleased entries into a dated section or links to generated notes if there are none. It runs tests on Windows and Ubuntu, exercises the browser with simulated devices, builds the Windows x64 executable and checks the checksum. Only the publishing job gets write access. It pushes the version commit and tag together, creates a draft with GitHub release notes, verifies both downloads, publishes and verifies again. The workflow uses the built-in GitHub token. It needs permission to update main and create tags and releases.
 
