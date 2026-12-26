@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-26
+
 ### Added
 
 - The Windows download is named after its release, for example `DebloatKit-v1.6.0.exe`, with a matching `.sha256` file.
@@ -158,7 +160,8 @@ First public release. One command-line tool and one workflow for **Android phone
 - Matching is by package/app ID, so a catalog app installed by the user (for example Spotify or Netflix) can appear in a plan; review plans and use `--exclude`.
 - Debloat Kit is not on PyPI; install it from the repository.
 
-[Unreleased]: https://github.com/deba608/debloat-kit/compare/v1.5.2...HEAD
+[Unreleased]: https://github.com/deba608/debloat-kit/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/deba608/debloat-kit/compare/v1.5.2...v1.6.0
 [1.5.2]: https://github.com/deba608/debloat-kit/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/deba608/debloat-kit/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/deba608/debloat-kit/compare/v1.4.0...v1.5.0
