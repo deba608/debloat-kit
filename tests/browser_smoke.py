@@ -57,7 +57,7 @@ def check(browser, mode, expected):
                 page.get_by_role("button", name="Use phone", exact=True).last.click()
                 see("Review Android apps")
                 assert not page.get_by_text("SERIAL1").count()
-                assert page.locator("input:checked").count()==1
+                assert page.locator("input[type=checkbox]:checked").count()==1
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 if mode=="before":
                     phone.system.clear()
