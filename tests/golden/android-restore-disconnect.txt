@@ -1,35 +1,122 @@
-$ android apply --yes
+$ android apply
 exit 0
 --- stdout
-Device: Samsung SM-G991B (Android 14) [SERIAL1]
-Profile: safe
+Session files in <SESSION>/
+Windows · samsung samsung SM-G991B · Android 14 (SDK 34) ·  · carrier not reported
+6 apps for user 0.
+Charge above 50% and back up important data first.
+Full package details in <SESSION>/review.md
+† Undo cannot restore this app. Reinstall it from Play Store.
+Only A is selected by go. Removing an app can sign you out. Data is kept by default.
+UAD-ng unavailable. Local ratings are unverified. Remote dependency checks unavailable.
+No eligible Glance feed. Checked names, descriptions and com.glance.internet, com.glance.lockscreenM, com.inmobi.weather, com.inmobi.installer, com.miui.android.fashiongallery, com.mfashiongallery.emag, com.heytap.pictorial, com.haokan.pictorial, com.vivo.magazine, com.transsion.magazineservice.hios, com.transsion.magazineservice.xos, com.huawei.magazine, com.hihonor.magazine, com.taboola.mip, com.taboola.scoop, com.samsung.android.dynamiclock
 
-Planned removals (2):
-  - com.facebook.katana (Facebook, safe)
-         Undo: automatic restore available
-  - com.facebook.appmanager (Facebook App Manager, safe)
-         Undo: automatic restore available
+Lock-screen feeds, ads and stores (1)
+Ads and promos
+A1  Facebook App Manager (AI) [uninstall] Ad service or promotional installer. Offers may stop.
 
-These packages will be uninstalled for user 0 only. The system partition is not touched.
-Restore later with 'debloat android restore --all'.
+Recommended (1)
+Check these first · R1 Facebook
+Games and partner apps
+R1  Facebook (AI) [uninstall] Partner preload. You lose the app and may need to sign in again.
 
-[removed] com.facebook.katana (Facebook)
-[removed] com.facebook.appmanager (Facebook App Manager)
+Advanced (0)
 
-Removed 2 of 2 package(s).
-Backup: <HOME>/backups/backup-android-SERIAL1-<TIME>.json
-Reboot the phone and test calls, SMS, camera, Wi-Fi, mobile data, Bluetooth, and notifications.
+Expert (0)
+
+Probably yours · not suggested (1)
+P1  Netflix † (AI) [uninstall] You may use this app. Reinstallation may require signing in again.
+
+Optional background limits (1)
+Notifications may arrive late or only when you open the app.
+C1  Netflix † (AI) [background] Background updates and notifications may arrive late.
+
+Kept for safety (3)
+Android, Google Photos, Google Play services
+Protected roles · com.google.android.apps.photos
+O1  Optimize apps now (5–20 minutes, may warm phone). Verify entries · not measured
+O2  Speed-compile up to ten named packages. Uses extra storage.
+
+Choose go for A, go + all Recommended, go except A2, or specific IDs like R1 + V2 + C1.
+Use P numbers individually. For O2 add package names separated by spaces. Optional suffix · if refused: disable, restrict or leave. Enter cancel to stop.
+
+
+Facebook App Manager → com.facebook.appmanager [uninstall]
+Facebook → com.facebook.katana [uninstall]
+Apply keeps data and cache by default. Delete data permanently deletes app data and cache. Rollback cannot recover it. Downloaded apps require reinstallation.
+One restart follows changes. Keep the phone connected.
+2 changes verified, 0 failed.
+Changes logged in <SESSION>/. Restart once now. For this round, run .\rollback-1.bat "SERIAL" on Windows or sh rollback-1.sh "SERIAL" on macOS/Linux. Replace SERIAL with the reviewed phone serial from adb devices. The unnumbered scripts cover all rounds. Recovery requires an authorized ADB connection.
+Restarting the phone once. Keep the USB cable connected.
+Unlock the phone. Check PIN, face and fingerprint, wallpaper without stories, home and widgets, quick settings, Back/Home/Recents, incoming and outgoing calls and SMS, caller ID, mobile data, Wi-Fi, Bluetooth, camera photos and video, gallery, messaging notifications, Play Store updates, alarms, banking and PIN entry, and system updates. Some banking apps require debugging off.
+Enter ok if everything works, or undo to roll back this round and restart.
+Undo tier restores only Recommended · com.facebook.katana
+# Prompt version <DATE>.2 · samsung SM-G991B · <DATE>
+
+## Round 1
+
+| Measure | Before | After | Change |
+|---|---:|---:|---:|
+| Apps installed for me (pm list) | 6 | 4 | -2 |
+| of which preinstalled (system) | 5 | 3 | -2 |
+| of which downloaded | 1 | 1 | 0 |
+| Disabled apps | 0 | 0 | 0 |
+| Storage used on /data | not measured | not measured | not measured |
+| Storage free on /data | not measured | not measured | not measured |
+| RAM used by the removed apps (PSS) | not measured | not measured | not measured |
+| Used RAM (whole phone) | not measured | not measured | not measured |
+| Free RAM (whole phone) | not measured | not measured | not measured |
+| Total RAM (whole phone) | not measured | not measured | not measured |
+| Phone on-time when measured (uptime) | 1,500 s | 300 s | -1,200 s |
+
+Estimated app footprint from diskstats including data and cache · not measured (no matching size data). This is not the amount freed.
+Verified changes · uninstall 2, hide 0, disable 0, mute 0, restrict 0, background 0
+
+## Activity and failures
+
+- A2 · com.facebook.appmanager · uninstall · Success
+
+- Recommended · com.facebook.katana · uninstall · Success
+
+Removal requested retention of data and cache.
+
+System files remain on the phone. Free space also changes with caches and updates. Older Android rounds storage values.
+
+RAM before restart and after startup includes different background work. Missing fields were not reported by Android.
+
+Confirm that lock-screen stories are gone. In Settings > Lock screen, turn off Glance, Magazine, Carousel or Wallpaper services. For remaining stores use Settings > Apps > Notifications. Check store settings for recommendations and sponsored shortcuts.
+
+Lock screen > Wallpaper services > None. Check Customization Service and Galaxy Store marketing notifications.
+
+For pop-ups check Special app access > Display over other apps. For blocked background controls open Apps > Battery > Restricted.
+
+Remove leftover sponsored shortcuts from Home without opening them. Real installed games appear in the package list.
+
+Try Settings > Accessibility > Remove animations. System updates can bring apps back.
+
+Session files in <SESSION>/ · battery_after.txt, battery_before.txt, dexopt_before.txt, df_after.txt, df_before.txt, diskstats_before.txt, meminfo_after.txt, meminfo_before.txt, packages_after.txt, packages_after_all.txt, packages_after_disabled.txt, packages_after_downloaded.txt, packages_after_system.txt, packages_before.txt, packages_before_all.txt, packages_before_disabled.txt, packages_before_downloaded.txt, packages_before_system.txt, removal_log.csv, review.md, rollback-1.bat, rollback-1.sh, rollback.bat, rollback.sh, seconds_after.txt, seconds_before.txt, thermal_after.txt, thermal_before.txt, top_after.txt, top_before.txt, uptime_after.txt, uptime_before.txt
+
+For this round, run .\rollback-1.bat "SERIAL" on Windows or sh rollback-1.sh "SERIAL" on macOS/Linux. Replace SERIAL with the reviewed phone serial from adb devices. The unnumbered scripts cover all rounds. Recovery requires an authorized ADB connection.
+
+Reinstall downloaded apps from Play Store. Rollback cannot recover deleted data.
+
+When finished turn off USB debugging and Developer options.
+
+Remaining · P1 Netflix
+Do you want to remove any more apps?
+When you are finished, turn off USB debugging and Developer options.
 --- stderr
 
 $ android restore --all
 exit 1
 --- stdout
-Device: Samsung SM-G991B (Android 14) [SERIAL1]
+Device: Samsung SM-G991B (Android 14)
+[restored] com.facebook.appmanager
 [failed]   com.facebook.katana: error: device not found
 
 Phone disconnected. Reconnect it, then run the command again.
 
-Restored 0 of 2 package(s).
+Restored 1 of 2 package(s).
 1 package(s) could not be restored automatically.
 --- stderr
 
@@ -39,37 +126,36 @@ Restored 0 of 2 package(s).
   "platform": "android",
   "device_id": "SERIAL1",
   "device": {
-    "serial": "SERIAL1",
     "manufacturer": "samsung",
     "model": "SM-G991B",
     "android": "14",
     "oem": "samsung"
   },
-  "profile": "safe",
+  "profile": "review",
   "created_at": "<TIME>",
   "planned": [
     {
-      "package": "com.facebook.katana",
-      "name": "Facebook",
-      "rating": "safe"
-    },
-    {
       "package": "com.facebook.appmanager",
       "name": "Facebook App Manager",
-      "rating": "safe"
+      "rating": "A2"
+    },
+    {
+      "package": "com.facebook.katana",
+      "name": "Facebook",
+      "rating": "Recommended"
     }
   ],
   "removed": [
     {
-      "package": "com.facebook.katana",
-      "name": "Facebook",
-      "rating": "safe",
+      "package": "com.facebook.appmanager",
+      "name": "Facebook App Manager",
+      "rating": "A2",
       "removed_at": "<TIME>"
     },
     {
-      "package": "com.facebook.appmanager",
-      "name": "Facebook App Manager",
-      "rating": "safe",
+      "package": "com.facebook.katana",
+      "name": "Facebook",
+      "rating": "Recommended",
       "removed_at": "<TIME>"
     }
   ],
@@ -85,7 +171,6 @@ Restored 0 of 2 package(s).
       "platform": "android",
       "device_id": "SERIAL1",
       "device": {
-        "serial": "SERIAL1",
         "manufacturer": "samsung",
         "model": "SM-G991B",
         "android": "14",
@@ -95,13 +180,7 @@ Restored 0 of 2 package(s).
         {
           "package": "com.facebook.katana",
           "name": "Facebook",
-          "rating": "safe",
-          "removed_at": "<TIME>"
-        },
-        {
-          "package": "com.facebook.appmanager",
-          "name": "Facebook App Manager",
-          "rating": "safe",
+          "rating": "Recommended",
           "removed_at": "<TIME>"
         }
       ]

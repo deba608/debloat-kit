@@ -96,6 +96,34 @@ debloat windows restore --all
 
 ---
 
+## Preview and shell completion
+
+Use `apply --dry-run` to run the same preview as `plan`. It never removes an app or asks for confirmation, even with `--yes`. Android still performs its read-only device survey and can save local session files. Use `--json` with `apply` only alongside `--dry-run`.
+
+```text
+debloat android apply --dry-run --profile minimal --json
+debloat windows apply --dry-run --category news --category weather
+debloat windows plan --category news --exclude Microsoft.BingNews
+```
+
+Repeat `--category` to include any of the named categories. The selection must also pass profile, protection, `--only` and `--exclude` checks. A misspelled category stops the command. Android's `minimal` profile restricts the review to eligible preinstalled, safe-rated apps in the ads category. Windows supports `safe` and `advanced`.
+
+After installing the `debloat` command, load completion in the current shell. Only source scripts from a trusted installation.
+
+**PowerShell**
+
+```powershell
+debloat completion powershell | Out-String | Invoke-Expression
+```
+
+**Bash**
+
+```bash
+source <(debloat completion bash)
+```
+
+Press Tab after `debloat windows plan --category ` or `debloat android plan --profile `. App IDs come from the bundled catalogs. Completion never scans a device. To load it at startup, add the matching line to your PowerShell profile or `~/.bashrc`.
+
 ## Ratings
 
 Every catalog entry has one of four ratings:
@@ -165,7 +193,7 @@ A `Warning` line means removing the app can delete data stored on the PC, such a
 On top of that, every `apply` run:
 
 1. Computes the plan from what is **actually installed right now** (so an app you already removed or never had is ignored).
-2. Prints the planned list and asks you to type `apply` (use `--yes` only when you are scripting and have already reviewed the plan).
+2. Prints the planned list and asks you to type `apply` (Windows supports `--yes` for reviewed scripts. Android requires interactive approval).
 3. Writes a backup file **before** the first removal, then updates it after each app, and records each success in `state.json`.
    - One failed app does not stop the run. `status unknown` means the tool could not check whether the app is gone; run `scan` to find out.
    - If the phone disconnects or you press Ctrl+C, the apps it did not reach are saved in the backup as `not_attempted`.

@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Guided Android reviews with explicit approval, recovery scripts for individual rounds and device verification before rollback.
+
+- Preview with `apply --dry-run` on either platform. Add `--json` for structured output.
+- Filter Windows plans by category and generate PowerShell and Bash completion scripts.
+- Android `plan` and `apply` now support `--profile minimal` for preinstalled ads and analytics and repeatable `--category` filters.
+
+### Fixed
+
+- Prevent unsupported console characters from interrupting CLI reviews on legacy Windows terminals.
+
 ## [1.3.1] - 2026-12-25
 
 - Automate version updates, checks, Windows packaging and verified GitHub releases with a manual Release workflow.

@@ -1,22 +1,43 @@
 $ android plan
 exit 0
 --- stdout
-Device: Samsung SM-G991B (Android 14) [SERIAL1]
-Profile: safe
+Windows · samsung samsung SM-G991B · Android 14 (SDK 34) ·  · carrier not reported
+6 apps for user 0.
+Charge above 50% and back up important data first.
+Full package details in <SESSION>/review.md
+† Undo cannot restore this app. Reinstall it from Play Store.
+Only A is selected by go. Removing an app can sign you out. Data is kept by default.
+UAD-ng unavailable. Local ratings are unverified. Remote dependency checks unavailable.
+No eligible Glance feed. Checked names, descriptions and com.glance.internet, com.glance.lockscreenM, com.inmobi.weather, com.inmobi.installer, com.miui.android.fashiongallery, com.mfashiongallery.emag, com.heytap.pictorial, com.haokan.pictorial, com.vivo.magazine, com.transsion.magazineservice.hios, com.transsion.magazineservice.xos, com.huawei.magazine, com.hihonor.magazine, com.taboola.mip, com.taboola.scoop, com.samsung.android.dynamiclock
 
-Will remove (2):
-  [safe] com.facebook.katana - Facebook
-         Preinstalled social app; OS features do not depend on it.
-         Undo: automatic restore available
-  [safe] com.facebook.appmanager - Facebook App Manager
-         Background updater/installer for preinstalled Facebook apps; safe to remove with them.
-         Undo: automatic restore available
+Lock-screen feeds, ads and stores (1)
+Ads and promos
+A1  Facebook App Manager (AI) [uninstall] Ad service or promotional installer. Offers may stop.
 
-Won't remove (3):
-  [safe] com.netflix.mediaclient - Netflix: not preinstalled - select it with --only
-  [advanced] com.google.android.apps.photos - Google Photos: advanced rating - use --profile advanced
-  [never] com.google.android.gms - Google Play services: protected core package
+Recommended (1)
+Check these first · R1 Facebook
+Games and partner apps
+R1  Facebook (AI) [uninstall] Partner preload. You lose the app and may need to sign in again.
 
-Plan: 2 to remove, 3 skipped. Nothing has been changed.
-Review the list, then run: debloat android apply
+Advanced (0)
+
+Expert (0)
+
+Probably yours · not suggested (1)
+P1  Netflix † (AI) [uninstall] You may use this app. Reinstallation may require signing in again.
+
+Optional background limits (1)
+Notifications may arrive late or only when you open the app.
+C1  Netflix † (AI) [background] Background updates and notifications may arrive late.
+
+Kept for safety (3)
+Android, Google Photos, Google Play services
+Protected roles · com.google.android.apps.photos
+O1  Optimize apps now (5–20 minutes, may warm phone). Verify entries · not measured
+O2  Speed-compile up to ten named packages. Uses extra storage.
+
+Choose go for A, go + all Recommended, go except A2, or specific IDs like R1 + V2 + C1.
+Use P numbers individually. For O2 add package names separated by spaces. Optional suffix · if refused: disable, restrict or leave. Enter cancel to stop.
+Read-only preview. Nothing has been changed.
+Start a fresh review with debloat android apply
 --- stderr

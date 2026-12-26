@@ -206,3 +206,11 @@ kbd { font: inherit; margin: 0 3px; padding: 1px 4px; border-radius: 4px; backgr
   .group summary span { width: 100%; order: 2; }
   button { min-height: 44px; }
 }
+
+.guide-copy { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; margin-block: 16px; }
+.guide-app { display: flex; gap: 14px; padding: 14px 18px; align-items: center; overflow-wrap: anywhere; }
+.guide-app input { width: 20px; height: 20px; flex: none; }
+.guide-app small { display: block; color: var(--secondary); margin-top: 4px; }
+[data-screen="android"] details, [data-screen="android"] > label { display: block; margin: 18px 0; }
+[data-screen="android"] summary { cursor: pointer; color: var(--blue); }
+[data-screen="android"] select { font: inherit; color: var(--ink); background: var(--surface); padding: 6px; }

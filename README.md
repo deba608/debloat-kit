@@ -87,11 +87,18 @@ debloat --version
 debloat ui
 ```
 
-This opens a page where you choose apps, review the list, remove them, and bring them back from History. It follows the same safety rules as the commands below. Only this PC can reach the page, and Debloat Kit closes by itself about two minutes after you close it. Choose **Use this PC** or [connect a phone](docs/android.md#android-in-the-browser). Check the serial number when several phones are connected.
+This opens a page where you choose apps, review the list, remove them, and bring them back from History. It follows the same safety rules as the commands below. Only this PC can reach the page, and Debloat Kit closes by itself about two minutes after you close it. Choose **Use this PC** or [connect a phone](docs/android.md#android-in-the-browser). If several phones have the same model, disconnect the others before selecting one.
 
 If ADB is missing, choose **Set up Android** and review the Android SDK license and choose **Agree and install ADB** to download and verify Google Platform-Tools for your user account. You can also choose **Set up manually** to use an existing installation.
 
-### Android in 30 seconds
+### Android guided review
+
+The current source uses the same Android review in the CLI and browser. Existing release binaries may predate this workflow. Android checks user 0, essential roles, device management and the UAD-ng list. Only Group A starts selected. Check the review before approving any changes. The CLI rejects unattended Android `--yes`.
+
+**Keep data** is the default for each round. Choose **Delete data and apply** in the browser or enter `delete data` at confirmation only if you want to erase data and cache for all uninstalls in this round. Rollback cannot recover deleted data. Downloaded apps may need reinstallation even when you keep data.
+
+Each session stores a review, measurements, change log, rollback scripts and final report under the private Debloat Kit home folder. Keep the raw files private. To recover, run the numbered rollback script with the phone identifier from `adb devices`. See the [Android guide](docs/android.md) for details.
+
 
 1. Enable **Developer options → USB debugging** on the phone, plug it in, and accept the **Allow USB debugging?** prompt.
 2. Make sure `adb devices` lists your phone as `device` (install [Platform-Tools](https://developer.android.com/tools/releases/platform-tools) if needed).
@@ -102,7 +109,7 @@ debloat android doctor
 debloat android scan
 debloat android plan --profile safe
 debloat android apply              # asks you to type 'apply'
-debloat android restore --all      # undo everything recorded for this device
+debloat android restore --all      # restore recorded system app uninstalls
 ```
 
 Full walkthrough (drivers, wireless ADB, no-PC use, manual commands, troubleshooting): **[docs/android.md](docs/android.md)**
@@ -128,6 +135,7 @@ Full walkthrough (manual PowerShell, OEM trials like McAfee/Norton, all-users re
 
 - **Android**
   - 68 catalog packages: 32 `safe`, 25 `advanced`, 2 `unsafe`, 9 `never` (AOSP/Google, Samsung, Xiaomi, plus common preloads from Meta, Microsoft, Google, Amazon, Netflix, Spotify, LinkedIn).
+  - Preview preinstalled ads and analytics with `debloat android plan --profile minimal`. Filter by category with `debloat android plan --category media --category social`.
   - ADB wrapper with fallbacks (`pm uninstall` → `cmd package uninstall`; `cmd package install-existing` → `pm install-existing`).
   - Works over USB or wireless debugging (Android 11+).
 - **Windows**
@@ -137,6 +145,7 @@ Full walkthrough (manual PowerShell, OEM trials like McAfee/Norton, all-users re
   - Store restores use `winget --source msstore` when a product ID is recorded (19 Store apps have one); otherwise you get a Store search link.
 - **Shared**
   - `doctor`, `scan`, `plan`, `apply`, `restore`.
+  - `apply --dry-run` previews the plan. Repeat `--category` to combine categories on either platform.
   - `--profile safe|advanced`, `--only ID`, `--exclude ID`, `--json` on `scan`/`plan`.
   - Confirmation prompt before any change, backup written before the first removal, state recorded after each app.
   - Unit tests that run without a phone, and Windows tests that run without touching a real PC.
@@ -284,10 +293,10 @@ Maintainers can [run the Release workflow](https://github.com/deba608/debloat-ki
 - [x] Local browser UI for Windows, `debloat ui` ([plan](docs/superpowers/plans/2026-12-25-local-ui.md))
 - [x] Android phones in the browser UI
 - [x] [Windows executable build](docs/packaging.md) that opens the UI without installing Python
-- [ ] Validate real removal and restore on test devices
-- [ ] Android `--profile minimal` and per-category filters
-- [ ] Windows deprovisioning option (`--all-users`) with an explicit admin warning
-- [ ] Optional `--dry-run` alias and shell completion
+- [x] Validate real removal and restore on test devices ([validation record](docs/validation-android-workflow.md))
+- [x] Android `--profile minimal` and per-category filters
+- [x] [Separate safety design for Windows all-users operations](docs/superpowers/specs/2026-12-26-windows-all-users-safety.md) (proposal only, outside the current CLI)
+- [x] [Read-only `apply --dry-run` and PowerShell/Bash completion](docs/guide.md#preview-and-shell-completion)
 - [x] Tagged release and changelog ([v1.3.1](https://github.com/deba608/debloat-kit/releases/tag/v1.3.1))
 
 ---

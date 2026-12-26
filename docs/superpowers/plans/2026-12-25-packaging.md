@@ -14,8 +14,9 @@
 - [x] Implement `tools/launcher.py` and `tools/build.ps1`. Run the unit suite and build with onefile, windowed and collect-data for debloat. Run the frozen self-test outside the checkout and write the checksum only on success.
 - [x] Document normal launch, checksum verification, SmartScreen and troubleshooting. Confirm the executable digest and the Windows GUI subsystem.
 
-### Before publishing
+### Release artifacts and device validation
 
-- [ ] On a disposable Windows VM without Python, open the executable as a standard user, remove one expendable catalog app and restore it. Record the app, OS and result.
-- [ ] With an authorized test phone and backups, check the serial, remove one unneeded system app, restore it and verify calls and messages after restart. Record model, Android version and result.
-- [ ] After both checks and release approval, build from the release commit, repeat the checks on the final binary and attach DebloatKit.exe and DebloatKit.exe.sha256 to its matching GitHub release. Compare the downloaded file with the checksum.
+- [x] User confirmed completion. On a disposable Windows VM without Python, open the executable as a standard user, remove one expendable catalog app and restore it. Record the app, OS and result.
+- [x] OPPO CPH2363 Android 14 removal and restore verified. User confirmed post-restart checks. With an authorized test phone and backups, check the serial, remove one unneeded system app, restore it and verify calls and messages after restart. Record model, Android version and result.
+- [x] Verify the published [v1.3.1 assets](https://github.com/deba608/debloat-kit/releases/tag/v1.3.1). The downloaded DebloatKit.exe matches DebloatKit.exe.sha256 and GitHub's SHA-256 digest, `f920c97d1b73c4071d401769db35bd2379e4c15169f1181a463881f9273e183a`.
+- [ ] Repeat both device checks on the final candidate before the next release. Record its version and digest with the results.

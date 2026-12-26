@@ -1,6 +1,7 @@
 """Optional browser check. Run python -m tests.browser_smoke with Playwright and Chrome installed."""
 
 from contextlib import ExitStack
+from unittest.mock import patch
 import os
 import tempfile
 import threading
@@ -23,6 +24,7 @@ def check(browser, mode, expected):
                   installer=lambda: setattr(phone, "available", True))
         with make_server(session, api) as server, ExitStack() as cleanup:
             cleanup.callback(server.shutdown)
+            cleanup.enter_context(patch("debloat.android.guided.load_uad",return_value={}))
             threading.Thread(target=server.serve_forever, daemon=True).start()
             page = browser.new_page(viewport={"width": 360, "height": 780})
             page.set_default_timeout(5000)
@@ -50,49 +52,43 @@ def check(browser, mode, expected):
                 click("Save folder and check")
                 see("Enter the full path to the Platform-Tools")
                 click("Agree and install ADB")
-                see("Use phone SERIAL1")
-            if mode in ("before", "stale", "unplug"):
-                click("Use phone SERIAL1")
-                see("2 selected")
-                if mode == "before":
-                    phone.system.clear()
-                    click("Review removal")
-                    see("0 selected")
-                elif mode == "stale":
-                    click("Review removal")
-                    see("Remove 2 apps")
-                    phone.system.clear()
-                    click("Remove 2 apps")
-                    see("0 selected")
-                else:
-                    phone.device_list = []
-                    click("Review removal")
-                    see("Reconnect and unlock")
-                assert not phone.uninstall_calls
-            if mode in ("two", "disconnect"):
-                click("Use phone SERIAL1")
-                see("You may have installed this yourself")
-                assert page.locator("input:checked").count() == 2
+                see("Use phone")
+            if mode in ("before","stale","unplug","two","disconnect"):
+                page.get_by_role("button", name="Use phone", exact=True).last.click()
+                see("Review Android apps")
+                assert not page.get_by_text("SERIAL1").count()
+                assert page.locator("input:checked").count()==1
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-                if mode == "two":
-                    click("Clear")
-                    click("Devices")
-                    click("Use phone SERIAL2")
-                    see("2 selected")
-                click("Review removal")
-                see("SERIAL2" if mode == "two" else "SERIAL1")
-                click("Remove 2 apps")
-                if mode == "two":
-                    see("Restart the phone")
-                    page.reload()
-                    click("Restore removed apps")
-                    see("Restored 2 of 2 apps")
-                    assert len(phone.install_calls) == 2
-                    click("Devices")
-                    click("Use this PC")
-                    see("Choose apps to remove")
+                if mode=="before":
+                    phone.system.clear()
+                click("Review changes")
+                see("Confirm changes")
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                erase = page.get_by_role("checkbox", name="Permanently delete data and cache", exact=False)
+                assert not erase.is_checked()
+                erase.check()
+                see("Delete data and apply")
+                erase.uncheck()
+                if mode=="stale":
+                    phone.system.clear()
+                if mode=="unplug":
+                    phone.device_list=[]
+                click("Apply and keep data")
+                if mode=="two":
+                    see("Restart your phone")
+                    click("Restart now")
+                    click("Checks passed")
+                    see("Your Android report")
+                    click("Finish")
+                    click("History")
+                    click("Restore all 1")
+                    see("Restored 1 of 1")
+                    assert len(phone.install_calls)==1
+                elif mode=="disconnect":
+                    see("Phone disconnected")
                 else:
-                    see("device was disconnected")
+                    see("Stopped.")
+                    assert not phone.uninstall_calls
             page.close()
         print(mode, "OK")
 
@@ -103,7 +99,6 @@ if __name__ == "__main__":
         for mode, expected in [("before", "Use phone"), ("stale", "Use phone"), ("unplug", "Use phone"),
                                ("missing", "ADB was not found"), ("empty", "No phone detected"),
                                ("unauthorized", "Phone unauthorized"), ("offline", "Phone is offline"),
-                               ("two", "Multiple phones"), ("disconnect", "Use phone SERIAL1")]:
+                               ("two", "Multiple phones"), ("disconnect", "Use phone")]:
             check(browser, mode, expected)
         browser.close()
-

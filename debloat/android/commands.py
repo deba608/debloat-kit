@@ -6,14 +6,13 @@ import json
 
 from .. import __version__
 from .. import state as state_store
-from .. import undo
 from ..catalog import RATING_ORDER
-from ..engine import AndroidBackend, Event, RunInterrupted, run_apply, run_restore
+from ..engine import AndroidBackend, Event, run_restore
 from ..errors import DebloatError
 from ..hints import apply_command
 from .adb import Adb, AdbError, Device
-from .catalog import AndroidPackage, by_package, load_catalog
-from .planner import Candidate, build_plan, undo_status
+from .catalog import by_package, load_catalog
+from .guided import prepare, review_text, session_folder, workflow
 
 
 class CliError(DebloatError):
@@ -30,32 +29,29 @@ def resolve_device(adb: Adb, serial: str | None = None) -> Device:
     if not devices:
         raise AdbError(
             "No Android device found. Connect your phone with USB debugging enabled, "
-            "then run 'debloat android doctor'."
+            "use a data cable and File transfer mode, then run debloat android doctor."
         )
     if serial:
         matches = [device for device in devices if device.serial == serial]
         if not matches:
-            known = ", ".join(f"{device.serial} ({device.state})" for device in devices)
-            raise AdbError(f"Device '{serial}' is not connected. Connected devices: {known}")
+            raise AdbError("Selected device is not connected.")
         device = matches[0]
     else:
-        ready = [item for item in devices if item.state == "device"]
         if len(devices) == 1:
             device = devices[0]
-        elif len(ready) == 1:
-            device = ready[0]
         else:
-            listing = ", ".join(f"{item.serial} ({item.state})" for item in devices)
-            raise AdbError(f"Multiple devices connected: {listing}. Choose one with --device SERIAL.")
+            raise AdbError(
+                "Multiple devices connected. Choose one with --device SERIAL or disconnect the others."
+            )
     if device.state == "unauthorized":
         raise AdbError(
-            f"Device {device.serial} is unauthorized. Unlock the phone and accept the "
+            "Device is unauthorized. Unlock the phone and accept the "
             "'Allow USB debugging?' prompt, then retry."
         )
     if device.state == "offline":
-        raise AdbError(f"Device {device.serial} is offline. Replug the USB cable, or run 'adb kill-server' and retry.")
+        raise AdbError("Device is offline. Replug the USB cable, or run 'adb kill-server' and retry.")
     if device.state != "device":
-        raise AdbError(f"Device {device.serial} is not ready (state: {device.state}).")
+        raise AdbError(f"Device is not ready (state: {device.state}).")
     return adb.hydrate(device)
 
 
@@ -64,7 +60,9 @@ def cmd_doctor(args) -> int:
     print(f"Debloat Kit {__version__} - Android")
     if not adb.available:
         print("[FAIL] ADB not found.")
-        print("       Install Android SDK Platform-Tools and add it to PATH, or set the ADB environment variable.")
+        print(
+            "       Install Android SDK Platform-Tools and add it to PATH, or set the ADB environment variable."
+        )
         return 1
     print(f"[ OK ] ADB: {adb.executable}")
     try:
@@ -84,16 +82,16 @@ def cmd_doctor(args) -> int:
                 "unauthorized": "accept the USB debugging prompt on the phone",
                 "offline": "replug the cable or run 'adb kill-server'",
             }.get(device.state, "reconnect the device")
-            print(f"[FAIL] {device.serial}: {device.state} ({hint})")
+            print(f"[FAIL] {device.state} ({hint})")
             healthy = False
             continue
         try:
             info = adb.hydrate(device)
         except AdbError as exc:
-            print(f"[FAIL] {device.serial}: {exc}")
+            print(f"[FAIL] {exc}")
             healthy = False
             continue
-        print(f"[ OK ] {info.serial}: {info.label}")
+        print(f"[ OK ] {info.label}")
     return 0 if healthy else 1
 
 
@@ -129,7 +127,7 @@ def cmd_scan(args) -> int:
         )
         return 0
 
-    print(f"Device: {device.label} [{device.serial}]")
+    print(f"Device: {device.label}")
     if args.all:
         print(f"Installed packages: {len(rows)}")
     else:
@@ -148,158 +146,62 @@ def cmd_scan(args) -> int:
     return 0
 
 
-def _load_plan_data(adb: Adb, args) -> tuple[Device, list[Candidate], set[str]]:
-    device = resolve_device(adb, args.device)
-    installed = adb.installed_packages(device.serial)
-    system = adb.system_packages(device.serial)
-    entries = load_catalog()
-    catalog = by_package(entries)
-    only = list(dict.fromkeys(args.only or []))
-    unknown = sorted(pkg for pkg in only if pkg not in catalog)
+def _start(args):
+    available = {entry.category for entry in load_catalog()}
+    unknown = set(args.category or ()) - available
     if unknown:
-        raise CliError(
-            "Unknown package(s) in --only: "
-            + ", ".join(unknown)
-            + ". Only packages from the catalog can be planned or applied."
-        )
-    candidates = build_plan(
-        entries,
-        installed,
-        profile=args.profile,
-        oem=device.oem,
-        only=set(only) if only else None,
-        exclude=set(args.exclude or []),
-        system=system,
-    )
-    return device, candidates, system
-
-
-def _candidate_dict(candidate: Candidate, system: set[str]) -> dict:
-    entry = candidate.entry
-    return {
-        "package": entry.package,
-        "name": entry.name,
-        "vendor": entry.vendor,
-        "category": entry.category,
-        "rating": entry.rating,
-        "reason": entry.reason,
-        "undo": undo_status(entry.package, system),
-        "planned": candidate.planned,
-        "skip_reason": candidate.skip_reason or None,
-    }
-
-
-def _print_undo(package: str, system: set[str]) -> None:
-    print(f"         Undo: {undo.LABELS[undo_status(package, system)]}")
-
-
-def _print_plan(planned: list[Candidate], candidates: list[Candidate], system: set[str]) -> None:
-    print(f"\nWill remove ({len(planned)}):")
-    if not planned:
-        print("  (nothing)")
-    for candidate in planned:
-        entry = candidate.entry
-        print(f"  [{entry.rating}] {entry.package} - {entry.name}")
-        print(f"         {entry.reason}")
-        _print_undo(entry.package, system)
-
-    skipped = [item for item in candidates if not item.planned and item.skip_reason != "not selected"]
-    not_selected = sum(1 for item in candidates if not item.planned and item.skip_reason == "not selected")
-    print(f"\nWon't remove ({len(skipped) + not_selected}):")
-    if not skipped and not not_selected:
-        print("  (nothing)")
-    for candidate in skipped:
-        entry = candidate.entry
-        print(f"  [{entry.rating}] {entry.package} - {entry.name}: {candidate.skip_reason}")
-    if not_selected:
-        print(f"  ({not_selected} package(s) not selected by --only)")
+        raise CliError("Unknown --category: " + ", ".join(sorted(unknown)))
+    adb = get_adb()
+    return adb, resolve_device(adb, args.device), session_folder()
 
 
 def cmd_plan(args) -> int:
-    adb = get_adb()
-    device, candidates, system = _load_plan_data(adb, args)
-    planned = [item for item in candidates if item.planned]
-    skipped = [item for item in candidates if not item.planned]
-
+    adb, device, folder = _start(args)
+    info, data, rows = prepare(adb, device, folder, args)
     if args.json:
         print(
             json.dumps(
-                {
-                    "platform": "android",
-                    "device": device.to_dict(),
-                    "profile": args.profile,
-                    "planned": [_candidate_dict(item, system) for item in planned],
-                    "skipped": [_candidate_dict(item, system) for item in skipped],
-                },
+                dict(
+                    platform="android",
+                    device=device.to_dict(),
+                    profile=args.profile,
+                    categories=sorted(set(args.category or ())),
+                    planned=[r for r in rows if r["code"].startswith("A")],
+                    skipped=[r for r in rows if not r["code"].startswith("A")],
+                ),
                 indent=2,
             )
         )
-        return 0
-
-    print(f"Device: {device.label} [{device.serial}]")
-    print(f"Profile: {args.profile}")
-    _print_plan(planned, candidates, system)
-    print(f"\nPlan: {len(planned)} to remove, {len(skipped)} skipped. Nothing has been changed.")
-    if planned:
-        print(f"Review the list, then run: {apply_command('android', args)}")
+    else:
+        print(review_text(info, data, rows, folder))
+        print("Read-only preview. Nothing has been changed.")
+        print("Start a fresh review with " + apply_command("android", args))
     return 0
 
 
 def cmd_apply(args) -> int:
-    adb = get_adb()
-    device, candidates, system = _load_plan_data(adb, args)
-    planned = [item for item in candidates if item.planned]
-
-    print(f"Device: {device.label} [{device.serial}]")
-    print(f"Profile: {args.profile}")
-    if not planned:
-        print("Nothing to remove. No installed catalog packages match this profile.")
-        return 0
-
-    print(f"\nPlanned removals ({len(planned)}):")
-    for candidate in planned:
-        entry = candidate.entry
-        print(f"  - {entry.package} ({entry.name}, {entry.rating})")
-        _print_undo(entry.package, system)
-    print("\nThese packages will be uninstalled for user 0 only. The system partition is not touched.")
-    print("Restore later with 'debloat android restore --all'.")
-
-    if not args.yes:
-        try:
-            answer = input("\nType 'apply' to continue: ").strip().lower()
-        except EOFError:
-            answer = ""
-        if answer != "apply":
-            print("Aborted. Nothing was changed.")
-            return 1
-
-    def show(event: Event) -> None:
-        if event.type == "started":
-            print()
-        elif event.status == "removed":
-            print(f"[removed] {event.app_id} ({event.name})")
-        elif event.status == "failed":
-            print(f"[failed]  {event.app_id}: {event.message}")
-
-    ids = [item.entry.package for item in planned]
+    if args.yes:
+        raise CliError("Android requires fresh approval. Omit --yes and review the selected apps.")
+    adb, device, folder = _start(args)
+    print(f"Session files in {folder}")
+    run = workflow(adb, device, folder, args)
     try:
-        result = run_apply(AndroidBackend(adb, device), ids, args.profile, show)
-    except RunInterrupted as exc:
-        stopped = exc.result
-        print(f"\nStopped. {len(stopped.not_attempted)} package(s) not attempted. Backup: {stopped.backup_path}")
-        raise
-    if result.stopped == "disconnected":
-        print("\nPhone disconnected. Reconnect it, then run the command again.")
-
-    print(f"\nRemoved {len(result.done)} of {len(planned)} package(s).")
-    if result.not_attempted:
-        print(f"{len(result.not_attempted)} package(s) not attempted.")
-    print(f"Backup: {result.backup_path}")
-    if result.failed:
-        print(f"{len(result.failed)} removal(s) failed. Review the messages above.")
+        step = next(run)
+        while True:
+            print(step["text"])
+            choices = " / ".join(step["choices"]) or "Your selection"
+            reply = input(choices + " > ").strip()
+            step = run.send(reply)
+    except EOFError:
+        print("Aborted. No further changes.")
         return 1
-    print("Reboot the phone and test calls, SMS, camera, Wi-Fi, mobile data, Bluetooth, and notifications.")
-    return 0
+    except StopIteration as end:
+        print(end.value)
+        return int(not str(end.value).startswith("When you are finished"))
+    except OSError as exc:
+        raise CliError(f"Stopped. Check session files in {folder}. {exc}") from exc
+    finally:
+        run.close()
 
 
 def cmd_restore(args) -> int:
@@ -311,11 +213,13 @@ def cmd_restore(args) -> int:
 
     if args.list:
         if not removed:
-            print(f"No removals recorded for {device.serial}.")
+            print("No removals recorded for this phone.")
             return 0
-        print(f"Removals recorded for {device.serial}:")
+        print("Removals recorded for this phone:")
         for item in removed:
-            print(f"  {item['package']} ({item.get('name', '')}, removed {item.get('removed_at', 'unknown')})")
+            print(
+                f"  {item['package']} ({item.get('name', '')}, removed {item.get('removed_at', 'unknown')})"
+            )
         return 0
 
     if args.packages:
@@ -326,6 +230,8 @@ def cmd_restore(args) -> int:
         backup = state_store.load_backup(args.backup)
         if backup.get("platform") not in (None, "android"):
             raise CliError(f"{args.backup} is a {backup.get('platform')} backup, not an Android backup.")
+        if backup.get("device_id") != device.serial:
+            raise CliError("That backup belongs to a different phone. Connect the original device.")
         targets = [item["package"] for item in backup.get("removed", []) if item.get("package")]
     elif args.all:
         targets = [item["package"] for item in removed]
@@ -338,7 +244,7 @@ def cmd_restore(args) -> int:
 
     def show(event: Event) -> None:
         if event.type == "started":
-            print(f"Device: {device.label} [{device.serial}]")
+            print(f"Device: {device.label}")
         elif event.status == "already_installed":
             print(f"[already installed] {event.app_id}")
         elif event.status == "restored":

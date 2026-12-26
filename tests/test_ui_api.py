@@ -112,9 +112,16 @@ class PhoneTests(ApiTestCase):
     def test_phone_restore(self):
         ids = ["com.facebook.katana"]
         review = self.ok("/api/review", **self.target, ids=ids)
-        self.ok("/api/apply", review_id=review["review_id"])
-        self.assertFalse(self.finish()["error"])
-        self.assertEqual(self.finish()["target"]["device_id"], "SERIAL1")
+        self.fails(409,"/api/apply",review_id=review["review_id"])
+        with patch("debloat.android.guided.load_uad", return_value={}):
+            page = self.ok("/api/android", **self.target)
+            step = page["step"]
+            page = self.ok("/api/android", step=step, reply="R1")
+            self.fails(409,"/api/android",step=step,reply="delete data")
+            self.assertFalse(self.adb.uninstall_calls)
+            for answer in ("apply","restart","ok","no"):
+                page = self.ok("/api/android",step=page["step"],reply=answer)
+            self.assertEqual(page["kind"],"done")
         self.assertEqual(self.adb.uninstall_calls, ids)
         self.ok("/api/restore", **self.target, ids=ids)
         self.assertFalse(self.finish()["error"])

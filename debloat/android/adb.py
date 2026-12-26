@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -40,7 +41,6 @@ class Device:
 
     def to_dict(self) -> dict:
         return {
-            "serial": self.serial,
             "manufacturer": self.manufacturer,
             "model": self.model,
             "android": self.android,
@@ -54,10 +54,13 @@ def parse_devices(output: str) -> list[Device]:
         line = raw.strip()
         if not line or line.startswith("*") or line.lower().startswith("list of devices"):
             continue
-        # Wireless serials can contain spaces; adb separates the state with a tab.
-        parts = line.rsplit("\t", 1) if "\t" in line else line.rsplit(None, 1)
-        if len(parts) == 2:
-            devices.append(Device(serial=parts[0].strip(), state=parts[1].strip()))
+        # With -l the transport state precedes the product and transport metadata.
+        match = re.match(
+            r"^(.+?)\s+(device|unauthorized|offline|recovery|sideload|bootloader|no permissions)(?:\s+.*)?$",
+            line,
+        )
+        if match:
+            devices.append(Device(serial=match[1], state=match[2]))
     return devices
 
 
@@ -66,7 +69,7 @@ def parse_package_list(output: str) -> set[str]:
     for raw in output.splitlines():
         line = raw.strip()
         if line.startswith("package:"):
-            name = line[len("package:"):].strip()
+            name = line[len("package:") :].strip()
             if name:
                 packages.add(name)
     return packages
@@ -76,11 +79,32 @@ def find_adb() -> str | None:
     env = os.environ.get("ADB")
     if env:
         return env
-    return settings.adb_path(settings.load().get("adb_folder")) or shutil.which("adb")
+    configured = settings.adb_path(settings.load().get("adb_folder")) or shutil.which("adb")
+    if configured:
+        return configured
+    from pathlib import Path
+
+    home = Path.home()
+    folders = [
+        Path("C:/platform-tools"),
+        home / "AppData/Local/Android/Sdk/platform-tools",
+        home / "Downloads/platform-tools",
+        home / "Desktop/platform-tools",
+        home / "Library/Android/sdk/platform-tools",
+        home / "Android/Sdk/platform-tools",
+    ]
+    return next(
+        (str(f / "adb.exe") for f in folders if os.name == "nt" and (f / "adb.exe").is_file()),
+        next((str(f / "adb") for f in folders if os.name != "nt" and (f / "adb").is_file()), None),
+    )
 
 
 def _combined(proc: subprocess.CompletedProcess) -> str:
-    return ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()
+    return "\n".join(
+        line
+        for line in ((proc.stdout or "") + "\n" + (proc.stderr or "")).splitlines()
+        if not line.startswith("* daemon ")
+    ).strip()
 
 
 class Adb:
@@ -106,7 +130,9 @@ class Adb:
             proc = subprocess.run(
                 [self.executable, *args],
                 capture_output=True,
-                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" and getattr(sys, "frozen", False) else 0,
+                creationflags=subprocess.CREATE_NO_WINDOW
+                if os.name == "nt" and getattr(sys, "frozen", False)
+                else 0,
                 text=True,
                 encoding="utf-8",
                 errors="replace",
@@ -115,10 +141,12 @@ class Adb:
         except OSError as exc:
             raise AdbError(f"Could not run adb at '{self.executable}'.") from exc
         except subprocess.TimeoutExpired as exc:
-            raise AdbError(f"ADB command timed out: adb {' '.join(args)}") from exc
+            raise AdbError("ADB command timed out") from exc
         if check and proc.returncode != 0:
             message = (proc.stderr or proc.stdout or "").strip()
-            raise AdbError(message or f"adb {' '.join(args)} failed with exit code {proc.returncode}")
+            if args[0] == "-s":
+                message = message.replace(args[1], "[device]")
+            raise AdbError(message or f"ADB failed with exit code {proc.returncode}")
         return proc
 
     def version(self) -> str:
@@ -126,10 +154,10 @@ class Adb:
         return lines[0] if lines else "unknown"
 
     def devices(self) -> list[Device]:
-        return parse_devices(self.run("devices").stdout)
+        return parse_devices(self.run("devices", "-l").stdout)
 
     def shell(self, serial: str, *args: str, check: bool = True) -> subprocess.CompletedProcess:
-        return self.run("-s", serial, "shell", *args, check=check)
+        return self.run("-s", serial, "shell", " ".join(args), check=check)
 
     def hydrate(self, device: Device) -> Device:
         def prop(name: str) -> str:
@@ -150,27 +178,16 @@ class Adb:
         return parse_package_list(self.shell(serial, "pm", "list", "packages", "-s", "--user", "0").stdout)
 
     def uninstall_user(self, serial: str, package: str) -> tuple[bool, str]:
+        if not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_.]*", package):
+            raise AdbError("Invalid Android package")
         proc = self.shell(serial, "pm", "uninstall", "-k", "--user", "0", package, check=False)
         message = _combined(proc)
-        if proc.returncode == 0 and "success" in message.lower():
-            return True, message
-        fallback = self.shell(serial, "cmd", "package", "uninstall", "-k", "--user", "0", package, check=False)
-        fallback_message = _combined(fallback)
-        if fallback.returncode == 0 and "success" in fallback_message.lower():
-            return True, fallback_message
-        return False, fallback_message or message or "uninstall failed"
+        return proc.returncode == 0 and message == "Success", message or "uninstall failed"
 
     def install_existing(self, serial: str, package: str) -> tuple[bool, str]:
-        attempts = (
-            ("cmd", "package", "install-existing", "--user", "0", package),
-            ("pm", "install-existing", "--user", "0", package),
-        )
-        last = ""
-        for args in attempts:
-            proc = self.shell(serial, *args, check=False)
-            message = _combined(proc)
-            low = message.lower()
-            if proc.returncode == 0 and not any(word in low for word in ("failure", "error", "exception", "not installed")):
-                return True, message
-            last = message
-        return False, last or "reinstall failed"
+        if not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_.]*", package):
+            raise AdbError("Invalid Android package")
+        proc = self.shell(serial, "cmd", "package", "install-existing", "--user", "0", package, check=False)
+        message = _combined(proc)
+        ok = proc.returncode == 0 and bool(re.search(r"installed for user:? 0|^Success$", message, re.I))
+        return ok and "not installed" not in message.lower(), message or "reinstall failed"

@@ -99,7 +99,7 @@ export function device(state, actions) {
     const phone = item.platform === "android";
     const title = phone ? "Android phone" : "This PC";
     const titleText = phone && item.ready ? item.label : title;
-    const description = phone ? (item.device_id || "") : [item.label, item.detail].filter(Boolean).join(" · ");
+    const description = phone ? (item.detail || "") : [item.label, item.detail].filter(Boolean).join(" · ");
     const status = item.ready ? (phone ? "Connected" : "Ready") : item.setup ? "Setup required" : "Not connected";
     const setupButton = item.setup && !state.setupOpen;
     return h("section", { class: "choice panel" },
@@ -108,7 +108,7 @@ export function device(state, actions) {
       h("span", { class: item.ready ? "status ready" : "status" }, status),
       description ? h("p", {}, description) : "",
       item.problem ? h("p", {}, h("strong", {}, item.problem), item.automatic ? "" : " " + item.fix) : "",
-      item.ready ? button(phone ? "Use phone " + item.device_id : "Use this PC", () => actions.choose(item), "main") : "",
+      item.ready ? button(phone ? "Use phone" : "Use this PC", () => actions.choose(item), "main") : "",
       setupButton ? button("Set up Android", actions.setup, "secondary") : "",
     );
   };
@@ -412,4 +412,73 @@ export function history(state, actions) {
       h("div", { class: "actions" }, button(`Restore all ${restorable.length}`, () => actions.restore(restorable), "main")),
     ],
   };
+}
+
+// A step is issued once by the server. Never persist Android choices across reviews.
+export function android({ page }, actions) {
+  const titles = { retry: "Check disabled apps", optimize: "Optimize apps", review: "Review Android apps", confirm: "Confirm changes", refused: "Apps that declined changes",
+    restart: "Restart your phone", health: "Check your phone", manual: "Finish in Settings",
+    report: "Your Android report", done: "Session ended" };
+  const labels = { retry: "Retry once", apply: "Apply", "delete data": "Delete data and apply", cancel: "Cancel",
+    restart: "Restart now", stop: "Stop here", ok: "Checks passed", "undo tier": "Undo latest group", undo: "Undo this round", done: "Done", yes: "Review more apps", no: "Finish" };
+  const view = [intro(titles[page.kind])];
+  const bar = [];
+  const prose = (text) => h("div", { class: "guide-copy" }, text);
+  if (page.kind === "review") {
+    view.push(prose(page.intro));
+    if (page.issue) view.push(note("Check your choices", page.issue, true));
+    const boxes = [];
+    const groups = { A: "Lock-screen feeds, ads and stores", R: "Recommended", V: "Advanced",
+      E: "Expert", P: "Probably yours · not suggested", C: "Background restrictions", K: "Kept for safety" };
+    for (const [key, title] of Object.entries(groups)) {
+      const rows = page.rows.filter((row) => row.code.startsWith(key));
+      if (!rows.length) continue;
+      const list = rows.map((r) => {
+        const box = h("input", { type: "checkbox", checked: key === "A", disabled: key === "K" });
+        boxes.push([box, r.code]);
+        const flags = (r.downloaded ? " †" : "") + (r.disabled ? " · already off" : "");
+        return h("li", {}, h("label", { class: "guide-app" }, box, h("span", {},
+          h("strong", {}, r.code + "  " + r.name + flags + " · " + r.action),
+          h("small", {}, r.reason), h("small", {}, r.package + " · " + r.source))));
+      });
+      const first = rows.filter((r) => r.check).map((r) => r.code).join(", ");
+      const content = group(title + " (" + rows.length + ")", key === "R" ? "Check these first · " + (first || "none") : "", list);
+      view.push(key === "K" ? h("details", {}, h("summary", {}, "Kept for safety (" + rows.length + ")"), content) : content);
+    }
+    view.push(h("details", {}, h("summary", {}, "Full review and optimization options"), prose(page.text)));
+    const extra = h("input", { type: "text", placeholder: "O1 or O2 followed by package names", "aria-label": "Optional optimization" });
+    if (page.sdk >= 24) view.push(h("label", {}, "Optional optimization", extra));
+    const fallback = h("select", {}, ...["ask", "leave", "disable", "restrict"].map((x) => h("option", { value: x }, x)));
+    view.push(h("label", {}, "If the phone refuses a change ", fallback));
+    bar.push(button("Cancel", () => actions.answer("cancel")), button("Review changes", () => {
+      const ids = boxes.filter(([box]) => box.checked).map(([, id]) => id);
+      if (extra.value.trim()) ids.push(extra.value.trim());
+      if (!ids.length) return extra.focus();
+      actions.answer(ids.join(" + ") + (fallback.value === "ask" ? "" : ", if refused: " + fallback.value));
+    }, "main"));
+  } else {
+    view.push(prose(page.text));
+    if (page.kind === "refused") {
+      const answer = h("input", { type: "text", "aria-label": "Fallback numbers", placeholder: "all, none or numbers" });
+      view.push(answer);
+      bar.push(button("Leave unchanged", () => actions.answer("none")), button("Continue", () => actions.answer(answer.value), "main"));
+    }
+    if (page.kind === "confirm" && page.choices.includes("delete data")) {
+      const removeData = h("input", { type: "checkbox" });
+      const apply = button("Apply and keep data", () => actions.answer(removeData.checked ? "delete data" : "apply"), "main");
+      removeData.addEventListener("change", () => {
+        apply.textContent = removeData.checked ? "Delete data and apply" : "Apply and keep data";
+      });
+      view.push(h("label", { class: "guide-app" }, removeData,
+        h("span", {}, h("strong", {}, "Permanently delete data and cache"),
+          h("small", {}, "For every uninstall this round. Rollback cannot recover this data."))));
+      return { view, bar: [button("Cancel", () => actions.answer("cancel")), apply] };
+    }
+    if (page.kind === "done") bar.push(button("Devices", actions.start, "main"));
+    for (const choice of page.choices) {
+      const label = page.kind === "optimize" ? (choice === "yes" ? "Yes" : "No") : choice === "apply" && page.choices.includes("delete data") ? "Apply and keep data" : labels[choice];
+      bar.push(button(label, () => actions.answer(choice), choice === page.choices[0] ? "main" : ""));
+    }
+  }
+  return { view, bar };
 }
