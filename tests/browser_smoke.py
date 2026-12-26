@@ -76,7 +76,7 @@ def check(browser, mode, expected):
                 click("Apply and keep data")
                 if mode=="two":
                     see("Restart your phone")
-                    click("Restart now")
+                    page.get_by_role("button", name="Restart and check").click()
                     see("Check your phone")
                     for box in page.locator(".checks input[type=checkbox]").all():
                         box.check()
