@@ -166,8 +166,8 @@ async function start(folder) {
     async () => {
       wait("Checking devices");
       if (typeof folder === "string") await post("/api/adb-folder", { folder });
-      const { devices } = await post("/api/devices");
-      Object.assign(state, { devices, device: null, selected: null, query: "", showLocked: false });
+      const { devices, wireless } = await post("/api/devices");
+      Object.assign(state, { devices, wireless, device: null, selected: null, query: "", showLocked: false });
       const job = await currentJob();
       if (job && (job.running || job.job_id !== sessionStorage.getItem(DONE))) return follow(job);
       return show("device");

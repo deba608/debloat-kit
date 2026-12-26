@@ -135,7 +135,9 @@ class Api:
             "problem": problem,
             "fix": fix,
         }
-        return {"devices": [device, *self._phones()]}
+        adb = self._make_adb()
+        wireless = adb.discover() if adb.available else {"pair": [], "connect": []}
+        return {"devices": [device, *self._phones()], "wireless": wireless}
 
     @_exclusive
     def _install_adb(self, body: dict) -> dict:
@@ -156,20 +158,18 @@ class Api:
 
     @_exclusive
     def _adb_wireless(self, body: dict) -> dict:
-        """Pair (when a code is given) and connect over Wi-Fi. adb validates nothing, so check here."""
-        connect, pair, code = (body.get(key) for key in ("address", "pair_address", "code"))
+        """Pair (when a code is given) and connect over Wi-Fi. Empty addresses are found on the network."""
+        connect, pair, code = (body.get(key) or None for key in ("address", "pair_address", "code"))
         if not all(isinstance(value, (str, type(None))) for value in (connect, pair, code)):
             raise ApiError(400, "Enter the addresses as text.")
         adb = self._make_adb()
         if not adb.available:
             raise ApiError(400, "Set up ADB first.")
-        if pair or code:
-            if not (pair and code):
-                raise ApiError(400, "Enter both the pairing address and the 6-digit code.")
-            adb.pair(pair, code)
-        if not connect:
-            raise ApiError(400, "Enter the IP address and port under 'IP address & Port'.")
-        adb.connect(connect)
+        if pair and not code:
+            raise ApiError(400, "Enter the 6-digit pairing code shown on the phone.")
+        if code:
+            adb.pair(adb.find_address("pair", pair), code)
+        adb.connect(adb.find_address("connect", connect))
         return {}
 
     def _phones(self) -> list[dict]:

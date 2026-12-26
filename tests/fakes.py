@@ -4,7 +4,7 @@ import io
 from contextlib import redirect_stderr, redirect_stdout
 
 from debloat import cli
-from debloat.android.adb import AdbError, Device
+from debloat.android.adb import Adb, AdbError, Device
 from debloat.windows.system import AppxPackage, Win32App, WinHostError
 
 SAFE_THREE = {"com.facebook.katana", "com.facebook.appmanager", "com.netflix.mediaclient"}
@@ -58,6 +58,12 @@ class FakeAdb:
 
     def version(self):
         return "Android Debug Bridge version 1.0.41"
+
+    mdns = {"pair": [], "connect": []}
+    find_address = Adb.find_address
+
+    def discover(self):
+        return {kind: list(found) for kind, found in self.mdns.items()}
 
     def pair(self, address, code):
         self.paired = (address, code)

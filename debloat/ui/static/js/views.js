@@ -99,21 +99,27 @@ export function device(state, actions) {
     const input = h("input", { id, type: "text", autocomplete: "off", spellcheck: "false", ...props });
     return [h("label", { for: id }, label, hint ? h("small", {}, " " + hint) : ""), input];
   };
-  const [pairLabel, pairAddress] = field("pair-address", "Pairing IP address & port", "(only the first time)",
-    { placeholder: "192.168.1.50:37123" });
+  const found = state.wireless || { pair: [], connect: [] };
+  const only = (list) => (list.length === 1 ? list[0] : "");
+  const [pairLabel, pairAddress] = field("pair-address", "Pairing IP address & port", "(leave empty to find it)",
+    { value: only(found.pair), placeholder: "Found automatically" });
   const [codeLabel, code] = field("pair-code", "Pairing code", "(only the first time)",
     { inputmode: "numeric", maxlength: "6", pattern: "[0-9]{6}", placeholder: "123456" });
-  const [addressLabel, address] = field("wireless-address", "IP address & port", "",
-    { required: true, placeholder: "192.168.1.50:37891" });
+  const [addressLabel, address] = field("wireless-address", "IP address & port", "(leave empty to find it)",
+    { value: only(found.connect), placeholder: "Found automatically" });
+  const foundText = found.connect.length || found.pair.length
+    ? `Found on this network: ${[...new Set([...found.connect, ...found.pair])].join(", ")}`
+    : "No phone found on this network yet. Turn on Wireless debugging, then choose Check again.";
   const adbReady = !state.devices.some((item) => item.setup);
   const wireless = h("details", { class: "help panel", id: "wireless" },
     h("summary", {}, "Connect wirelessly (Android 11 or later)"),
     h("ol", {},
       h("li", {}, "Connect the phone and this computer to the same Wi-Fi network."),
       h("li", {}, "In Developer options, turn on Wireless debugging and open it."),
-      h("li", {}, "First time only: tap Pair device with pairing code and enter the address and code it shows."),
-      h("li", {}, "Enter the address shown under IP address & Port on the Wireless debugging screen."),
+      h("li", {}, "First time only: tap Pair device with pairing code, keep it open and enter the code it shows."),
+      h("li", {}, "Addresses are found automatically. If not, enter the one under IP address & Port."),
     ),
+    h("p", {}, foundText),
     h("form", { class: "setup", onsubmit: (event) => {
       event.preventDefault();
       actions.wireless({ pair_address: pairAddress.value.trim(), code: code.value.trim(), address: address.value.trim() });

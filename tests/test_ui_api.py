@@ -96,13 +96,17 @@ class PhoneTests(ApiTestCase):
 
     def test_wireless(self):
         self.fails(400, "/api/adb-wireless", pair_address="192.168.1.50:37123")
-        self.fails(400, "/api/adb-wireless")
+        self.fails(502, "/api/adb-wireless")  # nothing typed and nothing found
         self.fails(400, "/api/adb-wireless", address=5)
         self.ok("/api/adb-wireless", pair_address="192.168.1.50:37123", code="123456", address="192.168.1.50:37891")
         self.assertEqual(self.adb.paired, ("192.168.1.50:37123", "123456"))
         phone = self.ok("/api/devices")["devices"][-1]
         self.assertEqual(phone["device_id"], "192.168.1.50:37891")
         self.assertIn("Wi-Fi", phone["detail"])
+        self.adb.mdns = {"pair": [], "connect": ["172.20.10.3:38329"]}
+        self.assertEqual(self.ok("/api/devices")["wireless"]["connect"], ["172.20.10.3:38329"])
+        self.ok("/api/adb-wireless")
+        self.assertEqual(self.adb.device_list[-1].serial, "172.20.10.3:38329")
         self.adb.available = False
         self.fails(400, "/api/adb-wireless", address="192.168.1.50:37891")
 

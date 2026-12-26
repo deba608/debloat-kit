@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- Wireless debugging (Android 11+): `debloat android pair IP:PORT [CODE]` and `debloat android connect IP:PORT`, plus a **Connect wirelessly** form on the UI device screen. Wi-Fi phones are labelled in the device list.
+- Wireless debugging (Android 11+): `debloat android pair IP:PORT [CODE]` and `debloat android connect IP:PORT`, plus a **Connect wirelessly** form on the UI device screen. Wi-Fi phones are labelled in the device list. Phones with Wireless debugging on are found on the network, so `debloat android pair CODE` and `debloat android connect` need no address. A phone that adb reaches both by mDNS name and by IP is listed once.
 
 ## [1.4.0] - 2026-12-26
 

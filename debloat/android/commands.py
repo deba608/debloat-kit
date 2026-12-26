@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 
 from .. import __version__
 from .. import state as state_store
@@ -74,7 +75,7 @@ def cmd_doctor(args) -> int:
     if not devices:
         print("[FAIL] No devices connected.")
         print("       Enable Developer options and USB debugging, then reconnect the cable.")
-        print("       No cable? Use Wireless debugging: debloat android pair IP:PORT, then debloat android connect IP:PORT.")
+        print("       No cable? Use Wireless debugging: debloat android pair, then debloat android connect.")
         return 1
     healthy = True
     for device in devices:
@@ -98,15 +99,40 @@ def cmd_doctor(args) -> int:
 
 def cmd_pair(args) -> int:
     adb = get_adb()
-    code = args.code or input("Pairing code shown on the phone: ")
-    print(adb.pair(args.address, code))
-    print("Now run: debloat android connect IP:PORT (the address under 'IP address & Port').")
+    address, code = args.address, args.code
+    if address and not code and address.strip().isdigit():
+        address, code = None, address  # 'pair 123456': find the address on the network
+    address = adb.find_address("pair", address)
+    print(f"Pairing with {address}")
+    code = code or input("Pairing code shown on the phone: ")
+    print(adb.pair(address, code))
+    phone = _wait_for_connect(adb, address.rsplit(":", 1)[0])
+    if phone:
+        print(f"Connecting to {phone}")
+        print(adb.connect(phone))
+        print("Run 'debloat android doctor' to confirm the phone is ready.")
+    else:
+        host = address.rsplit(":", 1)[0]
+        print(f"Now run: debloat android connect {host}:PORT, with the port under 'IP address & Port' on the phone.")
     return 0
+
+
+def _wait_for_connect(adb: Adb, host: str, seconds: float = 10) -> str | None:
+    """A freshly paired phone can take a few seconds to advertise its connect port."""
+    deadline = time.monotonic() + seconds
+    while True:
+        phone = next((item for item in adb.discover()["connect"] if item.rsplit(":", 1)[0] == host), None)
+        if phone or time.monotonic() >= deadline:
+            return phone
+        time.sleep(1)
 
 
 def cmd_connect(args) -> int:
     adb = get_adb()
-    print(adb.connect(args.address))
+    address = adb.find_address("connect", args.address)
+    if not args.address:
+        print(f"Found {address}. If that is not your phone, add the address under 'IP address & Port'.")
+    print(adb.connect(address))
     print("Run 'debloat android doctor' to confirm the phone is ready.")
     return 0
 

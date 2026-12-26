@@ -349,21 +349,22 @@ If you prefer not to use a cable, or your USB port is flaky:
 
 1. Phone and computer must be on the same Wi-Fi network.
 2. On the phone: **Developer options > Wireless debugging** > on.
-3. Tap **Pair device with pairing code**. Note the `IP:PAIRING_PORT` and the 6-digit code.
-4. On the computer (first time only):
+3. Tap **Pair device with pairing code** and keep the popup open.
+4. On the computer (first time only), enter the 6-digit code from the popup:
    ```bash
-   debloat android pair 192.168.1.50:37123 123456
+   debloat android pair 123456
    ```
-   Leave out the code to be asked for it.
-5. Go back to the Wireless debugging screen (it shows a different port under "IP address & Port") and connect:
+   Debloat Kit finds the phone on the network, pairs, and connects. If it says no phone was found, type the address from the popup: `debloat android pair 192.168.1.50:37123 123456`.
+5. Next time, connect without pairing:
    ```bash
-   debloat android connect 192.168.1.50:37891
+   debloat android connect
    debloat android doctor
    ```
+   If the phone is not found, add the address under "IP address & Port": `debloat android connect 192.168.1.50:37891`.
    The device appears as `192.168.1.50:37891  device`.
 6. Run Debloat Kit normally. If more than one device is listed, add `--device 192.168.1.50:37891`.
 
-In the local UI (`debloat ui`), open **Connect wirelessly** on the device screen, fill in the same addresses and code, and choose **Pair and connect**. Plain `adb pair` / `adb connect` also work.
+In the local UI (`debloat ui`), open **Connect wirelessly** on the device screen, enter the pairing code (first time only), and choose **Pair and connect**. Addresses found on the network are filled in for you. Plain `adb pair` / `adb connect` also work.
 
 Notes:
 
@@ -371,6 +372,7 @@ Notes:
 - The pairing port from step 3 is used only for pairing.
 - Keep the phone unlocked while pairing.
 - Some public/corporate Wi-Fi networks block device-to-device traffic; use a home network or hotspot.
+- A VPN on the computer can hide the phone from discovery and block the connection. Turn it off while connecting.
 
 ---
 

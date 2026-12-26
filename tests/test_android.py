@@ -1,12 +1,13 @@
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from debloat.android.adb import Adb, AdbError, Device, is_wireless, parse_devices, parse_package_list, wireless_address
+from debloat.android.adb import Adb, AdbError, Device, is_wireless, parse_devices, parse_mdns, parse_package_list, wireless_address
 from debloat.android.catalog import AndroidPackage
 from debloat.android.planner import build_plan, is_protected, undo_status
 from debloat.engine import RunLock
@@ -77,6 +78,27 @@ class AdbParsingTests(unittest.TestCase):
         self.assertTrue(is_wireless("adb-R5 (2)._adb-tls-connect._tcp"))
         self.assertFalse(is_wireless("R58M123"))
 
+    def test_parse_mdns(self):
+        output = (
+            "List of discovered mdns services\n"
+            "adb-0L03211R11001D26-HEnrO3\t_adb-tls-connect._tcp\t172.20.10.3:38329\n"
+            "adb-0L03211R11001D26-HEnrO3\t_adb-tls-connect._tcp.\t172.20.10.3:38329\n"
+            "studio-x5Ttb\t_adb-tls-pairing._tcp\t172.20.10.3:41011\n"
+            "garbage line\n"
+        )
+        self.assertEqual(parse_mdns(output), {"pair": ["172.20.10.3:41011"], "connect": ["172.20.10.3:38329"]})
+
+    def test_one_phone_connected_twice_is_listed_once(self):
+        adb = Adb(executable="fake-adb")
+        name = "adb-0L03211R11001D26-HEnrO3"
+        answers = {
+            "devices": proc(f"List of devices attached\n172.20.10.3:38329\tdevice\n{name}._adb-tls-connect._tcp\tdevice\n"
+                            "10.0.0.9:5555\tdevice\n"),
+            "mdns": proc(f"List of discovered mdns services\n{name}\t_adb-tls-connect._tcp\t172.20.10.3:38329\n"),
+        }
+        adb.run = lambda *args, **kwargs: answers[args[0]]
+        self.assertEqual([d.serial for d in adb.devices()], [f"{name}._adb-tls-connect._tcp", "10.0.0.9:5555"])
+
     def test_pair_and_connect_read_adb_text(self):
         adb = Adb(executable="fake-adb")
         calls = []
@@ -96,6 +118,11 @@ class AdbParsingTests(unittest.TestCase):
         adb.connect("192.168.1.50:37891")
         adb.connect("192.168.1.50:37891")
         self.assertEqual(calls[-1], ("connect", "192.168.1.50:37891"))
+        def slow(*args, **kwargs):
+            raise subprocess.TimeoutExpired(args, 20)
+        with patch("subprocess.run", side_effect=slow), patch.object(Adb, "available", True), \
+                self.assertRaisesRegex(AdbError, "no answer from the phone.*same Wi-Fi"):
+            Adb(executable="fake-adb").connect("192.168.1.50:37891")
         # adb connect exits 0 when it fails.
         answers = [proc("failed to connect to '192.168.1.50:37891': Connection refused")]
         with self.assertRaisesRegex(AdbError, "Connection refused"):
@@ -284,8 +311,38 @@ class AndroidCliTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("unauthorized", out)
 
+    def test_pair_and_connect_find_the_phone(self):
+        fake = FakeAdb()
+        code, _, err = self.run_with(fake, ["android", "connect"])
+        self.assertEqual(code, 1)
+        self.assertIn("No phone found", err)
+        fake.mdns = {"pair": ["172.20.10.3:41011"], "connect": ["172.20.10.3:38329"]}
+        code, out, err = self.run_with(fake, ["android", "pair", "123456"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(fake.paired, ("172.20.10.3:41011", "123456"))
+        self.assertIn("connected to 172.20.10.3:38329", out)
+        # Another phone advertising a connect port must not be picked after pairing.
+        fake.device_list = []
+        fake.mdns = {"pair": ["172.20.10.4:38649"], "connect": ["172.20.10.3:38329"]}
+        clock = iter(range(0, 100, 5))
+        with patch("debloat.android.commands.time.monotonic", lambda: next(clock)), \
+                patch("debloat.android.commands.time.sleep"):
+            code, out, err = self.run_with(fake, ["android", "pair", "151321"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(fake.device_list, [])
+        self.assertIn("debloat android connect 172.20.10.4:PORT", out)
+        fake.mdns = {"pair": [], "connect": ["10.0.0.2:5555", "10.0.0.3:5555"]}
+        code, _, err = self.run_with(fake, ["android", "connect"])
+        self.assertEqual(code, 1)
+        self.assertIn("Several phones", err)
+
     def test_pair_and_connect_commands(self):
         fake = FakeAdb()
+        clock = iter(range(0, 1000, 20))
+        for target, value in (("monotonic", lambda: next(clock)), ("sleep", lambda seconds: None)):
+            patcher = patch(f"debloat.android.commands.time.{target}", value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
         code, out, _ = self.run_with(fake, ["android", "pair", "192.168.1.50:37123", "123456"])
         self.assertEqual((code, fake.paired), (0, ("192.168.1.50:37123", "123456")))
         self.assertIn("connect", out)

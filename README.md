@@ -65,6 +65,8 @@ debloat --version
 
 ```bash
 # Android phone over ADB (no root)
+debloat android pair 123456         # optional: Wireless debugging, code from the phone
+debloat android connect             # optional: reconnect over Wi-Fi
 debloat android doctor
 debloat android scan
 debloat android plan --profile safe

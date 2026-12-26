@@ -108,6 +108,28 @@ def wireless_address(value: str) -> str:
     return text
 
 
+def parse_mdns(output: str) -> dict[str, list[str]]:
+    """Read 'adb mdns services': phones on this network that have Wireless debugging on."""
+    found: dict[str, list[str]] = {"pair": [], "connect": []}
+    for raw in output.splitlines():
+        match = re.match(r"^\S+\s+_adb-tls-(pairing|connect)\._tcp\.?\s+(\S+:\d+)\s*$", raw.strip())
+        if match:
+            kind = "pair" if match[1] == "pairing" else "connect"
+            if match[2] not in found[kind]:
+                found[kind].append(match[2])
+    return found
+
+
+def parse_mdns_names(output: str) -> dict[str, str]:
+    """Map each advertised connect service name to its IP:PORT."""
+    names: dict[str, str] = {}
+    for raw in output.splitlines():
+        match = re.match(r"^(\S+)\s+_adb-tls-connect\._tcp\.?\s+(\S+:\d+)\s*$", raw.strip())
+        if match:
+            names[match[1]] = match[2]
+    return names
+
+
 def is_wireless(serial: str) -> bool:
     return bool(re.search(r":\d+$", serial)) or "._adb-tls-connect." in serial
 
@@ -176,7 +198,44 @@ class Adb:
         return lines[0] if lines else "unknown"
 
     def devices(self) -> list[Device]:
-        return parse_devices(self.run("devices", "-l").stdout)
+        devices = parse_devices(self.run("devices", "-l").stdout)
+        if not any("._adb-tls-connect." in device.serial for device in devices):
+            return devices
+        # adb reconnects paired phones by their mDNS name, so 'connect IP:PORT' can list one phone twice.
+        names = parse_mdns_names(self.run("mdns", "services", check=False, timeout=10).stdout or "")
+        listed = {device.serial for device in devices}
+        twins = {address for name, address in names.items() if f"{name}._adb-tls-connect._tcp" in listed}
+        return [device for device in devices if device.serial not in twins]
+
+    def _wireless_run(self, prefix: str, *args: str, timeout: int) -> subprocess.CompletedProcess:
+        try:
+            return self.run(*args, check=False, timeout=timeout)
+        except AdbError as exc:
+            if isinstance(exc.__cause__, subprocess.TimeoutExpired):
+                raise AdbError(_wireless_failure(prefix, f"no answer from the phone after {timeout} seconds")) from exc
+            raise
+
+    def discover(self) -> dict[str, list[str]]:
+        """Wireless debugging phones advertised on the network. Never raises: discovery is a convenience."""
+        try:
+            return parse_mdns(self.run("mdns", "services", check=False, timeout=10).stdout or "")
+        except AdbError:
+            return {"pair": [], "connect": []}
+
+    def find_address(self, kind: str, address: str | None = None) -> str:
+        """Use the typed address, or the only phone found on the network."""
+        if address:
+            return wireless_address(address)
+        found = self.discover()[kind]
+        screen = "the Pair device with pairing code popup" if kind == "pair" else "the Wireless debugging screen"
+        if len(found) == 1:
+            return found[0]
+        if not found:
+            raise AdbError(
+                f"No phone found on this network. Keep {screen} open on the phone, check that both devices "
+                "are on the same Wi-Fi with no VPN, or enter the IP address and port it shows."
+            )
+        raise AdbError(f"Several phones found ({', '.join(found)}). Enter the IP address and port shown on {screen}.")
 
     def pair(self, address: str, code: str) -> str:
         """Pair with a phone over Wi-Fi (Android 11+ Wireless debugging)."""
@@ -184,7 +243,7 @@ class Adb:
         code = code.strip()
         if not re.fullmatch(r"\d{6}", code):
             raise AdbError("Enter the 6-digit pairing code shown on the phone.")
-        proc = self.run("pair", address, code, check=False, timeout=30)
+        proc = self._wireless_run("Pairing failed", "pair", address, code, timeout=30)
         message = _combined(proc)
         if proc.returncode != 0 or "successfully paired" not in message.lower():
             raise AdbError(_wireless_failure("Pairing failed", message))
@@ -193,10 +252,13 @@ class Adb:
     def connect(self, address: str) -> str:
         """Connect to a paired phone over Wi-Fi. adb exits 0 even on failure, so read the text."""
         address = wireless_address(address)
-        proc = self.run("connect", address, check=False, timeout=20)
+        proc = self._wireless_run("Could not connect", "connect", address, timeout=20)
         message = _combined(proc)
         if proc.returncode != 0 or not re.search(r"^(already )?connected to ", message, re.I | re.M):
-            raise AdbError(_wireless_failure("Could not connect", message))
+            raise AdbError(
+                _wireless_failure("Could not connect", message)
+                + " Not paired yet? Tap Pair device with pairing code on the phone and run debloat android pair CODE."
+            )
         return message
 
     def shell(self, serial: str, *args: str, check: bool = True) -> subprocess.CompletedProcess:
