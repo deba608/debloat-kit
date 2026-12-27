@@ -122,19 +122,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--list", action="store_true", help="list removals recorded for this device")
     p.set_defaults(func=android_commands.cmd_restore)
 
-    p = android_cmds.add_parser('ads', help='preview, apply, or restore Private DNS ad filtering')
-    ads_cmds = p.add_subparsers(dest='ads_command', required=True)
-    for name, handler in (('plan', android_commands.cmd_ads_plan),
-                          ('apply', android_commands.cmd_ads_apply),
-                          ('restore', android_commands.cmd_ads_restore)):
+    p = android_cmds.add_parser("ads", help="preview, apply, or restore Private DNS ad filtering")
+    ads_cmds = p.add_subparsers(dest="ads_command", required=True)
+    for name, handler in (("plan", android_commands.cmd_ads_plan),
+                          ("apply", android_commands.cmd_ads_apply),
+                          ("restore", android_commands.cmd_ads_restore)):
         p = ads_cmds.add_parser(name)
-        p.add_argument('--device', metavar='SERIAL', help='target device serial')
-        p.add_argument('--json', action='store_true', help='print machine-readable JSON')
-        if name in ('plan', 'apply'):
-            p.add_argument('--server', default=android_commands.ads.DEFAULT_SERVER, help='Private DNS provider hostname')
-        if name == 'apply':
-            p.add_argument('--replace', action='store_true', help='allow replacing existing custom Private DNS')
-            p.add_argument('--yes', action='store_true', help='skip the confirmation prompt')
+        p.add_argument("--device", metavar="SERIAL", help="target device serial")
+        p.add_argument("--json", action="store_true", help="print machine-readable JSON")
+        if name in ("plan", "apply"):
+            p.add_argument("--server", default=android_commands.ads.DEFAULT_SERVER, help="Private DNS provider hostname")
+        if name == "apply":
+            p.add_argument("--replace", action="store_true", help="allow replacing existing custom Private DNS")
+            p.add_argument("--yes", action="store_true", help="skip the confirmation prompt")
         p.set_defaults(func=handler)
 
     # ---------------------------------------------------------------- windows
@@ -176,18 +176,18 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--list", action="store_true", help="list removals recorded for this PC")
     p.set_defaults(func=windows_commands.cmd_restore)
 
-    p = windows_cmds.add_parser('ads', help='preview, apply, or restore current-user ad preferences')
-    ads_cmds = p.add_subparsers(dest='ads_command', required=True)
-    for name, handler in (('plan', windows_commands.cmd_ads_plan),
-                          ('apply', windows_commands.cmd_ads_apply),
-                          ('restore', windows_commands.cmd_ads_restore)):
+    p = windows_cmds.add_parser("ads", help="preview, apply, or restore current-user ad preferences")
+    ads_cmds = p.add_subparsers(dest="ads_command", required=True)
+    for name, handler in (("plan", windows_commands.cmd_ads_plan),
+                          ("apply", windows_commands.cmd_ads_apply),
+                          ("restore", windows_commands.cmd_ads_restore)):
         p = ads_cmds.add_parser(name)
-        p.add_argument('--json', action='store_true', help='print machine-readable JSON')
-        if name == 'apply':
-            p.add_argument('--yes', action='store_true', help='skip the confirmation prompt')
-        if name != 'plan':
-            p.add_argument('--only', action='append', metavar='ID',
-                           help='only this setting ID (repeatable; see ads plan --json)')
+        p.add_argument("--json", action="store_true", help="print machine-readable JSON")
+        if name == "apply":
+            p.add_argument("--yes", action="store_true", help="skip the confirmation prompt")
+        if name != "plan":
+            p.add_argument("--only", action="append", metavar="ID",
+                           help="only this setting ID (repeatable; see ads plan --json)")
         p.set_defaults(func=handler)
 
     # --------------------------------------------------------------------- ui
@@ -222,8 +222,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return args.func(args)
     except DebloatError as exc:
-        if getattr(args, 'command', None) == 'ads' and getattr(args, 'json', False):
-            print(json.dumps({'ok': False, 'error': str(exc)}))
+        if getattr(args, "command", None) == "ads" and getattr(args, "json", False):
+            print(json.dumps({"ok": False, "error": str(exc)}))
             return 1
         print(f"error: {exc}", file=sys.stderr)
         return 1

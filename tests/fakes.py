@@ -35,19 +35,19 @@ class FakeAdb:
     def shell(self, serial, cmd, check=False):
         from subprocess import CompletedProcess
         tokens = shlex.split(cmd)
-        if tokens and tokens[0] == 'settings':
+        if tokens and tokens[0] == "settings":
             operation, namespace = tokens[1:3]
-            answer = ''
-            if operation == 'list':
-                answer = '\n'.join(f'{ref.split("/", 1)[1]}={value}' for ref, value in self.settings.items()
-                                   if ref.startswith(namespace + '/'))
-            elif operation == 'get':
-                answer = self.settings.get(namespace + '/' + tokens[3], 'null')
-            elif operation == 'put':
-                self.settings[namespace + '/' + tokens[3]] = tokens[4]
-            elif operation == 'delete':
-                self.settings.pop(namespace + '/' + tokens[3], None)
-            return CompletedProcess([], 0, answer, '')
+            answer = ""
+            if operation == "list":
+                answer = "\n".join(f'{ref.split("/", 1)[1]}={value}' for ref, value in self.settings.items()
+                                   if ref.startswith(namespace + "/"))
+            elif operation == "get":
+                answer = self.settings.get(namespace + "/" + tokens[3], "null")
+            elif operation == "put":
+                self.settings[namespace + "/" + tokens[3]] = tokens[4]
+            elif operation == "delete":
+                self.settings.pop(namespace + "/" + tokens[3], None)
+            return CompletedProcess([], 0, answer, "")
         pm = "pm list packages --user 0"
         apps = self.installed_packages(serial) if cmd.startswith(pm) else set()
         def packages(names):

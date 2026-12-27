@@ -30,8 +30,12 @@ def check(browser, mode, expected):
             page.set_default_timeout(5000)
             page.on("pageerror", lambda error: print(error))
             page.goto(f"http://127.0.0.1:{server.server_port}/#{session.launch_token}")
-            click = lambda name: page.get_by_role("button", name=name, exact=True).click()
-            see = lambda text: page.locator("main,footer").get_by_text(text).first.wait_for()
+            def click(name):
+                page.get_by_role("button", name=name, exact=True).click()
+
+            def see(text):
+                page.locator("main,footer").get_by_text(text).first.wait_for()
+
             see(expected)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert page.locator("html").get_attribute("data-theme") == "light"

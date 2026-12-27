@@ -60,10 +60,10 @@ class Screen:
         return [n for n in self.nodes if n.get(attr) == label]
 
     def center(self, node):
-        l, t, r, b = _bounds(node)
-        if r > self.w or b > self.h:
+        left, top, right, bottom = _bounds(node)
+        if right > self.w or bottom > self.h:
             raise Manual
-        return f"{(l + r) // 2} {(t + b) // 2}"
+        return f"{(left + right) // 2} {(top + bottom) // 2}"
 
     def switch(self, label):
         if not self.named("Settings") or any(self.named(t) for t in ("Close", "Cancel", "OK", "Allow")):
@@ -75,8 +75,8 @@ class Screen:
         for n in self.nodes:
             if n.get("checkable") != "true":
                 continue
-            l, t, r, b = _bounds(n)
-            if right <= l and r - l < self.w / 3 and top <= (t + b) / 2 <= bottom:
+            n_left, n_top, n_right, n_bottom = _bounds(n)
+            if right <= n_left and n_right - n_left < self.w / 3 and top <= (n_top + n_bottom) / 2 <= bottom:
                 candidates.append(n)
         switch = _one(candidates)
         if switch.get("checked") not in ("true", "false"):

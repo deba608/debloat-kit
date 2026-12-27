@@ -62,72 +62,72 @@ class ApiTestCase(EngineTestCase):
 
 
 class AdsTests(ApiTestCase):
-    phone = {'platform': 'android', 'device_id': 'SERIAL1'}
+    phone = {"platform": "android", "device_id": "SERIAL1"}
 
     def test_ads_routes_registered_and_preview_read_only(self):
-        self.assertTrue({'/api/ads', '/api/ads/apply', '/api/ads/restore'} <= self.api.routes)
-        reply = self.ok('/api/ads', **PC)
-        self.assertEqual(len(reply['rows']), 15)
+        self.assertTrue({"/api/ads", "/api/ads/apply", "/api/ads/restore"} <= self.api.routes)
+        reply = self.ok("/api/ads", **PC)
+        self.assertEqual(len(reply["rows"]), 15)
         self.assertEqual(self.host.registry, {})
 
     def test_ads_windows_results_separate_from_refreshed_rows(self):
-        reply = self.ok('/api/ads/apply', **PC)
-        self.assertTrue(reply['ok'])
-        self.assertTrue(reply['recorded'])
-        self.assertTrue(all(row['status'] == 'changed' for row in reply['results']))
-        self.assertTrue(all(row['status'] == 'already_off' for row in reply['rows']))
-        reply = self.ok('/api/ads/restore', **PC)
-        self.assertTrue(all(row['status'] == 'restored' for row in reply['results']))
-        self.assertFalse(reply['recorded'])
+        reply = self.ok("/api/ads/apply", **PC)
+        self.assertTrue(reply["ok"])
+        self.assertTrue(reply["recorded"])
+        self.assertTrue(all(row["status"] == "changed" for row in reply["results"]))
+        self.assertTrue(all(row["status"] == "already_off" for row in reply["rows"]))
+        reply = self.ok("/api/ads/restore", **PC)
+        self.assertTrue(all(row["status"] == "restored" for row in reply["results"]))
+        self.assertFalse(reply["recorded"])
         self.assertEqual(self.host.registry, {})
 
     def test_ads_windows_selected_apply_and_undo_in_one_call(self):
         from debloat.windows import ads as windows_ads
         ids = [item.id for item in windows_ads.load_settings()]
-        self.ok('/api/ads/apply', **PC, ids=ids[:3])
-        reply = self.ok('/api/ads/apply', **PC, ids=[ids[3]], undo=[ids[0]])
-        outcome = {row['id']: row['status'] for row in reply['results']}
-        self.assertEqual(outcome[ids[0]], 'restored')
-        self.assertEqual(outcome[ids[3]], 'changed')
-        ours = [row['id'] for row in reply['rows'] if row['ours']]
+        self.ok("/api/ads/apply", **PC, ids=ids[:3])
+        reply = self.ok("/api/ads/apply", **PC, ids=[ids[3]], undo=[ids[0]])
+        outcome = {row["id"]: row["status"] for row in reply["results"]}
+        self.assertEqual(outcome[ids[0]], "restored")
+        self.assertEqual(outcome[ids[3]], "changed")
+        ours = [row["id"] for row in reply["rows"] if row["ours"]]
         self.assertEqual(ours, [ids[1], ids[2], ids[3]])
-        self.assertIn('bogus', self.fails(400, '/api/ads/apply', **PC, ids=['bogus'])['error'])
+        self.assertIn("bogus", self.fails(400, "/api/ads/apply", **PC, ids=["bogus"])["error"])
 
     def test_ads_windows_partial_outcomes_and_busy(self):
-        with patch.object(self.host, 'set_dword', side_effect=WinHostError('denied')):
-            reply = self.ok('/api/ads/apply', **PC)
-        self.assertFalse(reply['ok'])
-        self.assertTrue(reply['recorded'])
-        self.assertTrue(all(row['status'] == 'failed' for row in reply['results']))
+        with patch.object(self.host, "set_dword", side_effect=WinHostError("denied")):
+            reply = self.ok("/api/ads/apply", **PC)
+        self.assertFalse(reply["ok"])
+        self.assertTrue(reply["recorded"])
+        self.assertTrue(all(row["status"] == "failed" for row in reply["results"]))
         with RunLock():
-            self.fails(409, '/api/ads/apply', **PC)
+            self.fails(409, "/api/ads/apply", **PC)
         with self.api._operation_lock:
-            self.fails(409, '/api/ads/apply', **PC)
+            self.fails(409, "/api/ads/apply", **PC)
 
     def test_ads_android_refusal_replace_and_restore(self):
-        self.adb.settings = {'global/private_dns_mode': 'hostname', 'global/private_dns_specifier': 'dns.example.org'}
-        reply = self.fails(400, '/api/ads/apply', **self.phone)
-        self.assertIn('dns.example.org', reply['error'])
-        reply = self.ok('/api/ads/apply', **self.phone, replace=True)
-        self.assertTrue(reply['recorded'])
-        self.assertTrue(reply['ours'])
-        reply = self.ok('/api/ads/restore', **self.phone)
-        self.assertFalse(reply['recorded'])
-        self.assertEqual(reply['server'], 'dns.example.org')
+        self.adb.settings = {"global/private_dns_mode": "hostname", "global/private_dns_specifier": "dns.example.org"}
+        reply = self.fails(400, "/api/ads/apply", **self.phone)
+        self.assertIn("dns.example.org", reply["error"])
+        reply = self.ok("/api/ads/apply", **self.phone, replace=True)
+        self.assertTrue(reply["recorded"])
+        self.assertTrue(reply["ours"])
+        reply = self.ok("/api/ads/restore", **self.phone)
+        self.assertFalse(reply["recorded"])
+        self.assertEqual(reply["server"], "dns.example.org")
 
     def test_ads_android_partial_failure_remains_recorded(self):
         from debloat.android.adb import AdbError
-        with patch.object(self.adb, 'put_setting', side_effect=AdbError('disconnected')):
-            self.fails(502, '/api/ads/apply', **self.phone)
-        reply = self.ok('/api/ads', **self.phone)
-        self.assertTrue(reply['recorded'])
-        self.assertFalse(reply['ours'])
-        self.ok('/api/ads/restore', **self.phone)
+        with patch.object(self.adb, "put_setting", side_effect=AdbError("disconnected")):
+            self.fails(502, "/api/ads/apply", **self.phone)
+        reply = self.ok("/api/ads", **self.phone)
+        self.assertTrue(reply["recorded"])
+        self.assertFalse(reply["ours"])
+        self.ok("/api/ads/restore", **self.phone)
 
     def test_ads_android_invalid_types_and_device(self):
-        self.fails(400, '/api/ads/apply', **self.phone, replace='false')
-        self.fails(400, '/api/ads/apply', **self.phone, server=12)
-        self.fails(400, '/api/ads', platform='android', device_id='missing')
+        self.fails(400, "/api/ads/apply", **self.phone, replace="false")
+        self.fails(400, "/api/ads/apply", **self.phone, server=12)
+        self.fails(400, "/api/ads", platform="android", device_id="missing")
         self.assertEqual(self.adb.settings, {})
 
 

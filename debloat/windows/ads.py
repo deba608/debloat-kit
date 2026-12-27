@@ -12,10 +12,10 @@ from ..engine.lock import RunLock
 from .records import record_id
 from .system import WinHostError
 
-PREFIX = 'Software\\Microsoft\\Windows\\CurrentVersion\\'
-NOTE = ('These current-user Windows preferences reduce built-in suggestions and ad personalization. '
-        'They do not block browser or third-party app ads. Windows versions may ignore some settings. '
-        'Some changes show after you sign out or restart File Explorer.')
+PREFIX = "Software\\Microsoft\\Windows\\CurrentVersion\\"
+NOTE = ("These current-user Windows preferences reduce built-in suggestions and ad personalization. "
+        "They do not block browser or third-party app ads. Windows versions may ignore some settings. "
+        "Some changes show after you sign out or restart File Explorer.")
 
 
 class AdsError(DebloatError):
@@ -37,17 +37,17 @@ class SettingRow:
     setting: AdSetting
     current: int | None
     status: str
-    message: str = ''
+    message: str = ""
     ours: bool = False
 
 
 def load_settings(path=None) -> list[AdSetting]:
-    path = Path(path) if path is not None else Path(__file__).parents[1] / 'data' / 'windows_ad_settings.json'
-    settings = [AdSetting(**item) for item in json.loads(path.read_text(encoding='utf-8'))]
+    path = Path(path) if path is not None else Path(__file__).parents[1] / "data" / "windows_ad_settings.json"
+    settings = [AdSetting(**item) for item in json.loads(path.read_text(encoding="utf-8"))]
     ids = set()
     for setting in settings:
         if not setting.key.startswith(PREFIX) or setting.id in ids:
-            raise ValueError('Ad settings require unique IDs and HKCU CurrentVersion paths.')
+            raise ValueError("Ad settings require unique IDs and HKCU CurrentVersion paths.")
         ids.add(setting.id)
     return settings
 
@@ -62,7 +62,7 @@ def _selection(ids, known) -> set | None:
     if ids is None:
         return None
     if isinstance(ids, str) or not all(isinstance(item, str) for item in ids):
-        raise AdsError('Setting IDs must be a list of names.')
+        raise AdsError("Setting IDs must be a list of names.")
     unknown = sorted(set(ids) - set(known))
     if unknown:
         raise AdsError(f"Unknown ad setting: {', '.join(unknown)}.")
@@ -71,8 +71,8 @@ def _selection(ids, known) -> set | None:
 
 def _recorded_ids(host) -> set:
     info = host.host_info()
-    bucket = state_store.get_bucket(state_store.load_state(), 'windows', record_id(info)) or {}
-    return {item['id'] for item in bucket.get('ads', {}).get('previous', [])}
+    bucket = state_store.get_bucket(state_store.load_state(), "windows", record_id(info)) or {}
+    return {item["id"] for item in bucket.get("ads", {}).get("previous", [])}
 
 
 def plan(host) -> list[SettingRow]:
@@ -80,20 +80,20 @@ def plan(host) -> list[SettingRow]:
     values = host.read_dwords([(item.key, item.name) for item in settings])
     ours = _recorded_ids(host)
     return [SettingRow(item, values[item.key, item.name],
-                       'already_off' if values[item.key, item.name] == item.off else 'will_change',
+                       "already_off" if values[item.key, item.name] == item.off else "will_change",
                        ours=item.id in ours)
             for item in settings]
 
 
 def _bucket(state, host):
     info = host.host_info()
-    return state_store.ensure_bucket(state, 'windows', record_id(info), info)
+    return state_store.ensure_bucket(state, "windows", record_id(info), info)
 
 
 def recorded(host) -> bool:
     info = host.host_info()
-    bucket = state_store.get_bucket(state_store.load_state(), 'windows', record_id(info)) or {}
-    return bool(bucket.get('ads', {}).get('previous'))
+    bucket = state_store.get_bucket(state_store.load_state(), "windows", record_id(info)) or {}
+    return bool(bucket.get("ads", {}).get("previous"))
 
 
 def apply(host, ids=None) -> list[SettingRow]:
@@ -104,33 +104,33 @@ def apply(host, ids=None) -> list[SettingRow]:
         state = state_store.load_state()
         bucket = _bucket(state, host)
         rows = plan(host)
-        previous = bucket.get('ads', {}).get('previous', [])
-        records = {item['id']: item for item in previous}
+        previous = bucket.get("ads", {}).get("previous", [])
+        records = {item["id"]: item for item in previous}
         for row in rows:
             item = row.setting
             existing = records.get(item.id)
             if existing is not None:
-                if (existing['key'], existing['name'], existing['off']) != (item.key, item.name, item.off) or row.current != existing['off']:
-                    row.status, row.message = 'left', 'An outstanding backup exists; restore it before changing this value.'
+                if (existing["key"], existing["name"], existing["off"]) != (item.key, item.name, item.off) or row.current != existing["off"]:
+                    row.status, row.message = "left", "An outstanding backup exists; restore it before changing this value."
                 continue
-            if row.status == 'already_off':
+            if row.status == "already_off":
                 continue
             if selected is not None and item.id not in selected:
-                row.status = 'kept'
+                row.status = "kept"
                 continue
-            if 'ads' not in bucket:
-                bucket['ads'] = {'previous': previous, 'applied_at': state_store.utc_now()}
-            record = {'id': item.id, 'key': item.key, 'name': item.name, 'data': row.current,
-                      'off': item.off, 'label': item.label, 'group': item.group}
+            if "ads" not in bucket:
+                bucket["ads"] = {"previous": previous, "applied_at": state_store.utc_now()}
+            record = {"id": item.id, "key": item.key, "name": item.name, "data": row.current,
+                      "off": item.off, "label": item.label, "group": item.group}
             previous.append(record)
             state_store.save_state(state)
             try:
                 host.set_dword(item.key, item.name, item.off)
                 if host.read_dwords([(item.key, item.name)])[item.key, item.name] != item.off:
-                    raise WinHostError('Windows did not accept the change; backup retained.')
-                row.status = 'changed'
+                    raise WinHostError("Windows did not accept the change; backup retained.")
+                row.status = "changed"
             except WinHostError as exc:
-                row.status, row.message = 'failed', str(exc)
+                row.status, row.message = "failed", str(exc)
         return rows
 
 
@@ -140,36 +140,36 @@ def restore(host, ids=None) -> list[SettingRow]:
         record_id(host.host_info())  # move records saved under the PC name before loading
         state = state_store.load_state()
         bucket = _bucket(state, host)
-        previous = bucket.get('ads', {}).get('previous', [])
-        selected = _selection(ids, {item.id for item in load_settings()} | {item['id'] for item in previous})
+        previous = bucket.get("ads", {}).get("previous", [])
+        selected = _selection(ids, {item.id for item in load_settings()} | {item["id"] for item in previous})
         rows = []
         for record in list(previous):
-            if selected is not None and record['id'] not in selected:
+            if selected is not None and record["id"] not in selected:
                 continue
-            item = AdSetting(record['id'], record.get('label', record['id']), record.get('group', 'privacy'),
-                             record['key'], record['name'], record['off'])
-            row = SettingRow(item, None, 'failed')
+            item = AdSetting(record["id"], record.get("label", record["id"]), record.get("group", "privacy"),
+                             record["key"], record["name"], record["off"])
+            row = SettingRow(item, None, "failed")
             rows.append(row)
             ref = (item.key, item.name)
             try:
                 row.current = host.read_dwords([ref])[ref]
-                if row.current not in (record['data'], record['off']):
-                    row.status, row.message = 'left', f'Changed externally to {row.current!r}; backup retained.'
+                if row.current not in (record["data"], record["off"]):
+                    row.status, row.message = "left", f"Changed externally to {row.current!r}; backup retained."
                     continue
-                if row.current != record['data']:
-                    if record['data'] is None:
+                if row.current != record["data"]:
+                    if record["data"] is None:
                         host.delete_value(*ref)
                     else:
-                        host.set_dword(*ref, record['data'])
-                if host.read_dwords([ref])[ref] != record['data']:
-                    raise WinHostError('Restore verification failed; backup retained.')
+                        host.set_dword(*ref, record["data"])
+                if host.read_dwords([ref])[ref] != record["data"]:
+                    raise WinHostError("Restore verification failed; backup retained.")
             except WinHostError as exc:
                 row.message = str(exc)
                 continue
-            row.status = 'restored'
-            row.message = f"Restored original value {record['data']!r}." if record['data'] is not None else 'Restored original absence (value deleted).'
+            row.status = "restored"
+            row.message = f"Restored original value {record['data']!r}." if record["data"] is not None else "Restored original absence (value deleted)."
             previous.remove(record)
             if not previous:
-                del bucket['ads']
+                del bucket["ads"]
             state_store.save_state(state)
         return rows

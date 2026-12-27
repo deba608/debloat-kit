@@ -18,7 +18,7 @@ class ApplyCommandTests(unittest.TestCase):
 
     def test_redacts_unusual_serial(self):
         args = SimpleNamespace(profile="safe", only=None, exclude=None, device="adb-X (2)._tcp")
-        self.assertEqual(apply_command("android", args), 'debloat android apply --device SERIAL')
+        self.assertEqual(apply_command("android", args), "debloat android apply --device SERIAL")
 
 
 if __name__ == "__main__":

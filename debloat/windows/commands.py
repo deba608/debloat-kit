@@ -27,44 +27,44 @@ KIND_LABEL = {"appx": "Store", "win32": "Win32"}
 
 def _ads_text(rows):
     for row in rows:
-        change = f'{row.current!r} -> {row.setting.off}' if row.status in ('will_change', 'changed', 'already_off') else repr(row.current)
-        print(f'{row.setting.label}: {change} [{row.status}] {row.message}')
+        change = f"{row.current!r} -> {row.setting.off}" if row.status in ("will_change", "changed", "already_off") else repr(row.current)
+        print(f"{row.setting.label}: {change} [{row.status}] {row.message}")
     print(ads.NOTE)
 
 
 def cmd_ads_plan(args) -> int:
     rows = ads.plan(_host_for_command())
     if args.json:
-        print(json.dumps({'platform': 'windows', 'rows': ads.rows_json(rows), 'note': ads.NOTE}, indent=2))
+        print(json.dumps({"platform": "windows", "rows": ads.rows_json(rows), "note": ads.NOTE}, indent=2))
     else:
         _ads_text(rows)
-        print('Read-only preview. Nothing has been changed.')
+        print("Read-only preview. Nothing has been changed.")
     return 0
 
 
 def _ads_result(rows, json_output):
-    ok = all(row.status not in ('left', 'failed') for row in rows)
+    ok = all(row.status not in ("left", "failed") for row in rows)
     if json_output:
-        print(json.dumps({'ok': ok, 'results': ads.rows_json(rows), 'note': ads.NOTE}, indent=2))
+        print(json.dumps({"ok": ok, "results": ads.rows_json(rows), "note": ads.NOTE}, indent=2))
     else:
         _ads_text(rows)
         if not rows:
-            print('No ad settings changes recorded for this PC.')
+            print("No ad settings changes recorded for this PC.")
     return 0 if ok else 1
 
 
 def cmd_ads_apply(args) -> int:
     if args.json and not args.yes:
-        raise CliError('windows ads apply --json requires --yes.')
+        raise CliError("windows ads apply --json requires --yes.")
     host = _host_for_command()
     if not args.yes:
         _ads_text(ads.plan(host))
         try:
-            confirmed = input('Type apply to change these preferences: ').strip() == 'apply'
+            confirmed = input("Type apply to change these preferences: ").strip() == "apply"
         except EOFError:
             confirmed = False
         if not confirmed:
-            print('Aborted. Nothing has been changed.')
+            print("Aborted. Nothing has been changed.")
             return 1
     return _ads_result(ads.apply(host, args.only), args.json)
 
