@@ -7,7 +7,7 @@
 
 <p align="center">
   <b>Safely remove preinstalled bloatware from Android phones and Windows PCs.</b><br>
-  Preview every change, keep a backup, and restore what you removed. No root, no registry hacks.
+  Preview every change, keep a backup, and restore what you removed. No root or admin for ad settings; backups make changes reversible.
 </p>
 
 <p align="center">
@@ -21,6 +21,7 @@
 <p align="center">
   <a href="#quick-start">Quick start</a> &middot;
   <a href="#browser-ui">Browser UI</a> &middot;
+  <a href="#ad-blocking">Ad blocking</a> &middot;
   <a href="#how-it-works">How it works</a> &middot;
   <a href="#safety-model">Safety model</a> &middot;
   <a href="#documentation">Documentation</a> &middot;
@@ -86,6 +87,37 @@ Nothing is removed until you review the plan and confirm. Add `--dry-run` to pre
 **New here?** Follow the from-zero guides for [Android](docs/android.md) or [Windows](docs/windows.md), or start at the [guide hub](docs/guide.md).
 
 ---
+
+## Ad blocking
+
+Use **Block ads** in the browser UI, or preview and apply from the command line:
+
+```bash
+debloat android ads plan
+debloat android ads apply
+debloat android ads restore
+
+debloat windows ads plan
+debloat windows ads apply
+debloat windows ads restore
+```
+
+Android 9+ uses device-wide Private DNS, defaulting to `dns.adguard-dns.com`.
+Choose another DNS-over-TLS hostname with `--server HOST`. Replacing an existing
+custom DNS requires `--replace`. DNS blocking cannot remove ads served from the
+same domains as app content, such as YouTube. VPNs and apps with their own DNS
+may bypass it; an unreachable provider can interrupt connectivity.
+
+Windows changes 15 current-user preferences for suggestions, recommendations,
+and advertising personalization. It does not block web or third-party app ads;
+some preferences may be ignored by your Windows version. Sign out or restart
+File Explorer to see some changes. No administrator access or winget is required.
+
+Original values are saved before changes. Restore keeps later user changes and
+reports conflicts; interrupted operations retain their recovery records. All six
+commands accept `--json`; applying with JSON also requires `--yes`.
+See [Android details and recovery](docs/android.md#ad-blocking) and
+[Windows details](docs/windows.md#ad-blocking).
 
 ## Browser UI
 
@@ -198,7 +230,7 @@ python -m unittest discover -s tests -t .
 
 ## Disclaimer
 
-Use at your own risk. Removing apps can remove features you rely on, and removing packages outside the catalog or ignoring warnings can break a phone or Windows installation. Debloat Kit only uses documented, per-user, reversible mechanisms, but you are responsible for the packages you choose to remove. Keep backups, review the plan, and remove a few items at a time.
+Use at your own risk. Removing apps can remove features you rely on, and removing packages outside the catalog or ignoring warnings can break a phone or Windows installation. App removal is per-user; Android Private DNS is device-wide, and Windows ad preferences vary by release. You are responsible for the packages and settings you choose to change. Keep backups, review the plan, and remove a few items at a time.
 
 ---
 

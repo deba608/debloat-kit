@@ -1,6 +1,6 @@
 # Windows Guide - from zero to a cleaner PC
 
-This guide takes you from a stock Windows 10 or 11 PC to a cleaner PC with fewer preinstalled apps - using **Debloat Kit** for catalog apps, and showing you the manual options for everything else. No registry hacks, no "optimizer" scripts, no disabled services, no broken updates.
+This guide takes you from a stock Windows 10 or 11 PC to a cleaner PC with fewer preinstalled apps - using **Debloat Kit** for catalog apps, and showing you the manual options for everything else. Reversible current-user ad settings, no "optimizer" scripts, no disabled services, no broken updates.
 
 If you only read one section, read [Safety rules](#safety-rules) and [The five commands in order](#the-five-commands-in-order).
 
@@ -625,3 +625,32 @@ For the exact reason on any entry, read the JSON file or run `debloat windows pl
 ---
 
 Back to the [guide hub](guide.md) · Android guide: [android.md](android.md) · [README](../README.md)
+
+## Ad blocking
+
+```powershell
+debloat windows ads plan
+debloat windows ads apply
+debloat windows ads restore
+```
+
+These commands need PowerShell, but no administrator access or winget. Apply
+previews 15 current-user preferences and asks you to type `apply`; `--yes` skips
+confirmation. Use the **Block ads** page for the same preview and Undo flow.
+
+The [catalog](../debloat/data/windows_ad_settings.json) covers Advertising ID,
+Start/Settings and lock-screen suggestions, silently installed suggestions,
+Explorer sync-provider notifications, Start recommendations, the finish-setup
+reminder, and tailored experiences. Advertising ID controls personalization; it
+does not remove every ad. These preferences do not block browser or third-party
+app ads. Their registry representation is version-dependent and some Windows
+builds may ignore them. See Microsoft's [recommendations and offers settings](https://support.microsoft.com/en-us/windows/privacy/privacy-settings-for-recommendations-offers-in-windows-11).
+
+All writes stay under HKCU. Unexpected registry types are refused. Original DWORD
+values and absence are recorded before writing; restore removes values created by
+the kit and restores previous DWORDs. Empty keys may remain. Values already off
+are left alone. Sign out or restart File Explorer for some changes to take effect.
+
+Restore preserves later user changes, reports failed or conflicting rows, and
+retains those recovery records. Retry restore after an interrupted operation.
+All commands support `--json`; JSON apply requires `--yes`.

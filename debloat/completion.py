@@ -20,11 +20,19 @@ def _words() -> dict[str, str]:
         phone = platform == "android"
         common = " --help" + (" --device" if phone else "")
         plan = "--profile --category --only --exclude" + common
-        options[platform] = "doctor scan plan apply restore --help"
+        options[platform] = "doctor scan plan apply restore ads --help"
         options[platform + ":doctor"] = "--help"
         if phone:
-            options[platform] = "doctor pair connect scan plan apply restore --help"
+            options[platform] = "doctor pair connect scan plan apply restore ads --help"
             options[platform + ":pair"] = options[platform + ":connect"] = "--help"
+        options[platform + ":ads"] = "plan apply restore --help"
+        for action in ("plan", "apply", "restore"):
+            flags = "--json" + common
+            if action == "apply":
+                flags += " --yes" + (" --replace" if phone else "")
+            if phone and action != "restore":
+                flags += " --server"
+            options[platform + ":ads:" + action] = flags
         options[platform + ":scan"] = "--all --json" + common
         options[platform + ":plan"] = plan + " --json"
         options[platform + ":apply"] = plan + " --dry-run" + ("" if phone else " --yes")
@@ -48,9 +56,12 @@ _BASH = r"""_debloat_complete() {
         case "$prev" in
             --category|--profile) key="$platform:$prev" ;;
             --only|--exclude) key="$platform:ids" ;;
-            --device|--backup) COMPREPLY=(); return ;;
+            --device|--backup|--server) COMPREPLY=(); return ;;
             *) key="$platform:${COMP_WORDS[2]}" ;;
         esac
+    fi
+    if [[ "${COMP_WORDS[2]}" == "ads" ]] && (( COMP_CWORD > 3 )); then
+        key="$platform:ads:${COMP_WORDS[3]}"
     fi
     if [[ "$key" == "$platform:apply" && " ${COMP_WORDS[*]} " == *" --dry-run "* ]]; then
         key="$platform:preview"
@@ -80,7 +91,10 @@ _POWERSHELL = r"""Register-ArgumentCompleter -Native -CommandName debloat -Scrip
         }
         if ($previous -in '--category','--profile') { $key = $platform + ':' + $previous }
         if ($previous -in '--only','--exclude') { $key = $platform + ':ids' }
-        if ($previous -in '--device','--backup') { return }
+        if ($tokens[2].Extent.Text -eq 'ads' -and $tokens.Count -gt 3) {
+            $key = $platform + ':ads:' + $tokens[3].Extent.Text
+        }
+        if ($previous -in '--device','--backup','--server') { return }
     }
     if ($options.ContainsKey($key)) {
         $options[$key].Split(' ') | Where-Object { $_.StartsWith($wordToComplete, [StringComparison]::OrdinalIgnoreCase) }

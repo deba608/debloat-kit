@@ -1,0 +1,122 @@
+[
+  {
+    "id": "advertising-id",
+    "label": "Advertising ID personalization",
+    "group": "privacy",
+    "key": "Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo",
+    "name": "Enabled",
+    "off": 0
+  },
+  {
+    "id": "start-suggestions",
+    "label": "Start suggestions",
+    "group": "start",
+    "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+    "name": "SubscribedContent-338388Enabled",
+    "off": 0
+  },
+  {
+    "id": "lockscreen-suggestions",
+    "label": "Lock-screen suggestions",
+    "group": "lockscreen",
+    "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+    "name": "SubscribedContent-338389Enabled",
+    "off": 0
+  },
+  {
+    "id": "welcome-suggestions",
+    "label": "Windows welcome suggestions",
+    "group": "setup",
+    "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+    "name": "SubscribedContent-310093Enabled",
+    "off": 0
+  },
+  {
+    "id": "settings-suggestions",
+    "label": "Settings suggestions",
+    "group": "start",
+    "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+    "name": "SubscribedContent-338393Enabled",
+    "off": 0
+  },
+  {
+    "id": "settings-offers",
+    "label": "Settings offers",
+    "group": "start",
+    "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+    "name": "SubscribedContent-353694Enabled",
+    "off": 0
+  },
+  {
+    "id": "settings-recommendations",
+    "label": "Settings recommendations",
+    "group": "start",
+    "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+    "name": "SubscribedContent-353696Enabled",
+    "off": 0
+  },
+  {
+    "id": "system-suggestions",
+    "label": "System pane suggestions",
+    "group": "start",
+    "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+    "name": "SystemPaneSuggestionsEnabled",
+    "off": 0
+  },
+  {
+    "id": "windows-tips",
+    "label": "Windows tips",
+    "group": "setup",
+    "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+    "name": "SoftLandingEnabled",
+    "off": 0
+  },
+  {
+    "id": "lockscreen-overlay",
+    "label": "Lock-screen promotional overlays",
+    "group": "lockscreen",
+    "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+    "name": "RotatingLockScreenOverlayEnabled",
+    "off": 0
+  },
+  {
+    "id": "suggested-apps",
+    "label": "Automatic suggested app installs",
+    "group": "start",
+    "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+    "name": "SilentInstalledAppsEnabled",
+    "off": 0
+  },
+  {
+    "id": "explorer-promotions",
+    "label": "File Explorer sync-provider promotions",
+    "group": "explorer",
+    "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+    "name": "ShowSyncProviderNotifications",
+    "off": 0
+  },
+  {
+    "id": "start-recommendations",
+    "label": "Windows 11 Start recommendations",
+    "group": "start",
+    "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+    "name": "Start_IrisRecommendations",
+    "off": 0
+  },
+  {
+    "id": "finish-setup",
+    "label": "Finish setting up reminders",
+    "group": "setup",
+    "key": "Software\\Microsoft\\Windows\\CurrentVersion\\UserProfileEngagement",
+    "name": "ScoobeSystemSettingEnabled",
+    "off": 0
+  },
+  {
+    "id": "tailored-experiences",
+    "label": "Tailored experiences using diagnostic data",
+    "group": "privacy",
+    "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Privacy",
+    "name": "TailoredExperiencesWithDiagnosticDataEnabled",
+    "off": 0
+  }
+]

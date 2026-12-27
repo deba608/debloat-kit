@@ -580,3 +580,35 @@ To see the exact reason for any entry, run `debloat android plan --profile advan
 ---
 
 Back to the [guide hub](guide.md) · Windows guide: [windows.md](windows.md) · [README](../README.md)
+
+## Ad blocking
+
+```bash
+debloat android ads plan --device SERIAL
+debloat android ads apply --device SERIAL
+debloat android ads restore --device SERIAL
+```
+
+Requires Android 9 (API 28) or later and an authorized ADB connection. This sets
+**device-wide** Private DNS, including other Android users; it is separate from
+app removal for user 0. Apply previews the change and asks you to type `apply`.
+`--yes` skips that prompt. Use `--server dns.example.org` on plan and apply to
+choose a DNS-over-TLS provider; use `--replace` on apply to replace existing custom
+DNS intentionally. Restore first before switching an active Debloat Kit target.
+
+The default provider is [AdGuard public DNS](https://adguard-dns.io/en/public-dns.html).
+DNS queries go to your chosen provider. Filtering blocks matching domain requests,
+not every ad: YouTube and similar apps can serve ads from their content domains.
+VPNs or apps using their own DNS may bypass it. A blocked or unreachable resolver
+can break apps or internet access. The verification checks stored settings, not
+network reachability or filtering effectiveness.
+
+If connectivity breaks, open Settings > Network & Internet (or Connections) >
+Private DNS > Automatic. Reconnect with USB if wireless ADB is unavailable. A later
+restore will report any manual change it cannot safely overwrite; the original
+values remain in the state file for inspection.
+
+Restore puts back exact original values, deleting settings that were absent. It
+preserves later changes you made yourself. If apply or restore was interrupted,
+retry restore; the saved record remains until restoration is verified. Commands
+support `--json`; combine JSON apply with `--yes`.

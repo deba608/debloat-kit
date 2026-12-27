@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -260,6 +261,35 @@ class Adb:
 
     def shell(self, serial: str, *args: str, check: bool = True) -> subprocess.CompletedProcess:
         return self.run("-s", serial, "shell", " ".join(args), check=check)
+
+    def sdk(self, serial: str) -> int:
+        proc = self.shell(serial, "getprop ro.build.version.sdk", check=False)
+        try:
+            return int(proc.stdout.strip()) if proc.returncode == 0 else 0
+        except (ValueError, AttributeError):
+            return 0
+
+    @staticmethod
+    def _validate_setting(namespace: str, key: str) -> None:
+        if namespace not in {"global", "secure", "system"} or not re.fullmatch(r"[A-Za-z0-9_.-]+", key):
+            raise AdbError("Invalid Android setting namespace or key")
+
+    def get_setting(self, serial: str, namespace: str, key: str) -> str | None:
+        self._validate_setting(namespace, key)
+        proc = self.shell(serial, " ".join(shlex.quote(x) for x in ("settings", "list", namespace)))
+        for line in proc.stdout.splitlines():
+            name, separator, value = line.partition("=")
+            if separator and name == key:
+                return value
+        return None
+
+    def put_setting(self, serial: str, namespace: str, key: str, value: str) -> None:
+        self._validate_setting(namespace, key)
+        self.shell(serial, " ".join(shlex.quote(x) for x in ("settings", "put", namespace, key, value)))
+
+    def delete_setting(self, serial: str, namespace: str, key: str) -> None:
+        self._validate_setting(namespace, key)
+        self.shell(serial, " ".join(shlex.quote(x) for x in ("settings", "delete", namespace, key)))
 
     def hydrate(self, device: Device) -> Device:
         def prop(name: str) -> str:

@@ -31,6 +31,34 @@ const note = (title, text, bad = false, ...actions) =>
 
 const errorNote = (state) => (state.error ? note("That did not work.", state.error, true) : "");
 
+export function ads(state, actions) {
+  const data = state.ads;
+  const view = [intro("Block ads", "Preview these reversible settings, then apply them when you are ready."), errorNote(state)];
+  if (data.message) view.push(note(data.ok === false ? "Some settings need attention" : "Settings updated", data.message, data.ok === false));
+  view.push(note("What this changes", data.note));
+  let options = () => ({});
+  if (data.platform === "android") {
+    view.push(group(data.ours ? "Ad-filtering DNS is on" : data.mode === "hostname" ? "Custom Private DNS" : "Private DNS", "",
+      [line("", "", "Current mode", data.mode === null ? "Default (unset)" : data.mode),
+        line("", "", "Current server", data.server === null ? "Not set" : data.server)]));
+    const server = h("input", { type: "text", value: data.target.server, id: "ads-server", autocomplete: "off", spellcheck: "false" });
+    const replace = h("input", { type: "checkbox", id: "ads-replace" });
+    view.push(h("section", { class: "panel" }, h("label", { for: "ads-server" }, "Private DNS provider hostname"), server,
+      h("label", { class: "option", for: "ads-replace" }, replace, h("span", {}, "Replace my current custom DNS provider"))));
+    options = () => ({ server: server.value, replace: replace.checked });
+    if (data.recorded) view.push(note("Original settings saved", "Undo is available. Restore first before choosing a different provider."));
+  } else {
+    view.push(group("Windows ad preferences", "Current user only", data.rows.map((row) =>
+      line("", "", row.label, `${row.current === null ? "Not set" : row.current} → ${row.off}`, row.status.replaceAll("_", " ")))));
+  }
+  if (data.results?.length) view.push(group("Last operation", "", data.results.map((row) =>
+    line(["left", "failed"].includes(row.status) ? "bad" : "ok", "", row.label, row.message,
+      row.status.replaceAll("_", " "), "", ["left", "failed"].includes(row.status)))));
+  return { view, bar: [h("div", { class: "actions" },
+    data.recorded ? button("Undo", actions.restoreAds) : "",
+    button("Apply", () => actions.applyAds(options()), "main"))] };
+}
+
 const group = (title, text, rows) =>
   h("section", { class: "group" }, h("header", {}, h("h2", {}, title), text ? h("p", {}, text) : ""), h("ul", { class: "lines" }, rows));
 

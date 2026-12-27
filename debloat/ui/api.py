@@ -8,12 +8,14 @@ import threading
 from dataclasses import asdict
 
 from ..android import setup
+from ..android import ads as android_ads
 from ..android.guided import session_folder, workflow
 from ..android.adb import Adb, AdbError, is_wireless
 from .. import settings, state as state_store
 from ..engine import AndroidBackend, BusyError, SelectionError, WindowsBackend, list_history, run_apply, run_restore
 from ..errors import DebloatError
 from ..windows.system import WindowsHost
+from ..windows import ads as windows_ads
 from .jobs import JobBusyError, Jobs
 
 
@@ -57,6 +59,9 @@ class Api:
         self._review_lock = threading.Lock()
         self._guide = None
         self._handlers = {
+            '/api/ads': self._ads,
+            '/api/ads/apply': self._ads_apply,
+            '/api/ads/restore': self._ads_restore,
             "/api/android": self._android,
             "/api/adb-install": self._install_adb,
             "/api/adb-folder": self._adb_folder,
@@ -87,6 +92,8 @@ class Api:
             return 409, {"error": str(exc)}
         except SelectionError as exc:
             return 400, {"error": str(exc)}
+        except android_ads.AdsError as exc:
+            return 400, {'error': str(exc)}
         except DebloatError as exc:
             return 502, {"error": str(exc)}
         except Exception as exc:
@@ -109,6 +116,39 @@ class Api:
         if body.get("device_id") != backend.target.device_id:
             raise ApiError(400, "That device is no longer available. Choose it again.")
         return backend
+
+    def _ads_status(self, backend, body):
+        if isinstance(backend, AndroidBackend):
+            preview = android_ads.plan(backend.adb, backend.device, body.get('server', android_ads.DEFAULT_SERVER))
+            return dict(platform='android', **preview['status'], target=preview['target'], note=preview['note'])
+        return dict(platform='windows', rows=windows_ads.rows_json(windows_ads.plan(backend.host)),
+                    recorded=windows_ads.recorded(backend.host), note=windows_ads.NOTE)
+
+    def _ads(self, body):
+        return self._ads_status(self._backend(body), body)
+
+    @_exclusive
+    def _ads_apply(self, body):
+        backend = self._backend(body)
+        if isinstance(backend, AndroidBackend):
+            message = android_ads.apply(backend.adb, backend.device,
+                                        body.get('server', android_ads.DEFAULT_SERVER), body.get('replace', False))
+            return dict(self._ads_status(backend, body), message=message, ok=True)
+        results = windows_ads.apply(backend.host)
+        ok = all(row.status not in ('failed', 'left') for row in results)
+        return dict(self._ads_status(backend, body), results=windows_ads.rows_json(results), ok=ok,
+                    message='Ad preferences applied.' if ok else 'Some settings were left unchanged or failed. Review the results.')
+
+    @_exclusive
+    def _ads_restore(self, body):
+        backend = self._backend(body)
+        if isinstance(backend, AndroidBackend):
+            message = android_ads.restore(backend.adb, backend.device)
+            return dict(self._ads_status(backend, {}), message=message, ok=True)
+        results = windows_ads.restore(backend.host)
+        ok = all(row.status not in ('failed', 'left') for row in results)
+        return dict(self._ads_status(backend, body), results=windows_ads.rows_json(results), ok=ok,
+                    message='Original ad preferences restored.' if ok else 'Some settings could not be restored. Their backups were kept.')
 
     def _devices(self, body: dict) -> dict:
         host = self._make_host()
