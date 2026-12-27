@@ -43,16 +43,26 @@ def check(browser):
         def slow_set(key, name, value):
             gate.wait(5)
             original_set(key, name, value)
-        with patch.object(host, 'set_dword', side_effect=slow_set):
-            page.get_by_role("button", name="Apply", exact=True).click()
-            expect(page.locator('#nav-device')).to_be_disabled()
-            expect(page.locator('#nav-ads')).to_be_disabled()
+        with patch.object(host, "set_dword", side_effect=slow_set):
+            page.get_by_role("button", name="Apply 15 changes", exact=True).click()
+            expect(page.locator("#nav-device")).to_be_disabled()
+            expect(page.locator("#nav-ads")).to_be_disabled()
             gate.set()
-        page.get_by_role("button", name="Undo", exact=True).wait_for(state="visible")
+        expect(page.get_by_role("status").filter(has_text="No changes")).to_be_visible()
         page.wait_for_function("() => !document.querySelector('#nav-device').disabled")
         assert len(host.registry) == 15
-        page.get_by_role("button", name="Undo", exact=True).click()
+        # Undo is per setting: untick one, then a group's Clear link, then the rest.
+        page.get_by_label("Start suggestions", exact=True).uncheck()
+        page.get_by_role("button", name="Apply 1 change", exact=True).click()
+        expect(page.get_by_role("status").filter(has_text="No changes")).to_be_visible()
+        assert len(host.registry) == 14
+        page.get_by_role("button", name="Clear", exact=True).last.click()
+        checked = page.locator("main input[type=checkbox]:checked")
+        while checked.count():
+            checked.first.uncheck()
+        page.get_by_role("button", name="Apply 14 changes", exact=True).click()
         page.wait_for_function("() => !document.querySelector('#nav-device').disabled")
+        expect(page.get_by_role("button", name="Apply 15 changes", exact=True)).to_be_visible()  # back to first-visit defaults
         assert host.registry == {}
         page.get_by_role("button", name="Devices", exact=True).click()
         page.get_by_role("button", name="Use phone", exact=True).click()
@@ -60,10 +70,10 @@ def check(browser):
         page.get_by_role("heading", name="Block ads", exact=True).wait_for()
         assert phone.settings["global/private_dns_specifier"] == "dns.example.org"
         page.get_by_role("button", name="Apply", exact=True).click()
-        expect(page.get_by_role('alert')).to_contain_text('dns.example.org')
+        expect(page.get_by_role("alert")).to_contain_text("dns.example.org")
         assert phone.settings["global/private_dns_specifier"] == "dns.example.org"
-        page.get_by_label('Replace my current custom DNS provider', exact=True).check()
-        page.get_by_label('Private DNS provider hostname', exact=True).fill('dns.adguard-dns.com')
+        page.get_by_label("Replace my current custom DNS provider").check()
+        page.get_by_label("Private DNS provider hostname", exact=True).fill("dns.adguard-dns.com")
         page.get_by_role("button", name="Apply", exact=True).click()
         page.get_by_role("button", name="Undo", exact=True).wait_for(state="visible")
         assert phone.settings["global/private_dns_specifier"] == "dns.adguard-dns.com"
