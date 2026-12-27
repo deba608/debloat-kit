@@ -14,7 +14,8 @@ DEFAULT_SERVER = 'dns.adguard-dns.com'
 MIN_SDK = 28
 NOTE = (
     'Private DNS is device-wide and sends DNS queries to the selected provider. '
-    'It cannot remove same-domain ads (including YouTube ads), and apps using their own DNS may bypass it. '
+    'Note: DNS blocking cannot remove ads that apps serve from their own servers (for example YouTube). '
+    'VPNs and apps using their own DNS may bypass it. '
     'An unreachable provider or networks blocking Private DNS can break connectivity. '
     'To recover manually, open Android Settings, search for Private DNS, and choose Automatic or Off. '
     'Use debloat android ads restore to restore the recorded original settings.'
@@ -89,7 +90,7 @@ def apply(adb, device, server=DEFAULT_SERVER, replace=False) -> str:
                 return 'Private DNS is already applied.'
             raise AdsError('An existing DNS backup must be restored first: debloat android ads restore.')
         if current['mode'] == 'hostname' and not replace:
-            raise AdsError('Custom Private DNS is active. Use --replace to replace it explicitly.')
+            raise AdsError(f"Custom Private DNS {current['server']!r} is active. Use --replace to replace it explicitly.")
         if current == target:
             return 'Private DNS already matches; no changes or restore record were made.'
         bucket = state_store.ensure_bucket(state, 'android', device.serial, device.to_dict())
@@ -114,7 +115,7 @@ def restore(adb, device) -> str:
         previous = record['previous']
         target = {'mode': 'hostname', 'server': record['server']}
         if any(current[name] not in (previous[name], target[name]) for name in current):
-            raise AdsError('Private DNS changed externally; refusing restore. Backup retained.')
+            raise AdsError(f'Private DNS changed externally ({current}); refusing restore. Backup retained.')
         for name, key in (('mode', 'private_dns_mode'), ('server', 'private_dns_specifier')):
             value = previous[name]
             if current[name] == value:

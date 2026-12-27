@@ -150,10 +150,18 @@ class AndroidAdsTests(unittest.TestCase):
             self.assertEqual(self.adb.settings, {})
             code, out, err = run_cli(['android', 'ads', 'apply', '--json'])
             self.assertEqual(code, 1)
-            self.assertIn('--yes', err)
+            self.assertIn('--yes', json.loads(out)['error'])
             code, out, err = run_cli(['android', 'ads', 'apply', '--json', '--yes'])
             self.assertEqual(code, 0, err)
             self.assertTrue(json.loads(out)['message'])
             code, out, err = run_cli(['android', 'ads', 'restore', '--json'])
             self.assertEqual(code, 0, err)
             self.assertTrue(json.loads(out)['message'])
+
+    def test_json_refusal_is_one_json_value_with_current_server(self):
+        self.adb.settings = {MODE: 'hostname', SERVER: 'dns.example.org'}
+        with patch.object(commands, 'get_adb', return_value=self.adb):
+            code, out, err = run_cli(['android', 'ads', 'apply', '--json', '--yes'])
+        self.assertEqual(code, 1)
+        self.assertIn('dns.example.org', json.loads(out)['error'])
+        self.assertEqual(err, '')
