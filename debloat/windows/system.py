@@ -13,6 +13,25 @@ from dataclasses import dataclass
 
 from ..errors import DebloatError
 
+try:
+    import winreg
+except ImportError:  # not Windows
+    winreg = None
+
+
+def machine_guid() -> str:
+    """Windows' own ID for this installation. It survives renaming the PC and
+    needs no admin rights. Empty when it cannot be read."""
+    if winreg is None:
+        return ""
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Cryptography", 0,
+                            winreg.KEY_READ | winreg.KEY_WOW64_64KEY) as key:
+            value, kind = winreg.QueryValueEx(key, "MachineGuid")
+    except OSError:
+        return ""
+    return value.strip().lower() if kind == winreg.REG_SZ and isinstance(value, str) else ""
+
 
 class WinHostError(DebloatError):
     """Raised when a Windows command cannot be run or fails."""
@@ -170,6 +189,7 @@ class WindowsHost:
     def host_info(self) -> dict:
         return {
             "machine": platform.node(),
+            "machine_id": machine_guid() if self.is_windows else "",
             "os": f"Windows {platform.release()}" if self.is_windows else platform.platform(),
             "os_version": platform.version(),
             "user": os.environ.get("USERNAME") or os.environ.get("USER") or "",

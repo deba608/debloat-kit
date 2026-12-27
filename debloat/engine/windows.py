@@ -7,6 +7,7 @@ from urllib.parse import quote_plus
 from ..windows.catalog import WindowsApp, load_catalog
 from ..windows.planner import build_plan, find_installed, match_win32_app, undo_status
 from ..windows.system import WindowsHost, WinHostError
+from ..windows.records import aliases, record_id
 from .model import AppItem, Target, require_selection
 
 
@@ -14,8 +15,7 @@ class WindowsBackend:
     def __init__(self, host: WindowsHost):
         self.host = host
         info = host.host_info()
-        device_id = info.get("machine") or "windows-pc"
-        self.target = Target("windows", device_id, info.get("machine") or "This PC", info)
+        self.target = Target("windows", record_id(info), info.get("machine") or "This PC", info, aliases(info))
         self._entries = load_catalog()
         self._by_id = {entry.id.lower(): entry for entry in self._entries}
         self._appx: dict = {}

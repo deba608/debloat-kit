@@ -16,6 +16,7 @@ from ..engine import AndroidBackend, BusyError, SelectionError, WindowsBackend, 
 from ..errors import DebloatError
 from ..windows.system import WindowsHost
 from ..windows import ads as windows_ads
+from ..windows.records import record_id as windows_record_id
 from .jobs import JobBusyError, Jobs
 
 
@@ -162,6 +163,7 @@ class Api:
         host = self._make_host()
         info = host.host_info()
         name = info.get("machine") or "windows-pc"
+        device_id = windows_record_id(info)
         problem = fix = ""
         ready = True
         if not host.is_windows:
@@ -175,7 +177,7 @@ class Api:
             fix = "Install App Installer from the Microsoft Store, then check again."
         device = {
             "platform": "windows",
-            "device_id": name,
+            "device_id": device_id,
             "label": name,
             "detail": info.get("os", "Windows"),
             "ready": ready,

@@ -9,6 +9,7 @@ from pathlib import Path
 from .. import state as state_store
 from ..errors import DebloatError
 from ..engine.lock import RunLock
+from .records import record_id
 from .system import WinHostError
 
 PREFIX = 'Software\\Microsoft\\Windows\\CurrentVersion\\'
@@ -70,7 +71,7 @@ def _selection(ids, known) -> set | None:
 
 def _recorded_ids(host) -> set:
     info = host.host_info()
-    bucket = state_store.get_bucket(state_store.load_state(), 'windows', info.get('machine') or 'windows-pc') or {}
+    bucket = state_store.get_bucket(state_store.load_state(), 'windows', record_id(info)) or {}
     return {item['id'] for item in bucket.get('ads', {}).get('previous', [])}
 
 
@@ -86,12 +87,12 @@ def plan(host) -> list[SettingRow]:
 
 def _bucket(state, host):
     info = host.host_info()
-    return state_store.ensure_bucket(state, 'windows', info.get('machine') or 'windows-pc', info)
+    return state_store.ensure_bucket(state, 'windows', record_id(info), info)
 
 
 def recorded(host) -> bool:
     info = host.host_info()
-    bucket = state_store.get_bucket(state_store.load_state(), 'windows', info.get('machine') or 'windows-pc') or {}
+    bucket = state_store.get_bucket(state_store.load_state(), 'windows', record_id(info)) or {}
     return bool(bucket.get('ads', {}).get('previous'))
 
 
@@ -99,6 +100,7 @@ def apply(host, ids=None) -> list[SettingRow]:
     """Turn off the selected settings (all when ids is None); unselected ones are 'kept'."""
     with RunLock():
         selected = _selection(ids, [item.id for item in load_settings()])
+        record_id(host.host_info())  # move records saved under the PC name before loading
         state = state_store.load_state()
         bucket = _bucket(state, host)
         rows = plan(host)
@@ -135,6 +137,7 @@ def apply(host, ids=None) -> list[SettingRow]:
 def restore(host, ids=None) -> list[SettingRow]:
     """Put back the selected recorded settings (all when ids is None)."""
     with RunLock():
+        record_id(host.host_info())  # move records saved under the PC name before loading
         state = state_store.load_state()
         bucket = _bucket(state, host)
         previous = bucket.get('ads', {}).get('previous', [])

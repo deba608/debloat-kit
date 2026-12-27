@@ -13,6 +13,7 @@ from ..errors import DebloatError
 from ..hints import apply_command
 from .catalog import WindowsApp, load_catalog
 from .planner import Candidate, build_plan, find_installed, match_win32_app, undo_status
+from .records import aliases, record_id
 from .system import WinHostError, WindowsHost
 from . import ads
 
@@ -378,7 +379,7 @@ def cmd_apply(args) -> int:
 def cmd_restore(args) -> int:
     host = _host_for_command()
     info = host.host_info()
-    device_id = info.get("machine") or "windows-pc"
+    device_id = record_id(info)
     entries = load_catalog()
     catalog_ci = {entry.id.lower(): entry for entry in entries}
 
@@ -386,12 +387,13 @@ def cmd_restore(args) -> int:
     bucket = state_store.get_bucket(state, "windows", device_id)
     removed = list(bucket.get("removed", [])) if bucket else []
 
-    print(f"Computer: {device_id} ({info.get('os', 'Windows')})")
+    name = info.get("machine") or "this PC"
+    print(f"Computer: {name} ({info.get('os', 'Windows')})")
     if args.list:
         if not removed:
-            print(f"No removals recorded for {device_id}.")
+            print(f"No removals recorded for {name}.")
             return 0
-        print(f"Removals recorded for {device_id}:")
+        print(f"Removals recorded for {name}:")
         for item in removed:
             label = KIND_LABEL.get(item.get("kind"), str(item.get("kind") or "app"))
             print(
