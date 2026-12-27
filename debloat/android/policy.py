@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from importlib.resources import files
@@ -12,9 +13,13 @@ from .planner import is_protected
 
 RULES = json.loads((files("debloat") / "data" / "android_rules.json").read_text(encoding="utf8"))
 KNOWN = {k: {p.lower() for p in v} for k, v in RULES.items()}
+# Pinned so a review gives the same ratings until the pin is moved on purpose.
+# To update: pick a newer commit of resources/assets/uad_lists.json and put its SHA-256 here.
+UAD_COMMIT = "3ad76093ac019a39a71a0bb36c34fcd348031762"  # 2026-12-23
+UAD_SHA256 = "bf4afd3107a6fe3c8dcce4835b563dcc9a7257b962cb0c9a8b75aad1749a3015"
 URL = (
     "https://raw.githubusercontent.com/Universal-Debloater-Alliance/"
-    "universal-android-debloater-next-generation/main/resources/assets/uad_lists.json"
+    f"universal-android-debloater-next-generation/{UAD_COMMIT}/resources/assets/uad_lists.json"
 )
 WORDS = tuple(
     """ims telephony volte vowifi wfc cellbroadcast emergency sos overlay rro framework setupwizard
@@ -48,12 +53,16 @@ GO_APPS = {
 
 def load_uad(folder):
     path = folder / "uad_lists.json"
+    def pinned(raw):
+        return hashlib.sha256(raw).hexdigest() == UAD_SHA256
     try:
-        if path.exists():
-            raw = path.read_bytes()
-        else:
+        raw = path.read_bytes() if path.exists() else b""
+        if not pinned(raw):
             with urlopen(URL, timeout=12) as response:
                 raw = response.read(12_000_000)
+            if not pinned(raw):
+                return {}
+            path.write_bytes(raw)
         data = json.loads(raw)
         for item in data.values():
             if not isinstance(item.get("description"), str) or not isinstance(item.get("removal"), str):
@@ -61,8 +70,6 @@ def load_uad(folder):
             for key in ("neededBy", "dependencies"):
                 if not isinstance(item.get(key), list) or not all(isinstance(x, str) for x in item[key]):
                     return {}
-        if not path.exists():
-            path.write_bytes(raw)
         return data
     except (OSError, ValueError, AttributeError, TypeError):
         return {}

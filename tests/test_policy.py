@@ -1,5 +1,7 @@
 """Offline safety regressions for the Android review."""
 
+import hashlib
+
 import io
 import json
 import tempfile
@@ -172,9 +174,11 @@ class PolicyTests(unittest.TestCase):
 
     def test_session_cache_preserves_case_and_rejects_invalid_dependency_data(self):
         catalog = {"com.demo": entry(), "com.Demo": entry("Unsafe")}
-        with tempfile.TemporaryDirectory() as folder, patch("debloat.android.policy.urlopen") as fetch:
+        body = json.dumps(catalog).encode()
+        with tempfile.TemporaryDirectory() as folder, patch("debloat.android.policy.urlopen") as fetch, \
+                patch("debloat.android.policy.UAD_SHA256", hashlib.sha256(body).hexdigest()):
             path = Path(folder)
-            fetch.return_value = io.BytesIO(json.dumps(catalog).encode())
+            fetch.return_value = io.BytesIO(body)
             self.assertEqual(load_uad(path), catalog)
             fetch.side_effect = OSError("offline")
             self.assertEqual(load_uad(path), catalog)
