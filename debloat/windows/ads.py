@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from .. import state as state_store
+from ..errors import DebloatError
 from ..engine.lock import RunLock
 from .system import WinHostError
 
@@ -14,6 +15,10 @@ PREFIX = 'Software\\Microsoft\\Windows\\CurrentVersion\\'
 NOTE = ('These current-user Windows preferences reduce built-in suggestions and ad personalization. '
         'They do not block browser or third-party app ads. Windows versions may ignore some settings. '
         'Some changes show after you sign out or restart File Explorer.')
+
+
+class AdsError(DebloatError):
+    """An ad-settings selection could not be used."""
 
 
 @dataclass(frozen=True)
@@ -32,6 +37,7 @@ class SettingRow:
     current: int | None
     status: str
     message: str = ''
+    ours: bool = False
 
 
 def load_settings(path=None) -> list[AdSetting]:
@@ -46,14 +52,35 @@ def load_settings(path=None) -> list[AdSetting]:
 
 
 def rows_json(rows):
-    return [dict(asdict(row.setting), current=row.current, status=row.status, message=row.message) for row in rows]
+    return [dict(asdict(row.setting), current=row.current, status=row.status, message=row.message, ours=row.ours)
+            for row in rows]
+
+
+def _selection(ids, known) -> set | None:
+    """None means every setting. Unknown IDs are refused before anything is written."""
+    if ids is None:
+        return None
+    if isinstance(ids, str) or not all(isinstance(item, str) for item in ids):
+        raise AdsError('Setting IDs must be a list of names.')
+    unknown = sorted(set(ids) - set(known))
+    if unknown:
+        raise AdsError(f"Unknown ad setting: {', '.join(unknown)}.")
+    return set(ids)
+
+
+def _recorded_ids(host) -> set:
+    info = host.host_info()
+    bucket = state_store.get_bucket(state_store.load_state(), 'windows', info.get('machine') or 'windows-pc') or {}
+    return {item['id'] for item in bucket.get('ads', {}).get('previous', [])}
 
 
 def plan(host) -> list[SettingRow]:
     settings = load_settings()
     values = host.read_dwords([(item.key, item.name) for item in settings])
+    ours = _recorded_ids(host)
     return [SettingRow(item, values[item.key, item.name],
-                       'already_off' if values[item.key, item.name] == item.off else 'will_change')
+                       'already_off' if values[item.key, item.name] == item.off else 'will_change',
+                       ours=item.id in ours)
             for item in settings]
 
 
@@ -68,8 +95,10 @@ def recorded(host) -> bool:
     return bool(bucket.get('ads', {}).get('previous'))
 
 
-def apply(host) -> list[SettingRow]:
+def apply(host, ids=None) -> list[SettingRow]:
+    """Turn off the selected settings (all when ids is None); unselected ones are 'kept'."""
     with RunLock():
+        selected = _selection(ids, [item.id for item in load_settings()])
         state = state_store.load_state()
         bucket = _bucket(state, host)
         rows = plan(host)
@@ -83,6 +112,9 @@ def apply(host) -> list[SettingRow]:
                     row.status, row.message = 'left', 'An outstanding backup exists; restore it before changing this value.'
                 continue
             if row.status == 'already_off':
+                continue
+            if selected is not None and item.id not in selected:
+                row.status = 'kept'
                 continue
             if 'ads' not in bucket:
                 bucket['ads'] = {'previous': previous, 'applied_at': state_store.utc_now()}
@@ -100,13 +132,17 @@ def apply(host) -> list[SettingRow]:
         return rows
 
 
-def restore(host) -> list[SettingRow]:
+def restore(host, ids=None) -> list[SettingRow]:
+    """Put back the selected recorded settings (all when ids is None)."""
     with RunLock():
         state = state_store.load_state()
         bucket = _bucket(state, host)
         previous = bucket.get('ads', {}).get('previous', [])
+        selected = _selection(ids, {item.id for item in load_settings()} | {item['id'] for item in previous})
         rows = []
         for record in list(previous):
+            if selected is not None and record['id'] not in selected:
+                continue
             item = AdSetting(record['id'], record.get('label', record['id']), record.get('group', 'privacy'),
                              record['key'], record['name'], record['off'])
             row = SettingRow(item, None, 'failed')

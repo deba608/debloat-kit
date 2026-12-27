@@ -42,21 +42,101 @@ export function ads(state, actions) {
       [line("", "", "Current mode", data.mode === null ? "Default (unset)" : data.mode),
         line("", "", "Current server", data.server === null ? "Not set" : data.server)]));
     const server = h("input", { type: "text", value: data.target.server, id: "ads-server", autocomplete: "off", spellcheck: "false" });
-    const replace = h("input", { type: "checkbox", id: "ads-replace" });
-    view.push(h("section", { class: "panel" }, h("label", { for: "ads-server" }, "Private DNS provider hostname"), server,
-      h("label", { class: "option", for: "ads-replace" }, replace, h("span", {}, "Replace my current custom DNS provider"))));
+    const replace = h("input", { type: "checkbox", id: "ads-replace", class: "switch", role: "switch" });
+    view.push(h("section", { class: "panel form" },
+      h("div", { class: "field" }, h("label", { for: "ads-server" }, "Private DNS provider hostname"), server),
+      h("label", { class: "toggle", for: "ads-replace" },
+        h("span", {}, h("strong", {}, "Replace my current custom DNS provider"),
+          h("small", {}, "Leave this off to keep a provider you already set.")), replace)));
     options = () => ({ server: server.value, replace: replace.checked });
     if (data.recorded) view.push(note("Original settings saved", "Undo is available. Restore first before choosing a different provider."));
   } else {
-    view.push(group("Windows ad preferences", "Current user only", data.rows.map((row) =>
-      line("", "", row.label, `${row.current === null ? "Not set" : row.current} → ${row.off}`, row.status.replaceAll("_", " ")))));
+    const windows = windowsAds(data, actions);
+    view.push(...windows.view);
+    const outcomes = (data.results || []).filter((row) => !["kept", "already_off", "will_change"].includes(row.status));
+    if (outcomes.length) view.push(lastOperation(outcomes));
+    return { view, bar: windows.bar };
   }
-  if (data.results?.length) view.push(group("Last operation", "", data.results.map((row) =>
-    line(["left", "failed"].includes(row.status) ? "bad" : "ok", "", row.label, row.message,
-      row.status.replaceAll("_", " "), "", ["left", "failed"].includes(row.status)))));
+  if (data.results?.length) view.push(lastOperation(data.results));
   return { view, bar: [h("div", { class: "actions" },
     data.recorded ? button("Undo", actions.restoreAds) : "",
     button("Apply", () => actions.applyAds(options()), "main"))] };
+}
+
+const lastOperation = (results) => group("Last operation", "", results.map((row) =>
+  line(["left", "failed"].includes(row.status) ? "bad" : "ok", "", row.label, row.message,
+    row.status.replaceAll("_", " "), "", ["left", "failed"].includes(row.status))));
+
+const AD_GROUPS = [
+  ["start", "Start and Settings"], ["lockscreen", "Lock screen"], ["setup", "Tips and setup"],
+  ["explorer", "File Explorer"], ["privacy", "Privacy"],
+];
+
+/**
+ * Windows ad settings, one checkbox each. A ticked box means "off": ticking a
+ * setting that shows ads turns it off, and unticking one Debloat Kit turned off
+ * puts its original value back. Settings that were off before have no box.
+ */
+function windowsAds(data, actions) {
+  const boxes = []; // [box, row, side]
+  const sideText = (row, on) => row.ours ? (on ? "Stays off" : "Will turn back on") : (on ? "Will turn off" : "Keeps showing");
+  const settingRow = (row) => {
+    if (row.status === "already_off" && !row.ours) return line("", "", row.label, "", "Off already");
+    if (row.status === "will_change" && row.ours) return line("", "", row.label, "", "Left as is", "Changed outside Debloat Kit. Change it in Windows Settings.");
+    // Before the first apply, everything showing ads starts ticked; after that, keep what you chose to keep.
+    const box = h("input", { type: "checkbox", checked: row.ours || !data.recorded, "aria-label": row.label });
+    const side = h("span", { class: "side" });
+    const node = h("label", { class: "row" }, box, h("span", { class: "name" }, row.label),
+      h("span", { class: "about" }, row.ours ? "Off by Debloat Kit" : "Showing"), side);
+    box.addEventListener("change", update);
+    boxes.push([box, row, side, node]);
+    return h("li", {}, node);
+  };
+
+  const toggles = [];
+  const toggle = (list) => {
+    const link = button("Select all", () => {
+      const on = !list.every((box) => box.checked);
+      list.forEach((box) => { box.checked = on; });
+      update();
+    }, "link");
+    toggles.push([link, list]);
+    return link;
+  };
+
+  const view = [];
+  for (const [key, heading] of AD_GROUPS) {
+    const rows = data.rows.filter((row) => row.group === key);
+    if (!rows.length) continue;
+    const items = rows.map(settingRow);
+    const mine = boxes.filter(([, row]) => row.group === key).map(([box]) => box);
+    view.push(h("section", { class: "group" },
+      h("header", { class: "group-head" }, h("div", {}, h("h2", {}, heading)), mine.length ? toggle(mine) : ""),
+      h("ul", { class: "lines" }, items)));
+  }
+
+  const count = h("p", { class: "count", role: "status" });
+  const go = button("Apply changes", () => {
+    const ids = boxes.filter(([box, row]) => box.checked && !row.ours).map(([, row]) => row.id);
+    const undo = boxes.filter(([box, row]) => !box.checked && row.ours).map(([, row]) => row.id);
+    actions.applyAds({ ids, undo });
+  }, "main");
+
+  function update() {
+    let changes = 0;
+    for (const [box, row, side, node] of boxes) {
+      side.textContent = sideText(row, box.checked);
+      const changing = box.checked !== row.ours;
+      node.classList.toggle("picked", changing);
+      if (changing) changes += 1;
+    }
+    for (const [link, list] of toggles) link.textContent = list.every((box) => box.checked) ? "Clear" : "Select all";
+    count.textContent = changes ? `${plural(changes, "change")} ready` : boxes.length ? "No changes" : "Nothing to change";
+    go.textContent = changes ? `Apply ${plural(changes, "change")}` : "Apply changes";
+    go.disabled = !changes;
+  }
+  update();
+  return { view, bar: [count, h("div", { class: "actions" }, go)] };
 }
 
 const group = (title, text, rows) =>

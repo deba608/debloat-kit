@@ -44,6 +44,7 @@ function draw() {
   const locked = ["loading", "progress", "closed"].includes(state.screen);
   const inRound = state.screen === "android" && !["review", "confirm", "done", "report"].includes(state.page.kind);
   find("nav-device").disabled = locked || inRound;
+  find("back").hidden = locked || inRound || state.screen === "device";
   if (state.screen === "device") find("nav-device").setAttribute("aria-current", "page");
   else find("nav-device").removeAttribute("aria-current");
   const tab = state.screen === "ads" ? "nav-ads" : state.screen === "history" ? "nav-history" : "nav-apps";
@@ -53,7 +54,9 @@ function draw() {
     else find(id).removeAttribute("aria-current");
   }
   find("quit").disabled = state.screen === "loading" || state.screen === "progress" || state.screen === "closed";
-  find("device").textContent = state.device ? `${state.device.label} (${state.device.detail})` : "";
+  find("device").hidden = !state.device;
+  find("device-name").textContent = state.device ? state.device.label : "";
+  find("device-detail").textContent = state.device ? state.device.detail : "";
 }
 
 function show(screen, changes = {}) {
@@ -65,6 +68,9 @@ function show(screen, changes = {}) {
   page.classList.remove("enter");
   void page.offsetWidth;
   page.classList.add("enter");
+  // Drop the class once the page is in, so later redraws (progress updates) do not replay it.
+  clearTimeout(show.settle);
+  show.settle = setTimeout(() => page.classList.remove("enter"), 700);
   const heading = find("view").querySelector("h1");
   document.title = `${heading.textContent} - Debloat Kit`;
   window.scrollTo(0, 0);
@@ -311,6 +317,11 @@ find("nav-device").addEventListener("click", () => {
   start();
 });
 
+find("back").addEventListener("click", () => {
+  leaveResults();
+  start();
+});
+
 find("nav-apps").addEventListener("click", () => {
   if (state.screen === "apps") return;
   leaveResults();
@@ -330,7 +341,9 @@ find("nav-ads").addEventListener("click", () => {
 find("theme").addEventListener("click", () => {
   const root = document.documentElement;
   const light = root.dataset.theme === "dark";
-  root.dataset.theme = light ? "light" : "dark";
+  const swap = () => { root.dataset.theme = light ? "light" : "dark"; };
+  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(swap);
+  else swap();
   find("theme").querySelector("span").textContent = light ? "Dark theme" : "Light theme";
   sessionStorage.setItem("debloat-theme", root.dataset.theme);
 });

@@ -81,6 +81,18 @@ class AdsTests(ApiTestCase):
         self.assertFalse(reply['recorded'])
         self.assertEqual(self.host.registry, {})
 
+    def test_ads_windows_selected_apply_and_undo_in_one_call(self):
+        from debloat.windows import ads as windows_ads
+        ids = [item.id for item in windows_ads.load_settings()]
+        self.ok('/api/ads/apply', **PC, ids=ids[:3])
+        reply = self.ok('/api/ads/apply', **PC, ids=[ids[3]], undo=[ids[0]])
+        outcome = {row['id']: row['status'] for row in reply['results']}
+        self.assertEqual(outcome[ids[0]], 'restored')
+        self.assertEqual(outcome[ids[3]], 'changed')
+        ours = [row['id'] for row in reply['rows'] if row['ours']]
+        self.assertEqual(ours, [ids[1], ids[2], ids[3]])
+        self.assertIn('bogus', self.fails(400, '/api/ads/apply', **PC, ids=['bogus'])['error'])
+
     def test_ads_windows_partial_outcomes_and_busy(self):
         with patch.object(self.host, 'set_dword', side_effect=WinHostError('denied')):
             reply = self.ok('/api/ads/apply', **PC)

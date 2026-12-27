@@ -92,7 +92,7 @@ class Api:
             return 409, {"error": str(exc)}
         except SelectionError as exc:
             return 400, {"error": str(exc)}
-        except android_ads.AdsError as exc:
+        except (android_ads.AdsError, windows_ads.AdsError) as exc:
             return 400, {'error': str(exc)}
         except DebloatError as exc:
             return 502, {"error": str(exc)}
@@ -134,7 +134,15 @@ class Api:
             message = android_ads.apply(backend.adb, backend.device,
                                         body.get('server', android_ads.DEFAULT_SERVER), body.get('replace', False))
             return dict(self._ads_status(backend, body), message=message, ok=True)
-        results = windows_ads.apply(backend.host)
+        # Windows: 'undo' lists settings to put back, 'ids' lists settings to turn off
+        # (all when absent), so one Apply can do both.
+        undo = set(body.get('undo') or [])
+        if undo & set(body.get('ids') or []):
+            raise ApiError(400, 'A setting cannot be turned off and put back at the same time.')
+        results = windows_ads.apply(backend.host, body.get('ids'))
+        if undo:
+            restored = {row.setting.id: row for row in windows_ads.restore(backend.host, sorted(undo))}
+            results = [restored.pop(row.setting.id, row) for row in results] + list(restored.values())
         ok = all(row.status not in ('failed', 'left') for row in results)
         return dict(self._ads_status(backend, body), results=windows_ads.rows_json(results), ok=ok,
                     message='Ad preferences applied.' if ok else 'Some settings were left unchanged or failed. Review the results.')

@@ -15,12 +15,15 @@
       <button type="button" id="nav-device" class="tab"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 16H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v2M6 20h6m-2-4v4M16 10h6v11h-6z"/></svg>Devices</button>
       <button type="button" id="nav-apps" class="tab"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Apps</button>
       <button type="button" id="nav-history" class="tab"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v5l3 2"/></svg>History</button>
-      <button type="button" id="nav-ads" class="tab">Block ads</button>
+      <button type="button" id="nav-ads" class="tab"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.6 3.4 8.2 8 9 4.6-.8 8-4.4 8-9V6l-8-3ZM9 9l6 6"/></svg>Block ads</button>
     </nav>
-    <span id="device" class="device"></span>
+    <div id="device" class="device" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm3 16h2"/></svg><span><small>Connected</small><strong id="device-name"></strong><span id="device-detail"></span></span></div>
+    <div class="rail-foot">
     <button type="button" id="theme" class="plain"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg><span>Dark theme</span></button>
     <button type="button" id="quit" class="plain"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v10M6 5a9 9 0 1 0 12 0"/></svg>Quit</button>
+    </div>
   </header>
+  <button type="button" id="back" class="back-link" aria-label="Back to Devices" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>Devices</button>
   <main id="view"><noscript>Debloat Kit needs JavaScript. Turn it on for this page, then reload.</noscript></main>
   <footer id="bar" class="bar" hidden></footer>
   <div id="live" class="hidden-text" role="status" aria-live="polite"></div>

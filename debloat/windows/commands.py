@@ -65,11 +65,11 @@ def cmd_ads_apply(args) -> int:
         if not confirmed:
             print('Aborted. Nothing has been changed.')
             return 1
-    return _ads_result(ads.apply(host), args.json)
+    return _ads_result(ads.apply(host, args.only), args.json)
 
 
 def cmd_ads_restore(args) -> int:
-    return _ads_result(ads.restore(_host_for_command()), args.json)
+    return _ads_result(ads.restore(_host_for_command(), args.only), args.json)
 
 
 def get_host() -> WindowsHost:
