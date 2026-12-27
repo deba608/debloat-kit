@@ -185,6 +185,9 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument('--json', action='store_true', help='print machine-readable JSON')
         if name == 'apply':
             p.add_argument('--yes', action='store_true', help='skip the confirmation prompt')
+        if name != 'plan':
+            p.add_argument('--only', action='append', metavar='ID',
+                           help='only this setting ID (repeatable; see ads plan --json)')
         p.set_defaults(func=handler)
 
     # --------------------------------------------------------------------- ui

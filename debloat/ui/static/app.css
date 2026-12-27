@@ -475,17 +475,58 @@ input[type="checkbox"].switch:checked::after { transform: translateX(16px); }
 @keyframes slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
 @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
 
-/* Page entrance, button feedback, panels */
-.enter { animation: enter .24s cubic-bezier(.2, .8, .2, 1); }
-@keyframes enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-button { transition: background-color .12s, box-shadow .12s, filter .12s; }
-button:active:not(:disabled) { filter: brightness(.92); }
+/* macOS motion: Apple-style spring curves */
+:root { --spring: cubic-bezier(.32, .72, 0, 1); --ease-out: cubic-bezier(.25, .9, .3, 1); --bounce: cubic-bezier(.34, 1.36, .64, 1); }
+.enter { animation: enter .42s var(--spring) both; transform-origin: 50% 0; }
+.enter > * { animation: rise .5s var(--spring) both; }
+.enter > *:nth-child(2) { animation-delay: .03s; } .enter > *:nth-child(3) { animation-delay: .06s; }
+.enter > *:nth-child(4) { animation-delay: .09s; } .enter > *:nth-child(5) { animation-delay: .12s; }
+.enter > *:nth-child(n+6) { animation-delay: .15s; }
+@keyframes enter { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Buttons: quick press, soft release */
+button { transition: background-color .2s var(--ease-out), box-shadow .2s var(--ease-out), filter .15s, transform .35s var(--bounce), color .2s; }
+button:active:not(:disabled) { filter: brightness(.92); transform: scale(.97); transition-duration: .08s; }
 [data-theme="dark"] button:active:not(:disabled) { filter: brightness(1.25); }
-details[open] > :not(summary) { animation: reveal .18s ease-out; }
-@keyframes reveal { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+.top button:active:not(:disabled) { transform: scale(.98); }
+
+/* Sidebar selection glides in */
+.top button[aria-current="page"] { animation: select .32s var(--spring); }
+@keyframes select { from { transform: scale(.96); opacity: .6; } to { transform: none; opacity: 1; } }
+
+/* Cards lift on hover like Finder previews */
+.choice, .path { transition: box-shadow .3s var(--ease-out), transform .4s var(--spring); }
+.choice:hover, .path:hover:enabled { transform: translateY(-2px); }
+.choice img { transition: transform .5s var(--spring); }
+.choice:hover img { transform: scale(1.03); }
+
+/* Disclosure triangles and sheets */
+details[open] > :not(summary) { animation: reveal .32s var(--spring); }
+@keyframes reveal { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+summary::after { transition: transform .3s var(--spring); }
+.bar { animation: sheet .45s var(--spring) both; }
+@keyframes sheet { from { transform: translateY(100%); } to { transform: none; } }
+.enter > .note.bad { animation: shake .45s var(--ease-out) both; }
+@keyframes shake { 0%,100% { transform: none; } 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+
+/* Switches and checkboxes spring */
+input[type="checkbox"].switch::after { transition: transform .35s var(--bounce), width .2s var(--ease-out); }
+input[type="checkbox"].switch:active::after { width: 22px; }
+input[type="checkbox"].switch:checked:active::after { transform: translateX(12px); }
+input[type="checkbox"].switch { transition: background-color .25s var(--ease-out); }
+input[type="checkbox"]:checked::after { transition: transform .25s var(--bounce); }
+label.row, label.option { transition: background-color .2s var(--ease-out), box-shadow .2s var(--ease-out); }
+
+/* Theme crossfade (View Transitions) */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; animation-timing-function: var(--ease-out); }
+
 .count { transition: color .2s; }
 @media (prefers-reduced-motion: reduce) {
-  .enter, details[open] > :not(summary), .skeleton span, .loader-bar span { animation: none; }
+  .enter, .enter > *, details[open] > :not(summary), .skeleton span, .loader-bar span, .bar, .enter > .note.bad,
+  .top button[aria-current="page"] { animation: none; }
   .spinner { animation-duration: 2.4s; }
-  button, .option, .choice, input[type="checkbox"].switch::after { transition: none; }
+  button, .option, .choice, .path, .choice img, summary::after, input[type="checkbox"].switch::after { transition: none; }
+  button:active:not(:disabled), .choice:hover, .path:hover:enabled, .choice:hover img { transform: none; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }

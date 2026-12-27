@@ -68,6 +68,9 @@ function show(screen, changes = {}) {
   page.classList.remove("enter");
   void page.offsetWidth;
   page.classList.add("enter");
+  // Drop the class once the page is in, so later redraws (progress updates) do not replay it.
+  clearTimeout(show.settle);
+  show.settle = setTimeout(() => page.classList.remove("enter"), 700);
   const heading = find("view").querySelector("h1");
   document.title = `${heading.textContent} - Debloat Kit`;
   window.scrollTo(0, 0);
@@ -338,7 +341,9 @@ find("nav-ads").addEventListener("click", () => {
 find("theme").addEventListener("click", () => {
   const root = document.documentElement;
   const light = root.dataset.theme === "dark";
-  root.dataset.theme = light ? "light" : "dark";
+  const swap = () => { root.dataset.theme = light ? "light" : "dark"; };
+  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(swap);
+  else swap();
   find("theme").querySelector("span").textContent = light ? "Dark theme" : "Light theme";
   sessionStorage.setItem("debloat-theme", root.dataset.theme);
 });
