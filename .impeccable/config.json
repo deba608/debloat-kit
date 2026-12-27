@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "debloat/ui/static/index.html"
+        ],
+        "createdAt": "2026-12-27T05:04:08.324Z",
+        "reason": "Claude triage: only motion is the indeterminate .loader-bar loading indicator (app.css slide keyframe), shown during loads and disabled under prefers-reduced-motion; no marquee content exists"
+      }
+    ]
+  }
+}

@@ -53,7 +53,9 @@ function draw() {
     else find(id).removeAttribute("aria-current");
   }
   find("quit").disabled = state.screen === "loading" || state.screen === "progress" || state.screen === "closed";
-  find("device").textContent = state.device ? `${state.device.label} (${state.device.detail})` : "";
+  find("device").hidden = !state.device;
+  find("device-name").textContent = state.device ? state.device.label : "";
+  find("device-detail").textContent = state.device ? state.device.detail : "";
 }
 
 function show(screen, changes = {}) {
