@@ -48,6 +48,7 @@ def cmd_ads_apply(args) -> int:
     adb = get_adb()
     device = resolve_device(adb, args.device)
     if not args.yes:
+        ads.check(adb, device, args.server, replace=args.replace)
         _ads_preview(device, ads.plan(adb, device, args.server))
         try:
             confirmed = input('Type apply to change Private DNS: ').strip() == 'apply'

@@ -42,12 +42,25 @@ class AndroidAdsTests(unittest.TestCase):
                 self.assertEqual(self.adb.settings, original)
                 self.assertIsNone(self.record())
 
-    def test_custom_dns_requires_replace_even_if_target_matches(self):
+    def test_same_server_already_set_needs_no_replace(self):
         self.adb.settings = {MODE: 'hostname', SERVER: ads.DEFAULT_SERVER}
+        self.assertIn('already', ads.apply(self.adb, self.device).lower())
+        self.assertEqual(self.adb.settings, {MODE: 'hostname', SERVER: ads.DEFAULT_SERVER})
+        self.assertIsNone(self.record())
+
+    def test_other_custom_dns_still_requires_replace(self):
+        self.adb.settings = {MODE: 'hostname', SERVER: 'dns.example.org'}
         with self.assertRaisesRegex(ads.AdsError, 'replace'):
             ads.apply(self.adb, self.device)
-        ads.apply(self.adb, self.device, replace=True)
-        self.assertIsNone(self.record())
+        self.assertEqual(self.adb.settings[SERVER], 'dns.example.org')
+
+    def test_interactive_apply_refuses_before_asking(self):
+        self.adb.settings = {MODE: 'hostname', SERVER: 'dns.example.org'}
+        with patch.object(commands, 'get_adb', return_value=self.adb), \
+                patch('builtins.input', side_effect=AssertionError('asked before refusing')):
+            code, out, err = run_cli(['android', 'ads', 'apply'])
+        self.assertEqual(code, 1)
+        self.assertIn('--replace', err)
 
     def test_status_is_raw_and_plan_is_read_only(self):
         current = ads.status(self.adb, self.device)

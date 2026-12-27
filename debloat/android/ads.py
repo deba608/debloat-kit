@@ -75,6 +75,27 @@ def plan(adb, device, server=DEFAULT_SERVER) -> dict:
     return {'status': asdict(current), 'target': {'mode': 'hostname', 'server': server}, 'note': NOTE}
 
 
+def _refusal(record, current, target, replace) -> str | None:
+    """Why apply must not run, or None. The same rules guard the prompt and the write."""
+    if record is not None:
+        if record['server'] == target['server'] and current == target:
+            return None
+        return 'An existing DNS backup must be restored first: debloat android ads restore.'
+    if current['mode'] == 'hostname' and current != target and not replace:
+        return f"Custom Private DNS {current['server']!r} is active. Use --replace to replace it explicitly."
+    return None
+
+
+def check(adb, device, server=DEFAULT_SERVER, replace=False) -> None:
+    """Raise AdsError now if apply would refuse, so nobody is asked to confirm a change that cannot happen."""
+    server = validate_server(server)
+    _supported(adb, device)
+    bucket = state_store.get_bucket(state_store.load_state(), 'android', record_id(device)) or {}
+    reason = _refusal(bucket.get('ads'), _pair(adb, device), {'mode': 'hostname', 'server': server}, replace)
+    if reason:
+        raise AdsError(reason)
+
+
 def apply(adb, device, server=DEFAULT_SERVER, replace=False) -> str:
     server = validate_server(server)
     if not isinstance(replace, bool):
@@ -87,12 +108,11 @@ def apply(adb, device, server=DEFAULT_SERVER, replace=False) -> str:
         record = bucket.get('ads')
         current = _pair(adb, device)
         target = {'mode': 'hostname', 'server': server}
+        reason = _refusal(record, current, target, replace)
+        if reason:
+            raise AdsError(reason)
         if record is not None:
-            if record['server'] == server and current == target:
-                return 'Private DNS is already applied.'
-            raise AdsError('An existing DNS backup must be restored first: debloat android ads restore.')
-        if current['mode'] == 'hostname' and not replace:
-            raise AdsError(f"Custom Private DNS {current['server']!r} is active. Use --replace to replace it explicitly.")
+            return 'Private DNS is already applied.'
         if current == target:
             return 'Private DNS already matches; no changes or restore record were made.'
         bucket = state_store.ensure_bucket(state, 'android', key, device.to_dict())
