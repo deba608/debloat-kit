@@ -130,7 +130,7 @@ Execution tracking: tasks remain unchecked until their implementation and review
 - CLI: `debloat android ads plan [--device S] [--server HOST] [--json]`, `ads apply [--device S] [--server HOST] [--replace] [--yes] [--json]`, `ads restore [--device S] [--json]`. Handlers `cmd_ads_plan/cmd_ads_apply/cmd_ads_restore` in `commands.py`. `apply` prompts `Type 'apply' to continue > ` unless `--yes`; any other reply prints `Aborted. Nothing changed.` and returns 1.
 - Plan text must include: current mode/server, what it will become, and the line `Note: DNS blocking cannot remove ads that apps serve from their own servers (for example YouTube).`
 
-- [ ] **Step 1: Write failing tests** (unittest, `DEBLOAT_HOME` patched to a temp dir as in `tests/test_android.py:273`, `commands.get_adb` patched to return a `FakeAdb`):
+- [x] **Step 1: Write failing tests** (unittest, `DEBLOAT_HOME` patched to a temp dir as in `tests/test_android.py:273`, `commands.get_adb` patched to return a `FakeAdb`):
   - `test_plan_shows_change`: default fake -> `run_cli(["android","ads","plan"])` code 0, output contains `dns.adguard-dns.com` and `Note: DNS blocking`.
   - `test_plan_json`: `--json` output parses; keys `mode`, `server`, `ours`, `target`.
   - `test_apply_sets_hostname_and_records_previous`: settings start `{"global/private_dns_mode":"off"}`; `apply --yes` -> fake settings mode `hostname`, specifier `dns.adguard-dns.com`; state bucket `ads.previous == {"mode":"off","server":null}`.
@@ -141,10 +141,10 @@ Execution tracking: tasks remain unchecked until their implementation and review
   - `test_restore_puts_back_previous`: apply from `opportunistic` then restore -> mode `opportunistic`, specifier key deleted, `bucket` has no `ads`.
   - `test_restore_leaves_user_change` (Review 2): apply, then set specifier to `dns.other.net`, restore -> code 1, output names `dns.other.net`, settings unchanged, record kept.
   - `test_restore_nothing_recorded`: code 0, output `Ad blocking is not on for this phone.`
-- [ ] **Step 2: Run** `python -m unittest tests.test_android_ads -v` - expect FAIL.
-- [ ] **Step 3: Implement** `debloat/android/ads.py`, handlers, and the nested `ads` subparser in `build_parser` (under `android_cmds`, its own `add_subparsers(dest="ads_command", required=True)`).
-- [ ] **Step 4: Verify read-back**: after `apply`, re-read both settings; if they differ, raise `AdsError("The phone did not accept the DNS change ...")` and leave the record (so restore still works). Add `test_apply_readback_failure` with a fake whose `put_setting` is a no-op.
-- [ ] **Step 5: Run** new tests + full suite - expect PASS.
+- [x] **Step 2: Run** `python -m unittest tests.test_android_ads -v` - expect FAIL.
+- [x] **Step 3: Implement** `debloat/android/ads.py`, handlers, and the nested `ads` subparser in `build_parser` (under `android_cmds`, its own `add_subparsers(dest="ads_command", required=True)`).
+- [x] **Step 4: Verify read-back**: after `apply`, re-read both settings; if they differ, raise `AdsError("The phone did not accept the DNS change ...")` and leave the record (so restore still works). Add `test_apply_readback_failure` with a fake whose `put_setting` is a no-op.
+- [x] **Step 5: Run** new tests + full suite - expect PASS.
 - [ ] **Step 6: Commit** `feat(android): block ads with Private DNS`.
 
 ### Task 3: Windows ad settings catalog, logic and CLI
@@ -166,7 +166,7 @@ Execution tracking: tasks remain unchecked until their implementation and review
   - `restore(host) -> list[SettingRow]` - per recorded item: if current equals recorded original, reconcile without writing; if it equals recorded `off`, restore original data or delete an originally absent value. Otherwise mark `left` and keep its record. Verify original read-back before dropping the item, saving after each. Remove `bucket["ads"]` when empty.
 - CLI: `debloat windows ads plan [--json]`, `ads apply [--yes] [--json]`, `ads restore [--json]`. Apply prompts like Task 2. After apply/restore print `Some changes show after you sign out or restart File Explorer.`
 
-- [ ] **Step 1: Write failing tests** (`windows.commands.get_host` patched to `FakeHost(registry=...)`, temp `DEBLOAT_HOME`):
+- [x] **Step 1: Write failing tests** (`windows.commands.get_host` patched to `FakeHost(registry=...)`, temp `DEBLOAT_HOME`):
   - `test_catalog_loads_and_is_hkcu_only`: 15 settings, unique ids, all keys have the prefix.
   - `test_catalog_rejects_hklm_key`: `load_settings` on a temp file with key `SYSTEM\X` raises `ValueError` (give `load_settings` an optional `path` param for this).
   - `test_plan_marks_already_off`: one value preset to `0` -> that row `already_off`, others `will_change`; `--json` lists ids and statuses.
@@ -175,9 +175,9 @@ Execution tracking: tasks remain unchecked until their implementation and review
   - `test_restore_deletes_absent_and_restores_present` (Review 4): after restore the absent ones are gone from `fake.registry`, the preset one is `1`; bucket has no `ads`.
   - `test_restore_leaves_user_change` (Review 2): starting with an absent value, apply then set that value to `1` manually -> that row `left`, value still `1`, its record kept.
   - `test_apply_continues_after_failure`: fake raising `WinHostError` on one `set_dword` -> that row `failed`, others `changed`, code 1.
-- [ ] **Step 2: Run** `python -m unittest tests.test_windows_ads -v` - expect FAIL.
-- [ ] **Step 3: Implement** catalog JSON, `debloat/windows/ads.py`, handlers, and the nested `ads` subparser under `windows_cmds`.
-- [ ] **Step 4: Run** new tests + full suite - expect PASS.
+- [x] **Step 2: Run** `python -m unittest tests.test_windows_ads -v` - expect FAIL.
+- [x] **Step 3: Implement** catalog JSON, `debloat/windows/ads.py`, handlers, and the nested `ads` subparser under `windows_cmds`.
+- [x] **Step 4: Run** new tests + full suite - expect PASS.
 - [ ] **Step 5: Commit** `feat(windows): turn off built-in Windows ads per user`.
 
 ### Task 4: Browser UI "Block ads" page
@@ -195,14 +195,14 @@ Execution tracking: tasks remain unchecked until their implementation and review
   - Apply/restore wrapped with the existing `_exclusive` decorator. `AdsError` maps to 400 with its message.
 - UI: new nav tab `nav-ads` ("Block ads") next to History; `views.ads(state, actions)` shows status, the list (Windows) or current -> new server (Android), the DNS-limits note, and Apply / Undo buttons; `main.js` `openAds()` loads `/api/ads`.
 
-- [ ] **Step 1: Write failing tests** in `tests/test_ui_api.py`:
+- [x] **Step 1: Write failing tests** in `tests/test_ui_api.py`:
   - `test_ads_routes_registered`: `{"/api/ads","/api/ads/apply","/api/ads/restore"} <= Api(threading.Event()).routes`.
   - `test_ads_windows_apply_and_restore`: `Api(..., make_host=lambda: FakeHost(registry={}))` -> apply returns 200 and all `results` are `changed` (refreshed `rows` are `already_off`); restore returns 200 and `fake.registry == {}`.
   - `test_ads_android_custom_dns_is_400`: `make_adb` returns `FakeAdb(settings={"global/private_dns_mode":"hostname","global/private_dns_specifier":"dns.example.org"})` -> apply status 400, error mentions `dns.example.org`.
-- [ ] **Step 2: Run** `python -m unittest tests.test_ui_api -v` - expect FAIL.
-- [ ] **Step 3: Implement** API handlers, then the nav tab, view and `openAds()`.
-- [ ] **Step 4: Run** full suite (includes `tests/test_ui_static.py` route/style checks) - expect PASS.
-- [ ] **Step 5: Manual check**: `python -m tests.ui_demo`, open Block ads on the fake PC and phone; exercise Apply and Undo only on these fakes. A real Windows plan may be read without applying.
+- [x] **Step 2: Run** `python -m unittest tests.test_ui_api -v` - expect FAIL.
+- [x] **Step 3: Implement** API handlers, then the nav tab, view and `openAds()`.
+- [x] **Step 4: Run** full suite (includes `tests/test_ui_static.py` route/style checks) - expect PASS.
+- [x] **Step 5: Manual check**: `python -m tests.ui_demo`, open Block ads on the fake PC and phone; exercise Apply and Undo only on these fakes. A real Windows plan may be read without applying.
 - [ ] **Step 6: Commit** `feat(ui): Block ads page`.
 
 ### Task 5: Docs and completion
@@ -216,3 +216,5 @@ Execution tracking: tasks remain unchecked until their implementation and review
 - [ ] **Step 3:** `docs/android.md` and `docs/windows.md`: what each change does, how to undo, limits (Android 9+, sign-out for Start/Explorer).
 - [ ] **Step 4:** Full suite - expect PASS.
 - [ ] **Step 5: Commit** `docs: ad blocking`.
+
+Implementation verification (2026-12-26): Android, Windows, and UI reviewed; `python -m unittest discover -s tests -t .` passed 328 tests. Fake-browser smoke passed Windows Apply/Undo, navigation lock, and Android custom DNS refusal/replacement/Undo at mobile width. Commit checkboxes are not inferred from implementation checks.

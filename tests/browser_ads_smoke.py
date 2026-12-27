@@ -6,7 +6,7 @@ import tempfile
 import threading
 from unittest.mock import patch
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 from debloat.ui.api import Api
 from debloat.ui.server import make_server
@@ -38,7 +38,16 @@ def check(browser):
         page.get_by_role("heading", name="Block ads", exact=True).wait_for()
         assert host.registry == {}, "Preview wrote settings"
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Mobile overflow"
-        page.get_by_role("button", name="Apply", exact=True).click()
+        gate = threading.Event()
+        original_set = host.set_dword
+        def slow_set(key, name, value):
+            gate.wait(5)
+            original_set(key, name, value)
+        with patch.object(host, 'set_dword', side_effect=slow_set):
+            page.get_by_role("button", name="Apply", exact=True).click()
+            expect(page.locator('#nav-device')).to_be_disabled()
+            expect(page.locator('#nav-ads')).to_be_disabled()
+            gate.set()
         page.get_by_role("button", name="Undo", exact=True).wait_for(state="visible")
         page.wait_for_function("() => !document.querySelector('#nav-device').disabled")
         assert len(host.registry) == 15
@@ -50,7 +59,19 @@ def check(browser):
         page.get_by_role("button", name="Block ads", exact=True).click()
         page.get_by_role("heading", name="Block ads", exact=True).wait_for()
         assert phone.settings["global/private_dns_specifier"] == "dns.example.org"
-        print("Windows apply/undo and Android custom-DNS preview OK")
+        page.get_by_role("button", name="Apply", exact=True).click()
+        expect(page.get_by_role('alert')).to_contain_text('dns.example.org')
+        assert phone.settings["global/private_dns_specifier"] == "dns.example.org"
+        page.get_by_label('Replace my current custom DNS provider', exact=True).check()
+        page.get_by_label('Private DNS provider hostname', exact=True).fill('dns.adguard-dns.com')
+        page.get_by_role("button", name="Apply", exact=True).click()
+        page.get_by_role("button", name="Undo", exact=True).wait_for(state="visible")
+        assert phone.settings["global/private_dns_specifier"] == "dns.adguard-dns.com"
+        page.get_by_role("button", name="Undo", exact=True).click()
+        page.wait_for_function("() => !document.querySelector('#nav-device').disabled")
+        assert phone.settings == {"global/private_dns_mode": "hostname", "global/private_dns_specifier": "dns.example.org"}
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Android mobile overflow"
+        print("Windows apply/undo, loading navigation lock, Android custom-DNS refusal/replacement/undo OK")
         assert not errors, errors
 
 
