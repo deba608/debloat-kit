@@ -26,7 +26,7 @@ It is **catalog-driven**. The tool only acts on entries that have been reviewed,
 | | Android | Windows |
 | --- | --- | --- |
 | Computer OS | Windows, macOS or Linux (anything with Python + ADB) | Windows 10 or 11 |
-| Python for source installs | 3.9+ | 3.9+ |
+| Python for source installs | 3.10+ | 3.10+ |
 | Extra tools | Android SDK Platform-Tools (`adb`) | PowerShell 5.1+ (built in); winget for classic apps and Store restores |
 | Device access | USB cable (or wireless debugging on Android 11+) with USB debugging enabled | Local user account (admin only for classic app uninstallers that ask for it) |
 | Root / admin | Not required | Not required for Store apps |

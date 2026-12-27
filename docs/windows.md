@@ -58,7 +58,7 @@ Store apps are found with `Get-AppxPackage` (fast, no admin) and matched by exac
 ## What you need
 
 - Windows 10 or Windows 11 (x64, ARM64, whatever you have).
-- **Python 3.9 or newer** - `python --version` in PowerShell.
+- **Python 3.10 or newer** - `python --version` in PowerShell.
 - **Windows PowerShell 5.1** (built into Windows) or PowerShell 7 (`pwsh`).
 - **winget** (App Installer from the Microsoft Store) - required to uninstall classic apps and to restore Store apps automatically. Store apps can still be removed for your user without winget, and `doctor` will warn you.
 - An internet connection for `pipx`/`pip` (only if you install the command) and for winget operations.
@@ -78,7 +78,7 @@ $PSVersionTable.PSVersion
 
 Expected:
 
-- `Python 3.9` or higher. If the `python` command opens the Microsoft Store or says it's not found, install Python from <https://www.python.org/downloads/windows/> and **tick "Add python.exe to PATH"** during setup, then open a new PowerShell window. Alternatively `py --version` often works if the Python Launcher is installed.
+- `Python 3.10` or higher. If the `python` command opens the Microsoft Store or says it's not found, install Python from <https://www.python.org/downloads/windows/> and **tick "Add python.exe to PATH"** during setup, then open a new PowerShell window. Alternatively `py --version` often works if the Python Launcher is installed.
 - `winget` version like `v1.30.x`. If it is not found, open the **Microsoft Store**, search for **App Installer**, install or update it, then open a new PowerShell window and try again. On recent Windows 10/11, winget may also be available via the Store "App Installer" app only.
 - PowerShell version `5.1.x` or `7.x`.
 

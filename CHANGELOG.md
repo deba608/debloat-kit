@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Python 3.10 or newer is now required for source installs (3.9 reached end of life in October 2025). The Windows executable is unaffected.
+
 ### Fixed
 
 - Android review: the UAD-ng list is downloaded from a pinned commit and checked against a SHA-256, so ratings only change when the pin is updated in a release.

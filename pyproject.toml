@@ -7,7 +7,7 @@ name = "debloat-kit"
 version = "1.9.0"
 description = "Safely remove preinstalled bloatware from Android phones and Windows PCs."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "deba608" }]
 keywords = ["android", "windows", "debloat", "bloatware", "adb", "winget", "powershell"]

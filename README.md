@@ -14,7 +14,7 @@
   <a href="https://github.com/deba608/debloat-kit/releases/tag/v1.9.0"><img src="https://img.shields.io/badge/version-1.9.0-blue" alt="version 1.9.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%20%C2%B7%20Windows-lightgrey" alt="platform: Android and Windows">
   <img src="https://img.shields.io/badge/root-not%20required-brightgreen" alt="root not required">
-  <img src="https://img.shields.io/badge/python-3.9%2B-3776ab" alt="python 3.9+">
+  <img src="https://img.shields.io/badge/python-3.10%2B-3776ab" alt="python 3.10+">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="license: MIT">
 </p>
 
@@ -45,7 +45,7 @@ Download the latest [Windows x64 executable and checksum](https://github.com/deb
 
 ### From source
 
-Requires Python 3.9+. Android also needs ADB (Android SDK Platform-Tools); Windows classic apps and Store restores use PowerShell + winget.
+Requires Python 3.10+. Android also needs ADB (Android SDK Platform-Tools); Windows classic apps and Store restores use PowerShell + winget.
 
 ```bash
 git clone https://github.com/deba608/debloat-kit.git

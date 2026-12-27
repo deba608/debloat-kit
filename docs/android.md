@@ -81,7 +81,7 @@ Read these before touching anything:
 ## What you need
 
 - A Windows, macOS, or Linux computer with a **USB data cable** (some cheap cables are charge-only).
-- Python **3.9 or newer** on the computer (`python --version`).
+- Python **3.10 or newer** on the computer (`python --version`).
 - **Android SDK Platform-Tools** (the `adb` program) on the computer.
 - An Android phone with **USB debugging** enabled.
 - 10-15 minutes.
