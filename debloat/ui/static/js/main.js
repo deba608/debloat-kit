@@ -341,11 +341,12 @@ find("nav-ads").addEventListener("click", () => {
 find("theme").addEventListener("click", () => {
   const root = document.documentElement;
   const light = root.dataset.theme === "dark";
-  const swap = () => { root.dataset.theme = light ? "light" : "dark"; };
+  const next = light ? "light" : "dark";
+  const swap = () => { root.dataset.theme = next; };
   if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(swap);
   else swap();
   find("theme").querySelector("span").textContent = light ? "Dark theme" : "Light theme";
-  sessionStorage.setItem("debloat-theme", root.dataset.theme);
+  sessionStorage.setItem("debloat-theme", next);
 });
 
 find("quit").addEventListener("click", () =>

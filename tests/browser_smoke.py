@@ -41,7 +41,7 @@ def check(browser, mode, expected):
                 assert page.locator("nav").bounding_box()["x"] < page.locator("main").bounding_box()["x"]
                 page.set_viewport_size({"width": 360, "height": 780})
             click("Dark theme")
-            assert page.locator("html").get_attribute("data-theme") == "dark"
+            page.locator('html[data-theme="dark"]').wait_for()
             click("Check again")
             see(expected)
             if mode == "missing":
