@@ -44,6 +44,7 @@ function draw() {
   const locked = ["loading", "progress", "closed"].includes(state.screen);
   const inRound = state.screen === "android" && !["review", "confirm", "done", "report"].includes(state.page.kind);
   find("nav-device").disabled = locked || inRound;
+  find("back").hidden = locked || inRound || state.screen === "device";
   if (state.screen === "device") find("nav-device").setAttribute("aria-current", "page");
   else find("nav-device").removeAttribute("aria-current");
   const tab = state.screen === "ads" ? "nav-ads" : state.screen === "history" ? "nav-history" : "nav-apps";
@@ -309,6 +310,11 @@ const leaveResults = () => {
 };
 
 find("nav-device").addEventListener("click", () => {
+  leaveResults();
+  start();
+});
+
+find("back").addEventListener("click", () => {
   leaveResults();
   start();
 });

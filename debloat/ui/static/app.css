@@ -160,7 +160,7 @@ input[type="checkbox"]:disabled { opacity: .45; }
 .top svg { flex: none; width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linejoin: round; stroke-linecap: round; }
 .top nav svg { color: var(--accent); }
 .top button:hover:enabled { filter: none; background: var(--fill); }
-.top button[aria-current="page"] { color: var(--accent-ink); background: var(--accent); }
+.top button[aria-current="page"],.top button[aria-current="page"]:hover:enabled { color: var(--accent-ink); background: var(--accent); }
 .top button[aria-current="page"] svg { color: currentColor; }
 .top button:disabled { opacity: .4; }
 .device {
@@ -176,6 +176,17 @@ input[type="checkbox"]:disabled { opacity: .45; }
 .rail-foot { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); display: grid; gap: 1px; }
 .rail-foot button { color: var(--secondary); }
 #theme { margin: 0; }
+
+/* Back to devices */
+.back-link {
+  align-self: center; display: inline-flex; align-items: center; gap: 2px; width: min(100%, var(--content));
+  margin: 18px auto -14px; padding: 4px 36px; min-height: 28px; justify-content: flex-start;
+  background: none; box-shadow: none; color: var(--blue); font-size: .9rem; font-weight: 500;
+}
+.back-link svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.back-link:hover:enabled { filter: none; text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 54rem) { .back-link { padding: 4px 18px; margin-bottom: -18px; } }
+.back-link:not([hidden]) + main { padding-top: 30px; }
 
 /* Device picker */
 main { flex: 1; width: min(100%, var(--content)); margin: 0 auto; padding: clamp(32px, 7vh, 72px) 36px 64px; }
@@ -283,7 +294,7 @@ kbd { font: .78rem/1.4 inherit; margin: 0 3px; padding: 1px 5px; border-radius: 
   .rail-foot { margin: 0; padding: 0; border: 0; display: flex; }
   .rail-foot button { width: auto; }
   .top button { justify-content: center; padding: 5px; gap: 6px; min-height: 32px; font-size: .84rem; }
-  .top nav button[aria-current="page"] { color: var(--ink); background: var(--surface); box-shadow: var(--shadow-button); }
+  .top nav button[aria-current="page"],.top nav button[aria-current="page"]:hover:enabled { color: var(--ink); background: var(--surface); box-shadow: var(--shadow-button); }
   .top nav button[aria-current="page"] svg { color: var(--accent); }
   #theme { margin: 0; }
   .plain svg { display: none; }

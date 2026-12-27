@@ -42,9 +42,12 @@ export function ads(state, actions) {
       [line("", "", "Current mode", data.mode === null ? "Default (unset)" : data.mode),
         line("", "", "Current server", data.server === null ? "Not set" : data.server)]));
     const server = h("input", { type: "text", value: data.target.server, id: "ads-server", autocomplete: "off", spellcheck: "false" });
-    const replace = h("input", { type: "checkbox", id: "ads-replace" });
-    view.push(h("section", { class: "panel" }, h("label", { for: "ads-server" }, "Private DNS provider hostname"), server,
-      h("label", { class: "option", for: "ads-replace" }, replace, h("span", {}, "Replace my current custom DNS provider"))));
+    const replace = h("input", { type: "checkbox", id: "ads-replace", class: "switch", role: "switch" });
+    view.push(h("section", { class: "panel form" },
+      h("div", { class: "field" }, h("label", { for: "ads-server" }, "Private DNS provider hostname"), server),
+      h("label", { class: "toggle", for: "ads-replace" },
+        h("span", {}, h("strong", {}, "Replace my current custom DNS provider"),
+          h("small", {}, "Leave this off to keep a provider you already set.")), replace)));
     options = () => ({ server: server.value, replace: replace.checked });
     if (data.recorded) view.push(note("Original settings saved", "Undo is available. Restore first before choosing a different provider."));
   } else {

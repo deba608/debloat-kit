@@ -159,3 +159,62 @@ class WindowsAdsTests(unittest.TestCase):
                 code, out, err = run_cli(['windows', 'ads', 'apply', '--yes', '--json'])
             self.assertEqual(code, 1)
             self.assertTrue(all(row['status'] == 'failed' for row in json.loads(out)['results']))
+
+
+class WindowsAdsSelectionTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        env = patch.dict(os.environ, DEBLOAT_HOME=self.temp.name)
+        env.start()
+        self.addCleanup(env.stop)
+        self.host = FakeHost()
+        self.items = ads.load_settings()
+        self.ids = [item.id for item in self.items]
+
+    def test_apply_only_selected_ids(self):
+        rows = ads.apply(self.host, ids=self.ids[:2])
+        by_id = {row.setting.id: row.status for row in rows}
+        self.assertEqual([by_id[i] for i in self.ids[:2]], ['changed', 'changed'])
+        self.assertTrue(all(by_id[i] == 'kept' for i in self.ids[2:]))
+        self.assertEqual(len(self.host.registry), 2)
+
+    def test_apply_empty_selection_changes_nothing(self):
+        rows = ads.apply(self.host, ids=[])
+        self.assertTrue(all(row.status == 'kept' for row in rows))
+        self.assertEqual(self.host.registry, {})
+
+    def test_restore_only_selected_ids(self):
+        ads.apply(self.host)
+        rows = ads.restore(self.host, ids=[self.ids[0]])
+        self.assertEqual([(row.setting.id, row.status) for row in rows], [(self.ids[0], 'restored')])
+        self.assertEqual(len(self.host.registry), 14)
+        remaining = [row.setting.id for row in ads.plan(self.host) if row.ours]
+        self.assertEqual(remaining, self.ids[1:])
+
+    def test_unknown_id_is_refused_before_any_write(self):
+        for operation in (ads.apply, ads.restore):
+            with self.assertRaises(ads.AdsError):
+                operation(self.host, ids=['no-such-setting'])
+        self.assertEqual(self.host.registry, {})
+
+    def test_plan_marks_settings_turned_off_by_us(self):
+        self.host.registry[(self.items[1].key, self.items[1].name)] = 0
+        ads.apply(self.host, ids=[self.ids[0]])
+        rows = {row.setting.id: row for row in ads.plan(self.host)}
+        self.assertTrue(rows[self.ids[0]].ours)
+        self.assertFalse(rows[self.ids[1]].ours)
+        self.assertEqual(rows[self.ids[1]].status, 'already_off')
+        self.assertIn('ours', ads.rows_json(list(rows.values()))[0])
+
+    def test_cli_only_option(self):
+        with patch.object(commands, 'get_host', return_value=self.host):
+            code, out, err = run_cli(['windows', 'ads', 'apply', '--yes', '--only', self.ids[0], '--only', self.ids[1]])
+            self.assertEqual(code, 0, err)
+            self.assertEqual(len(self.host.registry), 2)
+            code, out, err = run_cli(['windows', 'ads', 'restore', '--only', self.ids[0]])
+            self.assertEqual(code, 0, err)
+            self.assertEqual(len(self.host.registry), 1)
+            code, out, err = run_cli(['windows', 'ads', 'apply', '--yes', '--only', 'bogus'])
+            self.assertEqual(code, 1)
+            self.assertIn('bogus', err)
