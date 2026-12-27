@@ -4,9 +4,9 @@
 
 **Goal:** Add reversible `ads plan|apply|restore` for Android (Private DNS) and Windows (per-user ad settings), plus a "Block ads" page in the browser UI.
 
-**Architecture:** One logic module per platform (`debloat/android/ads.py`, `debloat/windows/ads.py`) holds read/plan/apply/restore and writes prior values to the existing state file (`bucket["ads"]`). Thin CLI handlers and three API routes call those modules. Device access goes through new small methods on `Adb` and `WindowsHost`, mirrored on the test fakes.
+**Architecture:** One logic module per platform (`debloat/android/ads.py`, `debloat/windows/ads.py`) holds read/plan/apply/restore and writes prior values to the existing state file (`bucket["ads"]`) while holding `RunLock`. Thin CLI handlers and three API routes call those modules. Device access goes through new small methods on `Adb` and `WindowsHost`, mirrored on the test fakes.
 
-**Tech Stack:** Python 3.9+ stdlib, `unittest`, ADB `settings`, PowerShell `Get-ItemProperty`/`Set-ItemProperty`, vanilla JS UI.
+**Tech Stack:** Python 3.9+ stdlib, `unittest`, ADB `settings`, PowerShell with literal-safe .NET `Registry.CurrentUser` access, vanilla JS UI.
 
 **Spec:** `docs/superpowers/specs/2026-12-26-ad-blocking-design.md`
 
@@ -17,8 +17,55 @@
 - Android default server `dns.adguard-dns.com`; Private DNS needs SDK >= 28.
 - Every change is recorded before it is made; `restore` puts back the exact prior value (or deletes a value that was absent).
 - Tests run with `python -m unittest discover -s tests -t .` and never touch a real device (use `tests/fakes.py`).
-- Commit straight to `main`; commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Commit straight to `main`; use truthful author attribution; do not add an unrelated model identity.
 - UI static rules (`tests/test_ui_static.py`): no inline styles/handlers, no external URLs, every `/api/...` route used in JS must exist in `Api.routes` and vice versa.
+
+## Reviewed contracts (2026-12-26; authoritative corrections)
+
+The design's Review corrections section is part of every task below. In particular:
+
+1. **Primitives:** Android returns `str | None`, distinguishes empty/absent/literal
+   null, and quotes shell arguments. Windows reads only DWORD/absence and rejects
+   unexpected types, invalid paths, incomplete JSON and permission errors. Never
+   coerce a string to DWORD. Explicitly create DWORD values. Test these failures.
+2. **Android journal:** `ads = {server, previous: {mode, server}, applied_at}`;
+   previous values are raw strings or null. Intended pair is `{mode: hostname,
+   server: server}`. `DnsStatus` also exposes `recorded` for Undo after a failure.
+   Mutation functions acquire RunLock before reading state. Validate hostname and
+   SDK before changes. If a journal exists, only a matching target with matching
+   current settings is an already-applied success; otherwise refuse and direct to
+   restore. An existing custom hostname needs --replace even without our journal.
+   Restore first checks the WHOLE pair: each field must equal original or target.
+   If not, refuse without writes. Restore mode then server, skipping already-original
+   values; verify the original pair before clearing state. Keep journal on all errors.
+3. **Windows journal:** each previous item also records `off: 0`; restore uses that
+   recorded target, never a future catalog. Preserve the first original. On reapply,
+   outstanding records with externally changed values are `left` and untouched.
+   Restore current==original is already restored; current==off may be restored;
+   other values are `left`. Verify writes/deletions before removing records. Continue
+   individual host failures, but abort on StateError. Tests must cover failures before
+   write, after write, read-back mismatch, interrupted restore, and save failures.
+4. **CLI:** all six commands support --json; apply --json requires --yes. Preview
+   before interactive confirmation, with no settings writes if declined. Text and
+   JSON convey conflicts/failures and the CLI returns 1 for either. Plan output
+   includes provider/connectivity limitations; Windows text explains limited scope.
+5. **UI/API:** dedicated synchronous routes (no Jobs redesign). `_exclusive` guards
+   UI operations, platform modules supply RunLock. Response `rows` is the refreshed
+   plan; separate `results` carries operation statuses and `ok` summarizes success.
+   Android returns status plus target, message, recorded; use explicit replacement
+   checkbox and server input. Undo depends on recorded state, not whether all values
+   currently match. Busy screen disables navigation while a mutation runs. Validate
+   server types and replace boolean. Render user values as text nodes only.
+6. **Validation:** full baseline was 289 passing tests. Add malformed-hostname,
+   partial-write/retry, wrong registry type, lock contention and failed-save tests.
+   UI tests cover preview, refusal, partial results, recorded/Undo, and no double apply.
+   Exercise the browser only against fakes; never apply changes to the developer PC.
+7. **Documentation:** describe Windows values as version-dependent preferences,
+   not a stable documented API. Explain Android device-wide scope, third-party DNS,
+   VPN/custom-DNS limits, network failure and manual recovery. Include real completion
+   support for nested ads commands. Use honest attribution in any commits.
+
+Execution tracking: tasks remain unchecked until their implementation and review pass.
 
 ## Review Focus
 
@@ -38,7 +85,7 @@
 
 **Interfaces:**
 - Produces on `Adb`:
-  - `get_setting(serial: str, namespace: str, key: str) -> str` - runs `settings get <ns> <key>`; returns `""` when output is `null`.
+  - `get_setting(serial: str, namespace: str, key: str) -> str | None` - preserve raw strings; return `None` only for an absent setting (use settings list to distinguish empty and literal null).
   - `put_setting(serial: str, namespace: str, key: str, value: str) -> None`
   - `delete_setting(serial: str, namespace: str, key: str) -> None`
   - `sdk(serial: str) -> int` - `getprop ro.build.version.sdk`, `0` if unparsable.
@@ -50,18 +97,18 @@
   - Raise `WinHostError` on failure. Pass key/name to PowerShell as single-quoted literals with `'` doubled.
 - Produces on fakes: `FakeAdb(settings=None, sdk="34")` with `self.settings: dict[str, str]` keyed `"global/private_dns_mode"`; `FakeHost(registry=None)` with `self.registry: dict[tuple[str, str], int]`.
 
-- [ ] **Step 1: Write failing tests** in `tests/test_ads_primitives.py`:
-  - `test_get_setting_null_is_empty`: `Adb` with `shell` patched to return stdout `"null\n"` -> `get_setting(...) == ""`.
+- [x] **Step 1: Write failing tests** in `tests/test_ads_primitives.py`:
+  - `test_get_setting_absent_is_none`: `Adb` with `shell` patched to return missing settings-list entry -> `get_setting(...) is None`.
   - `test_put_setting_command`: patched `shell` called with `("S", "settings put global private_dns_mode hostname")`.
   - `test_sdk_parses`: stdout `"28\n"` -> `28`; stdout `"x"` -> `0`.
-  - `test_fake_adb_settings_roundtrip`: `FakeAdb().put_setting("S","global","k","v")`, then `get_setting` -> `"v"`; `delete_setting` -> `""`.
-  - `test_read_dwords_parses_json`: `WindowsHost` with `_run_ps_raw` patched to return stdout `'[{"k":"A","n":"x","v":0},{"k":"A","n":"y","v":null}]'` -> `{("A","x"):0, ("A","y"):None}`.
-  - `test_ps_literal_escapes_quote`: `set_dword("Soft'ware", "n", 0)` puts `'Soft''ware'` in the script.
+  - `test_fake_adb_settings_roundtrip`: `FakeAdb().put_setting("S","global","k","v")`, then `get_setting` -> `"v"`; `delete_setting` -> `None`.
+  - `test_batch_read_requires_complete_typed_results`: mock `run_ps` with complete `key`, `name`, `value` rows for allowed HKCU-relative keys; assert DWORD/absent values and refusal of malformed or incomplete results.
+  - `test_ps_literal_escapes_quote`: `set_dword("Software\Microsoft\Windows\CurrentVersion\Test's", "n", 0)` safely escapes the apostrophe in the script.
   - `test_fake_host_registry_roundtrip`.
-- [ ] **Step 2: Run** `python -m unittest tests.test_ads_primitives -v` - expect FAIL (attribute errors).
-- [ ] **Step 3: Implement** the methods above and the fake support (extend `FakeAdb.shell` to handle `settings get|put|delete` and use `self.sdk_value` for `getprop ro.build.version.sdk`).
-- [ ] **Step 4: Run** the new tests and the full suite - expect PASS.
-- [ ] **Step 5: Commit** `feat(ads): adb settings and HKCU dword helpers`.
+- [x] **Step 2: Run** `python -m unittest tests.test_ads_primitives -v` - expect FAIL (attribute errors).
+- [x] **Step 3: Implement** the methods above and the fake support (extend `FakeAdb.shell` to handle `settings list|put|delete` and use `self.sdk_value` for `getprop ro.build.version.sdk`).
+- [x] **Step 4: Run** the new tests and the full suite - expect PASS.
+- [x] **Step 5: Commit** `feat(ads): adb settings and HKCU dword helpers`.
 
 ### Task 2: Android Private DNS logic and CLI
 
@@ -74,19 +121,19 @@
 - Consumes: Task 1 `Adb` methods; `state.load_state/ensure_bucket/get_bucket/save_state`; `commands.get_adb/resolve_device`.
 - Produces in `debloat/android/ads.py`:
   - `DEFAULT_SERVER = "dns.adguard-dns.com"`, `MIN_SDK = 28`
-  - `@dataclass DnsStatus: mode: str; server: str; ours: bool` (`mode` in `off|opportunistic|hostname`; empty mode reads as `"opportunistic"`, Android's default; `ours` = a record exists in state and the phone matches it).
+  - `@dataclass DnsStatus: mode: str | None; server: str | None; ours: bool; recorded: bool` (`mode` in `off|opportunistic|hostname`; raw absent mode stays `None`; display may call it default/automatic; `ours` = a record exists in state and the phone matches it).
   - `status(adb, device) -> DnsStatus`
   - `apply(adb, device, server: str = DEFAULT_SERVER, replace: bool = False) -> str` - returns a one-line message; raises `AdsError(DebloatError)` for refusals.
   - `restore(adb, device) -> str`
-  - State: `bucket["ads"] = {"server": str, "previous": {"mode": str, "server": str}, "applied_at": utc_now()}`, saved **before** the `put_setting` calls. Restore removes `bucket["ads"]` and saves.
-  - Restore writes `previous.mode`; writes `previous.server` with `put_setting`, or `delete_setting` if it was `""`.
-- CLI: `debloat android ads plan [--device S] [--server HOST] [--json]`, `ads apply [--device S] [--server HOST] [--replace] [--yes]`, `ads restore [--device S]`. Handlers `cmd_ads_plan/cmd_ads_apply/cmd_ads_restore` in `commands.py`. `apply` prompts `Type 'apply' to continue > ` unless `--yes`; any other reply prints `Aborted. Nothing changed.` and returns 1.
+  - State: `bucket["ads"] = {"server": str, "previous": {"mode": str | None, "server": str | None}, "applied_at": utc_now()}`, saved **before** the `put_setting` calls. Restore removes `bucket["ads"]` only after complete original-pair verification and saves.
+  - Restore puts/deletes `previous.mode` according to presence; writes `previous.server` with `put_setting`, or `delete_setting` if it was `None`.
+- CLI: `debloat android ads plan [--device S] [--server HOST] [--json]`, `ads apply [--device S] [--server HOST] [--replace] [--yes] [--json]`, `ads restore [--device S] [--json]`. Handlers `cmd_ads_plan/cmd_ads_apply/cmd_ads_restore` in `commands.py`. `apply` prompts `Type 'apply' to continue > ` unless `--yes`; any other reply prints `Aborted. Nothing changed.` and returns 1.
 - Plan text must include: current mode/server, what it will become, and the line `Note: DNS blocking cannot remove ads that apps serve from their own servers (for example YouTube).`
 
 - [ ] **Step 1: Write failing tests** (unittest, `DEBLOAT_HOME` patched to a temp dir as in `tests/test_android.py:273`, `commands.get_adb` patched to return a `FakeAdb`):
   - `test_plan_shows_change`: default fake -> `run_cli(["android","ads","plan"])` code 0, output contains `dns.adguard-dns.com` and `Note: DNS blocking`.
   - `test_plan_json`: `--json` output parses; keys `mode`, `server`, `ours`, `target`.
-  - `test_apply_sets_hostname_and_records_previous`: settings start `{"global/private_dns_mode":"off"}`; `apply --yes` -> fake settings mode `hostname`, specifier `dns.adguard-dns.com`; state bucket `ads.previous == {"mode":"off","server":""}`.
+  - `test_apply_sets_hostname_and_records_previous`: settings start `{"global/private_dns_mode":"off"}`; `apply --yes` -> fake settings mode `hostname`, specifier `dns.adguard-dns.com`; state bucket `ads.previous == {"mode":"off","server":null}`.
   - `test_apply_twice_keeps_original_previous` (Review 1): apply twice -> `previous.mode` still `"off"`, second output contains `already`.
   - `test_apply_refuses_custom_dns` (Review 3): mode `hostname`, specifier `dns.example.org` -> code 1, stderr contains `dns.example.org` and `--replace`; settings unchanged. With `--replace` -> succeeds and `previous.server == "dns.example.org"`.
   - `test_apply_refuses_old_android` (Review 5): `FakeAdb(sdk="27")` -> code 1, stderr contains `Android 9`; settings untouched.
@@ -115,9 +162,9 @@
   - `load_settings() -> list[AdSetting]` - raises `ValueError` if any key lacks the `Software\Microsoft\Windows\CurrentVersion\` prefix or ids repeat.
   - `@dataclass SettingRow: setting: AdSetting; current: int | None; status: str` (`status` in `will_change|already_off|changed|restored|left|failed`; optional `message: str = ""`).
   - `plan(host) -> list[SettingRow]`
-  - `apply(host) -> list[SettingRow]` - for each `will_change` row: if `id` not already in the record, append `{"id","key","name","data": current}` to `bucket["ads"]["previous"]` and `save_state` **before** `set_dword`. One failure does not stop the others.
-  - `restore(host) -> list[SettingRow]` - per recorded item: if current value != the setting's `off`, mark `left` (Review 2); else `set_dword(data)` or `delete_value` when `data is None` (Review 4); drop the item from the record and save after each. Remove `bucket["ads"]` when empty.
-- CLI: `debloat windows ads plan [--json]`, `ads apply [--yes]`, `ads restore`. Apply prompts like Task 2. After apply/restore print `Some changes show after you sign out or restart File Explorer.`
+  - `apply(host) -> list[SettingRow]` - for each `will_change` row: if `id` not already in the record, append `{"id","key","name","data": current,"off": setting.off}` to `bucket["ads"]["previous"]` and `save_state` **before** `set_dword`. One host failure does not stop the others; state save failures stop the run.
+  - `restore(host) -> list[SettingRow]` - per recorded item: if current equals recorded original, reconcile without writing; if it equals recorded `off`, restore original data or delete an originally absent value. Otherwise mark `left` and keep its record. Verify original read-back before dropping the item, saving after each. Remove `bucket["ads"]` when empty.
+- CLI: `debloat windows ads plan [--json]`, `ads apply [--yes] [--json]`, `ads restore [--json]`. Apply prompts like Task 2. After apply/restore print `Some changes show after you sign out or restart File Explorer.`
 
 - [ ] **Step 1: Write failing tests** (`windows.commands.get_host` patched to `FakeHost(registry=...)`, temp `DEBLOAT_HOME`):
   - `test_catalog_loads_and_is_hkcu_only`: 15 settings, unique ids, all keys have the prefix.
@@ -126,7 +173,7 @@
   - `test_apply_writes_zero_and_records_previous`: preset `AdvertisingInfo\Enabled = 1` -> after `apply --yes`, registry has `0` for all 15; record has `data: 1` for that id and `data: None` for absent ones.
   - `test_apply_twice_keeps_original` (Review 1).
   - `test_restore_deletes_absent_and_restores_present` (Review 4): after restore the absent ones are gone from `fake.registry`, the preset one is `1`; bucket has no `ads`.
-  - `test_restore_leaves_user_change` (Review 2): after apply set one value to `1` manually -> that row `left`, value still `1`, its record kept.
+  - `test_restore_leaves_user_change` (Review 2): starting with an absent value, apply then set that value to `1` manually -> that row `left`, value still `1`, its record kept.
   - `test_apply_continues_after_failure`: fake raising `WinHostError` on one `set_dword` -> that row `failed`, others `changed`, code 1.
 - [ ] **Step 2: Run** `python -m unittest tests.test_windows_ads -v` - expect FAIL.
 - [ ] **Step 3: Implement** catalog JSON, `debloat/windows/ads.py`, handlers, and the nested `ads` subparser under `windows_cmds`.
@@ -150,12 +197,12 @@
 
 - [ ] **Step 1: Write failing tests** in `tests/test_ui_api.py`:
   - `test_ads_routes_registered`: `{"/api/ads","/api/ads/apply","/api/ads/restore"} <= Api(threading.Event()).routes`.
-  - `test_ads_windows_apply_and_restore`: `Api(..., make_host=lambda: FakeHost(registry={}))` -> apply returns 200 and all rows `changed`; restore returns 200 and `fake.registry == {}`.
+  - `test_ads_windows_apply_and_restore`: `Api(..., make_host=lambda: FakeHost(registry={}))` -> apply returns 200 and all `results` are `changed` (refreshed `rows` are `already_off`); restore returns 200 and `fake.registry == {}`.
   - `test_ads_android_custom_dns_is_400`: `make_adb` returns `FakeAdb(settings={"global/private_dns_mode":"hostname","global/private_dns_specifier":"dns.example.org"})` -> apply status 400, error mentions `dns.example.org`.
 - [ ] **Step 2: Run** `python -m unittest tests.test_ui_api -v` - expect FAIL.
 - [ ] **Step 3: Implement** API handlers, then the nav tab, view and `openAds()`.
 - [ ] **Step 4: Run** full suite (includes `tests/test_ui_static.py` route/style checks) - expect PASS.
-- [ ] **Step 5: Manual check**: `python -m debloat ui`, open Block ads on This PC, confirm plan list renders; do not click Apply on the dev machine unless the user asks.
+- [ ] **Step 5: Manual check**: `python -m tests.ui_demo`, open Block ads on the fake PC and phone; exercise Apply and Undo only on these fakes. A real Windows plan may be read without applying.
 - [ ] **Step 6: Commit** `feat(ui): Block ads page`.
 
 ### Task 5: Docs and completion
@@ -165,7 +212,7 @@
 - Test: existing `tests/test_cli_options.py` / completion tests
 
 - [ ] **Step 1:** If completion tests enumerate subcommands, add `ads` (and `plan|apply|restore` under it) to the expected list first; run - expect FAIL; then update `debloat/completion.py`; run - expect PASS.
-- [ ] **Step 2:** README: change tagline `No root, no registry hacks.` to `No root, no system tweaks - only documented per-user settings.`; add an `## Ad blocking` section with the six commands and the DNS-limits note; add to the top nav links.
+- [ ] **Step 2:** README: change tagline `No root, no registry hacks.` to `No root or admin. Reversible app and ad settings.`; add an `## Ad blocking` section with the six commands and the DNS-limits note; add to the top nav links.
 - [ ] **Step 3:** `docs/android.md` and `docs/windows.md`: what each change does, how to undo, limits (Android 9+, sign-out for Start/Explorer).
 - [ ] **Step 4:** Full suite - expect PASS.
 - [ ] **Step 5: Commit** `docs: ad blocking`.

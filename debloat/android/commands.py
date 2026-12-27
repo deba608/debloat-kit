@@ -14,10 +14,58 @@ from ..hints import apply_command
 from .adb import Adb, AdbError, Device
 from .catalog import by_package, load_catalog
 from .guided import prepare, review_text, session_folder, workflow
+from . import ads
 
 
 class CliError(DebloatError):
     """Invalid command usage."""
+
+
+def _ads_preview(device, preview):
+    current = preview['status']
+    print(f'Device: {device.label}')
+    print(f"Current Private DNS: mode={current['mode']!r}, server={current['server']!r}")
+    print(f"Target Private DNS: hostname / {preview['target']['server']}")
+    print(preview['note'])
+
+
+def cmd_ads_plan(args) -> int:
+    adb = get_adb()
+    device = resolve_device(adb, args.device)
+    preview = ads.plan(adb, device, args.server)
+    if args.json:
+        print(json.dumps(dict(platform='android', device=device.to_dict(), **preview), indent=2))
+    else:
+        _ads_preview(device, preview)
+        print('Read-only preview. Nothing has been changed.')
+    return 0
+
+
+def cmd_ads_apply(args) -> int:
+    if args.json and not args.yes:
+        raise CliError('android ads apply --json requires --yes.')
+    adb = get_adb()
+    device = resolve_device(adb, args.device)
+    if not args.yes:
+        _ads_preview(device, ads.plan(adb, device, args.server))
+        try:
+            confirmed = input('Type apply to change Private DNS: ').strip() == 'apply'
+        except EOFError:
+            confirmed = False
+        if not confirmed:
+            print('Aborted. Nothing has been changed.')
+            return 1
+    message = ads.apply(adb, device, args.server, replace=args.replace)
+    print(json.dumps({'message': message}) if args.json else message)
+    return 0
+
+
+def cmd_ads_restore(args) -> int:
+    adb = get_adb()
+    device = resolve_device(adb, args.device)
+    message = ads.restore(adb, device)
+    print(json.dumps({'message': message}) if args.json else message)
+    return 0
 
 
 def get_adb() -> Adb:

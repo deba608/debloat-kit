@@ -88,3 +88,45 @@ class CliOptionsTests(unittest.TestCase):
             self.assertEqual(code, 0, err)
             for keyword in (registration, "minimal", "--category", "--dry-run", WEATHER):
                 self.assertIn(keyword, out)
+
+
+class AdsCompletionTests(unittest.TestCase):
+    def test_nested_ads_options_are_platform_specific(self):
+        from debloat.completion import _words
+        options = _words()
+        for platform in ("android", "windows"):
+            self.assertIn("ads", options[platform].split())
+            self.assertEqual(set(options[platform + ":ads"].split()), {"plan", "apply", "restore", "--help"})
+            for action in ("plan", "apply", "restore"):
+                flags = options[platform + ":ads:" + action].split()
+                self.assertIn("--json", flags)
+                self.assertEqual("--device" in flags, platform == "android")
+                self.assertEqual("--yes" in flags, action == "apply")
+                self.assertEqual("--server" in flags, platform == "android" and action != "restore")
+                self.assertEqual("--replace" in flags, platform == "android" and action == "apply")
+
+    def test_powershell_nested_completion_executes(self):
+        import shutil
+        import subprocess
+        from debloat.completion import script
+        ps = shutil.which("powershell") or shutil.which("pwsh")
+        if not ps:
+            self.skipTest("PowerShell unavailable")
+        with tempfile.TemporaryDirectory() as folder:
+            from pathlib import Path
+            path = Path(folder) / "complete.ps1"
+            path.write_text(script("powershell") + "\n" + r'''
+$lines = @('debloat android ads ', 'debloat android ads apply --s', 'debloat windows ads restore --j', 'debloat android ads apply --server ')
+foreach ($line in $lines) {
+    $result = [System.Management.Automation.CommandCompletion]::CompleteInput($line, $line.Length, $null)
+    ConvertTo-Json -Compress -InputObject @($result.CompletionMatches | ForEach-Object { $_.CompletionText })
+}
+''', encoding="utf-8")
+            result = subprocess.run([ps, "-NoProfile", "-File", str(path)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rows = [json.loads(line) for line in result.stdout.splitlines()]
+        self.assertIn("apply", rows[0])
+        self.assertIn("--server", rows[1])
+        self.assertIn("--json", rows[2])
+        self.assertNotIn("--server", rows[2])
+        self.assertNotIn("--replace", rows[3])

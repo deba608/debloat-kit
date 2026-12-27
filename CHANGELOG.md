@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Reversible `android ads` Private DNS and `windows ads` current-user preference
+  commands, with plan/apply/restore, JSON output, and nested shell completions.
+- Block ads browser page with explicit custom DNS replacement, per-setting
+  results, and recovery after interrupted changes.
+
 ## [1.8.0] - 2026-12-26
 
 ### Added
