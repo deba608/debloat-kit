@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass
 from .. import state as state_store
 from ..engine.lock import RunLock
 from ..errors import DebloatError
+from .records import record_id
 
 DEFAULT_SERVER = 'dns.adguard-dns.com'
 MIN_SDK = 28
@@ -62,7 +63,7 @@ def _pair(adb, device):
 def status(adb, device) -> DnsStatus:
     _supported(adb, device)
     current = _pair(adb, device)
-    bucket = state_store.get_bucket(state_store.load_state(), 'android', device.serial) or {}
+    bucket = state_store.get_bucket(state_store.load_state(), 'android', record_id(device)) or {}
     record = bucket.get('ads')
     ours = bool(record and current == {'mode': 'hostname', 'server': record['server']})
     return DnsStatus(**current, ours=ours, recorded=record is not None)
@@ -80,8 +81,9 @@ def apply(adb, device, server=DEFAULT_SERVER, replace=False) -> str:
         raise AdsError('replace must be a boolean.')
     with RunLock():
         _supported(adb, device)
+        key = record_id(device)
         state = state_store.load_state()
-        bucket = state_store.get_bucket(state, 'android', device.serial) or {}
+        bucket = state_store.get_bucket(state, 'android', key) or {}
         record = bucket.get('ads')
         current = _pair(adb, device)
         target = {'mode': 'hostname', 'server': server}
@@ -93,7 +95,7 @@ def apply(adb, device, server=DEFAULT_SERVER, replace=False) -> str:
             raise AdsError(f"Custom Private DNS {current['server']!r} is active. Use --replace to replace it explicitly.")
         if current == target:
             return 'Private DNS already matches; no changes or restore record were made.'
-        bucket = state_store.ensure_bucket(state, 'android', device.serial, device.to_dict())
+        bucket = state_store.ensure_bucket(state, 'android', key, device.to_dict())
         bucket['ads'] = {'server': server, 'previous': current, 'applied_at': state_store.utc_now()}
         state_store.save_state(state)
         adb.put_setting(device.serial, 'global', 'private_dns_specifier', server)
@@ -105,8 +107,9 @@ def apply(adb, device, server=DEFAULT_SERVER, replace=False) -> str:
 
 def restore(adb, device) -> str:
     with RunLock():
+        key = record_id(device)
         state = state_store.load_state()
-        bucket = state_store.get_bucket(state, 'android', device.serial) or {}
+        bucket = state_store.get_bucket(state, 'android', key) or {}
         record = bucket.get('ads')
         if record is None:
             return 'No Private DNS changes recorded for this phone.'

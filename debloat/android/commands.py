@@ -14,6 +14,7 @@ from ..hints import apply_command
 from .adb import Adb, AdbError, Device
 from .catalog import by_package, load_catalog
 from .guided import prepare, review_text, session_folder, workflow
+from .records import aliases, record_id
 from . import ads
 
 
@@ -297,8 +298,9 @@ def cmd_apply(args) -> int:
 def cmd_restore(args) -> int:
     adb = get_adb()
     device = resolve_device(adb, args.device)
+    key = record_id(device)
     state = state_store.load_state()
-    bucket = state_store.get_bucket(state, "android", device.serial)
+    bucket = state_store.get_bucket(state, "android", key)
     removed = list(bucket.get("removed", [])) if bucket else []
 
     if args.list:
@@ -320,7 +322,7 @@ def cmd_restore(args) -> int:
         backup = state_store.load_backup(args.backup)
         if backup.get("platform") not in (None, "android"):
             raise CliError(f"{args.backup} is a {backup.get('platform')} backup, not an Android backup.")
-        if backup.get("device_id") != device.serial:
+        if backup.get("device_id") not in (key, *aliases(device)):
             raise CliError("That backup belongs to a different phone. Connect the original device.")
         targets = [item["package"] for item in backup.get("removed", []) if item.get("package")]
     elif args.all:

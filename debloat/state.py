@@ -104,6 +104,38 @@ def ensure_bucket(state: dict, platform: str, device_id: str, device_info: dict)
     return bucket
 
 
+def adopt_buckets(platform: str, device_id: str, device_info: dict, is_alias) -> bool:
+    """Move records saved under another ID of the same device into ``device_id``.
+
+    ``is_alias(old_id)`` says whether an old ID belongs to this device. Removals are
+    merged. A bucket whose undo record (``ads``) would clash with one already kept is
+    left where it is, so no backup is ever dropped. Returns True if anything moved.
+    """
+    state = load_state()
+    devices = state.get("devices", {})
+    moved = False
+    for key, old in list(devices.items()):
+        if not isinstance(old, dict) or old.get("platform") != platform:
+            continue
+        old_id = old.get("device_id", "")
+        if old_id == device_id or not is_alias(old_id):
+            continue
+        target = get_bucket(state, platform, device_id)
+        if old.get("ads") is not None and target is not None and target.get("ads") is not None:
+            continue
+        target = ensure_bucket(state, platform, device_id, device_info)
+        for record in old.get("removed", []):
+            if not any(_same_record(record, item) for item in target["removed"]):
+                target["removed"].append(record)
+        if old.get("ads") is not None:
+            target["ads"] = old["ads"]
+        del devices[key]
+        moved = True
+    if moved:
+        save_state(state)
+    return moved
+
+
 def _same_record(a: dict, b: dict) -> bool:
     if a.get("package") or b.get("package"):
         return a.get("package") == b.get("package")

@@ -25,6 +25,14 @@ class Device:
     manufacturer: str = ""
     model: str = ""
     android: str = ""
+    hardware: str = ""  # ro.serialno; the same over USB and Wi-Fi
+
+    @property
+    def record_id(self) -> str:
+        """Key for saved records. The ADB serial changes with the connection (USB, IP:port,
+        mDNS name), so use the hardware serial when the phone reports one."""
+        hardware = self.hardware.strip()
+        return hardware if hardware and hardware.lower() != "unknown" else self.serial
 
     @property
     def oem(self) -> str:
@@ -301,6 +309,7 @@ class Adb:
             manufacturer=prop("ro.product.manufacturer") or prop("ro.product.brand"),
             model=prop("ro.product.model"),
             android=prop("ro.build.version.release"),
+            hardware=prop("ro.serialno"),
         )
 
     def installed_packages(self, serial: str) -> set[str]:

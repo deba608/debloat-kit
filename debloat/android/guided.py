@@ -12,6 +12,7 @@ from .actions import Actions
 from .adb import AdbError
 from .catalog import load_catalog
 from .policy import REMOVE, RULES, classify, dependencies, load_uad
+from .records import record_id
 from .screens import screens
 from .survey import LAUNCH, log_rows, reader, report, revalidate, rollback_help, survey
 
@@ -349,9 +350,10 @@ def prompt(kind, text, choices=None):
 
 def history(device, selected):
     plan = [dict(package=r["package"], name=r["name"], rating=r["group"]) for r in selected]
+    key = record_id(device)
     store = state.load_state()
-    bucket = state.ensure_bucket(store, "android", device.serial, device.to_dict())
-    backup = state.create_backup("android", device.serial, device.to_dict(), "review", plan)
+    bucket = state.ensure_bucket(store, "android", key, device.to_dict())
+    backup = state.create_backup("android", key, device.to_dict(), "review", plan)
     backup["not_attempted"] = list(plan)
     path = state.save_backup(backup)
     state.save_state(store)

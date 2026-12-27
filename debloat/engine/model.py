@@ -24,6 +24,7 @@ class Target:
     device_id: str
     label: str
     info: dict
+    aliases: tuple = ()  # older IDs the same device's backups may carry
 
 
 @dataclass(frozen=True)

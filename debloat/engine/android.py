@@ -6,6 +6,7 @@ from .. import undo
 from ..android.adb import Adb, AdbError, Device
 from ..android.catalog import AndroidPackage, load_catalog
 from ..android.planner import build_plan, undo_status
+from ..android.records import aliases, record_id
 from .model import AppItem, Target, require_selection
 
 
@@ -16,7 +17,7 @@ class AndroidBackend:
         self.device = device
         self._profile = profile
         self._categories = categories
-        self.target = Target("android", device.serial, device.label, device.to_dict())
+        self.target = Target("android", record_id(device), device.label, device.to_dict(), aliases(device))
         self._entries = load_catalog()
         self._system: set[str] = set()
         self._installed: set[str] = set()

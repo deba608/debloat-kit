@@ -44,7 +44,7 @@ def list_history(target: Target, installed: set[str] | None = None) -> list[Hist
     for path in state_store.backup_dir().glob("*.json"):
         try:
             backup = state_store.load_backup(path)
-            if (backup.get("platform"), backup.get("device_id")) != (target.platform, target.device_id):
+            if backup.get("platform") != target.platform or backup.get("device_id") not in (target.device_id, *target.aliases):
                 continue
             outcomes = [_rows(backup, key) for key in ("removed", "failed", "not_attempted")]
             planned = _rows(backup, "planned")

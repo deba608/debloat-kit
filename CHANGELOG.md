@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Android: removals, restore history and the Private DNS backup are now saved under the phone's hardware serial, so they are found whether the phone is connected by USB or Wi-Fi. Records saved under an earlier Wi-Fi name (mDNS or the current IP:port) are moved automatically; records saved under an old IP:port the phone no longer uses cannot be matched.
+
 ## [1.9.0] - 2026-12-27
 
 See the [release notes](https://github.com/deba608/debloat-kit/releases/tag/v1.9.0).
