@@ -26,7 +26,8 @@ KIND_LABEL = {"appx": "Store", "win32": "Win32"}
 
 def _ads_text(rows):
     for row in rows:
-        print(f'{row.setting.label}: {row.current!r} -> {row.setting.off} [{row.status}] {row.message}')
+        change = f'{row.current!r} -> {row.setting.off}' if row.status in ('will_change', 'changed', 'already_off') else repr(row.current)
+        print(f'{row.setting.label}: {change} [{row.status}] {row.message}')
     print(ads.NOTE)
 
 

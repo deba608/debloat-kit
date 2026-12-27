@@ -128,6 +128,7 @@ def restore(host) -> list[SettingRow]:
                 row.message = str(exc)
                 continue
             row.status = 'restored'
+            row.message = f"Restored original value {record['data']!r}." if record['data'] is not None else 'Restored original absence (value deleted).'
             previous.remove(record)
             if not previous:
                 del bucket['ads']

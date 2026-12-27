@@ -46,8 +46,8 @@ function draw() {
   find("nav-device").disabled = locked || inRound;
   if (state.screen === "device") find("nav-device").setAttribute("aria-current", "page");
   else find("nav-device").removeAttribute("aria-current");
-  const tab = state.screen === "history" ? "nav-history" : "nav-apps";
-  for (const id of ["nav-apps", "nav-history"]) {
+  const tab = state.screen === "ads" ? "nav-ads" : state.screen === "history" ? "nav-history" : "nav-apps";
+  for (const id of ["nav-apps", "nav-history", "nav-ads"]) {
     find(id).disabled = locked || inRound || !state.device;
     if (id === tab && state.device) find(id).setAttribute("aria-current", "page");
     else find(id).removeAttribute("aria-current");
@@ -191,6 +191,8 @@ async function androidStep(reply) {
 }
 
 const actions = {
+  applyAds: (options) => mutateAds("/api/ads/apply", options),
+  restoreAds: () => mutateAds("/api/ads/restore", {}),
   answer: (reply) => attempt(() => androidStep(reply), (error) => show("device", { device: null, error })),
   start,
   setup: () => {
@@ -282,6 +284,24 @@ async function openHistory(error = "") {
   if (mine === visit) show("history", { history, error });
 }
 
+async function openAds(error = "") {
+  wait("Reading ad settings");
+  const mine = visit;
+  const ads = await post("/api/ads", target());
+  if (mine === visit) show("ads", { ads, error });
+}
+
+function mutateAds(route, options) {
+  if (state.screen !== "ads") return;
+  return attempt(async () => {
+    wait("Updating ad settings");
+    const ads = await post(route, { ...target(), ...options }, 0);
+    show("ads", { ads });
+  }, async (error) => {
+    await attempt(() => openAds(error), (refreshError) => show("ads", { error: `${error} ${refreshError}` }));
+  });
+}
+
 const leaveResults = () => {
   if (state.screen === "results") sessionStorage.setItem(DONE, state.job.job_id);
 };
@@ -300,6 +320,11 @@ find("nav-apps").addEventListener("click", () => {
 find("nav-history").addEventListener("click", () => {
   leaveResults();
   attempt(() => openHistory(), (error) => show("device", { device: null, error }));
+});
+
+find("nav-ads").addEventListener("click", () => {
+  leaveResults();
+  attempt(() => openAds(), (error) => show("device", { device: null, error }));
 });
 
 find("theme").addEventListener("click", () => {

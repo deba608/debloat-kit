@@ -40,10 +40,10 @@ def check(browser):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Mobile overflow"
         page.get_by_role("button", name="Apply", exact=True).click()
         page.get_by_role("button", name="Undo", exact=True).wait_for(state="visible")
-        page.wait_for_function("!document.querySelector('#nav-device').disabled")
+        page.wait_for_function("() => !document.querySelector('#nav-device').disabled")
         assert len(host.registry) == 15
         page.get_by_role("button", name="Undo", exact=True).click()
-        page.wait_for_function("!document.querySelector('#nav-device').disabled")
+        page.wait_for_function("() => !document.querySelector('#nav-device').disabled")
         assert host.registry == {}
         page.get_by_role("button", name="Devices", exact=True).click()
         page.get_by_role("button", name="Use phone", exact=True).click()
@@ -61,3 +61,4 @@ if __name__ == "__main__":
             check(browser)
         finally:
             browser.close()
+
