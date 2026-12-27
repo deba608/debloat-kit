@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-27
+
 ### Added
 
 - Reversible `android ads` Private DNS and `windows ads` current-user preference
@@ -194,7 +196,8 @@ First public release. One command-line tool and one workflow for **Android phone
 - Matching is by package/app ID, so a catalog app installed by the user (for example Spotify or Netflix) can appear in a plan; review plans and use `--exclude`.
 - Debloat Kit is not on PyPI; install it from the repository.
 
-[Unreleased]: https://github.com/deba608/debloat-kit/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/deba608/debloat-kit/compare/v1.8.1...HEAD
+[1.8.1]: https://github.com/deba608/debloat-kit/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/deba608/debloat-kit/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/deba608/debloat-kit/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/deba608/debloat-kit/compare/v1.5.2...v1.6.0
