@@ -13,7 +13,7 @@ from ..errors import DebloatError
 from ..hints import apply_command
 from .catalog import WindowsApp, load_catalog
 from .planner import Candidate, build_plan, find_installed, match_win32_app, undo_status
-from .records import aliases, record_id
+from .records import record_id
 from .system import WinHostError, WindowsHost
 from . import ads
 

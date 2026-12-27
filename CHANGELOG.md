@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Windows: removals and the ad-settings backup are saved under Windows' MachineGuid instead of the PC name, so renaming the PC keeps them. Records saved under the current name are moved automatically.
+- Android ads: no `--replace` is needed when the phone already uses the chosen DNS server, and interactive `apply` refuses a custom DNS before asking for confirmation.
 - Android: removals, restore history and the Private DNS backup are now saved under the phone's hardware serial, so they are found whether the phone is connected by USB or Wi-Fi. Records saved under an earlier Wi-Fi name (mDNS or the current IP:port) are moved automatically; records saved under an old IP:port the phone no longer uses cannot be matched.
 
 ## [1.9.0] - 2026-12-27
