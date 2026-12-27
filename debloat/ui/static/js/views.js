@@ -81,12 +81,13 @@ function windowsAds(data, actions) {
   const boxes = []; // [box, row, side]
   const sideText = (row, on) => row.ours ? (on ? "Stays off" : "Will turn back on") : (on ? "Will turn off" : "Keeps showing");
   const settingRow = (row) => {
-    if (row.status === "already_off" && !row.ours) return line("", "", row.label, "Off already");
-    if (row.status === "will_change" && row.ours) return line("", "", row.label, "Changed outside Debloat Kit", "Left as is");
-    const box = h("input", { type: "checkbox", checked: true, "aria-label": row.label });
+    if (row.status === "already_off" && !row.ours) return line("", "", row.label, "", "Off already");
+    if (row.status === "will_change" && row.ours) return line("", "", row.label, "", "Left as is", "Changed outside Debloat Kit. Change it in Windows Settings.");
+    // Before the first apply, everything showing ads starts ticked; after that, keep what you chose to keep.
+    const box = h("input", { type: "checkbox", checked: row.ours || !data.recorded, "aria-label": row.label });
     const side = h("span", { class: "side" });
     const node = h("label", { class: "row" }, box, h("span", { class: "name" }, row.label),
-      h("span", { class: "id" }, row.ours ? "Off by Debloat Kit" : "Showing"), side);
+      h("span", { class: "about" }, row.ours ? "Off by Debloat Kit" : "Showing"), side);
     box.addEventListener("change", update);
     boxes.push([box, row, side, node]);
     return h("li", {}, node);
