@@ -81,7 +81,7 @@ h1 {
   font-size: clamp(1.6rem, 3vw, 1.9rem); line-height: 1.15; letter-spacing: -.022em; font-weight: 700;
 }
 h2 { font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }
-h1:focus { outline: none; }
+h1:focus, h1:focus-visible { outline: none; box-shadow: none !important; }
 a { color: var(--blue); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 2px; }
 button,input,select { font: inherit; color: inherit; }
