@@ -60,7 +60,7 @@
 
 ## Contents
 
-- [Get started](#get-started) · [Requirements](#requirements) · [The browser page](#the-browser-page)
+- [Get started](#get-started) · [Linux and macOS](#linux-and-macos) · [Requirements](#requirements) · [The browser page](#the-browser-page)
 - [Block ads](#block-ads) · [Command line](#command-line) · [How it works](#how-it-works)
 - [Safety](#safety) · [Catalogs and backups](#catalogs-and-backups) · [FAQ](#faq)
 - [Documentation](#documentation) · [Contributing](#contributing) · [Security](#security) · [Acknowledgements](#acknowledgements) · [License](#license)
@@ -84,6 +84,34 @@
 ### Android phones
 
 Turn on **USB debugging** (or **Wireless debugging** on Android 11+) and connect the phone to your PC. If ADB is missing, the browser page can download Google's Platform-Tools for you after you accept the license. The [Android guide](docs/android.md) walks through it from zero.
+
+### Linux and macOS
+
+There is no Linux or macOS app yet: install from source. On these systems Debloat Kit works with Android phones only; the Windows features need Windows.
+
+1. Install Python 3.10 or newer, Git and pipx:
+   ```bash
+   sudo apt install python3 git pipx          # Debian, Ubuntu
+   sudo dnf install python3 git pipx          # Fedora
+   sudo pacman -S python git python-pipx      # Arch
+   brew install python git pipx               # macOS
+   ```
+2. Install Debloat Kit and open the browser page:
+   ```bash
+   git clone https://github.com/deba608/debloat-kit.git
+   cd debloat-kit
+   pipx install .
+   pipx ensurepath        # once, then open a new terminal
+   debloat ui
+   ```
+3. Connect the phone. If ADB is missing, the browser page can download Platform-Tools, or install it yourself:
+   ```bash
+   sudo apt install adb android-sdk-platform-tools-common   # Debian, Ubuntu
+   sudo dnf install android-tools                           # Fedora
+   sudo pacman -S android-tools android-udev                # Arch
+   brew install android-platform-tools                      # macOS
+   ```
+   On Linux, the extra packages add the USB rules that let ADB see the phone without root. If `adb devices` shows `no permissions`, unplug the phone and plug it back in.
 
 ### From source
 
