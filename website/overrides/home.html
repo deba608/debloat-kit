@@ -43,24 +43,20 @@
   <section class="dk-hero">
     <div class="dk-wrap">
       <h1>Your phone and PC came with apps you never asked&nbsp;for.</h1>
-      <div class="dk-hero__body">
-        <p class="dk-lead">Debloat Kit removes preinstalled bloatware and turns off the ads built into Windows and Android. You review every change first, a backup is saved, and anything can come back. No root needed.</p>
-        <div class="dk-hero__cta">
-          <div class="dk-actions">
-            <a class="dk-button dk-button--primary" href="{{ download }}">
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>
-              Download for Windows
-            </a>
-            <a class="dk-button" href="{{ 'android/' | url }}">Set up an Android phone</a>
-          </div>
-          <p class="dk-meta">Version {{ v }} &middot; Windows 10 and 11 &middot; Free and open source &middot; <a href="{{ 'download/' | url }}">Check the download</a></p>
-        </div>
+      <p class="dk-lead">Debloat Kit removes preinstalled bloatware and turns off the ads built into Windows and Android. You review every change first, a backup is saved, and anything can come back. No root needed.</p>
+      <div class="dk-actions">
+        <a class="dk-button dk-button--primary" href="{{ download }}">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>
+          Download for Windows
+        </a>
+        <a class="dk-button" href="{{ 'android/' | url }}">Set up an Android phone</a>
       </div>
+      <p class="dk-meta">Version {{ v }} &middot; Windows 10 and 11 &middot; Free and open source &middot; <a href="{{ 'download/' | url }}">Check the download</a></p>
       <p class="dk-bloat" aria-label="Some of the preinstalled apps Debloat Kit can remove">
         {%- for name in config.extra.bloat %}<span style="--i: {{ loop.index0 }}">{{ name }}</span> {% endfor -%}
       </p>
       <figure class="dk-shot dk-shot--hero">
-        <img src="{{ 'assets/screenshot-apps.png' | url }}" width="1896" height="927" alt="Debloat Kit's Apps page on Windows 11: optional apps such as Phone Link, Xbox and Media Player, each with a checkbox, its app ID, a short reason and how it can be restored">
+        <img src="{{ 'assets/screenshot-apps.png' | url }}?v={{ config.extra.v }}" width="1896" height="927" alt="Debloat Kit's Apps page on Windows 11: optional apps such as Phone Link, Xbox and Media Player, each with a checkbox, its app ID, a short reason and how it can be restored">
       </figure>
     </div>
   </section>
@@ -94,7 +90,7 @@
       <a class="dk-link" href="{{ 'windows/#ad-blocking' | url }}">How ad blocking works</a>
     </div>
     <figure class="dk-shot">
-      <img src="{{ 'assets/screenshot-block-ads.png' | url }}" width="1280" height="820" alt="Block ads page for Windows: settings grouped under Start and Settings, each with a checkbox, and an Apply 14 changes button">
+      <img src="{{ 'assets/screenshot-block-ads.png' | url }}?v={{ config.extra.v }}" width="1280" height="820" alt="Block ads page for Windows: settings grouped under Start and Settings, each with a checkbox, and an Apply 14 changes button">
     </figure>
   </section>
 

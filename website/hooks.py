@@ -6,6 +6,7 @@
 - Gives each guide a search description and writes robots.txt.
 """
 
+import hashlib
 import json
 import posixpath
 import re
@@ -40,7 +41,17 @@ def on_config(config):
     config.extra["version"] = version()
     config.extra["repo"] = REPO
     config.extra["bloat"] = bloat_names()
+    # GitHub Pages caches files for 10 minutes; a content hash in the URL makes browsers fetch new versions.
+    config.extra["v"] = asset_version()
+    config.extra_css = [f"assets/site.css?v={config.extra['v']}"]
     return config
+
+
+def asset_version():
+    digest = hashlib.sha256()
+    for path in [ROOT / "website" / name for name in SITE_FILES] + [ROOT / "assets" / name for name in ASSETS]:
+        digest.update(path.read_bytes())
+    return digest.hexdigest()[:10]
 
 
 def bloat_names(limit=18):

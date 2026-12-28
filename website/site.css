@@ -117,11 +117,14 @@ html { scrollbar-color: var(--dk-line) transparent; accent-color: var(--dk-accen
   background: var(--dk-button); color: var(--dk-ink);
   box-shadow: var(--dk-shadow-button);
   font: 500 .8rem/1 var(--dk-text); text-decoration: none;
-  transition: background-color .15s ease-out, box-shadow .15s ease-out, transform .1s ease-out;
+  transition: background-color .2s cubic-bezier(.16, 1, .3, 1), box-shadow .3s cubic-bezier(.16, 1, .3, 1), transform .3s cubic-bezier(.16, 1, .3, 1);
 }
 .md-typeset a.dk-button { color: var(--dk-ink); }
 .md-typeset a.dk-button--primary, .md-typeset a.dk-button--primary:hover { color: #fff; }
 .dk-button:hover, .md-typeset .md-button:hover { color: var(--dk-ink); background: color-mix(in srgb, var(--dk-button) 92%, var(--dk-ink)); }
+@media (hover: hover) {
+  .dk-button--primary:hover { transform: translateY(-1px); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .12), 0 6px 16px -4px rgba(0, 110, 255, .45); }
+}
 .dk-button:active, .md-typeset .md-button:active { transform: translateY(.5px); }
 .dk-button--primary, .md-typeset .md-button--primary {
   background: var(--dk-accent); color: #fff;
@@ -132,13 +135,15 @@ html { scrollbar-color: var(--dk-line) transparent; accent-color: var(--dk-accen
 
 /* Landing page */
 .dk-wrap { max-width: 61rem; margin: 0 auto; padding: 0 1.2rem; }
-.dk-hero { padding: 3.4rem 0 0; }
+.dk-hero { padding: 3.4rem 0 0; text-align: center; }
+.dk-hero .dk-wrap { display: flex; flex-direction: column; align-items: center; }
 .dk-hero h1 {
   margin: 0; font: 700 clamp(2.2rem, 5.6vw, 3.9rem)/1.04 var(--dk-display);
-  letter-spacing: -.035em; color: var(--dk-ink); text-wrap: balance; max-width: 15em;
+  letter-spacing: -.035em; color: var(--dk-ink); text-wrap: balance; max-width: 13em;
 }
-.dk-lead { margin: 0; font-size: 1.02rem; line-height: 1.55; color: var(--dk-secondary); max-width: 34rem; text-wrap: pretty; }
+.dk-lead { margin: 1.3rem 0 0; font-size: 1.02rem; line-height: 1.55; color: var(--dk-secondary); max-width: 34rem; text-wrap: pretty; }
 .dk-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.6rem; }
+.dk-hero .dk-actions { justify-content: center; margin-top: 1.8rem; }
 .dk-hero .dk-button { min-height: 2.7rem; padding: 0 1.2rem; font-size: .86rem; }
 .dk-meta { margin: 1rem 0 0; font-size: .7rem; color: var(--dk-secondary); }
 .dk-meta a, .dk-link { color: var(--dk-accent); text-decoration: none; }
@@ -149,23 +154,21 @@ html { scrollbar-color: var(--dk-line) transparent; accent-color: var(--dk-accen
   background: var(--dk-surface); box-shadow: var(--dk-shadow-raised);
 }
 .dk-shot img { display: block; width: 100%; height: auto; }
+.dk-shot--hero { width: min(100%, 46rem); margin-top: 2.6rem; }
 
-.dk-hero__body { display: grid; gap: 1.4rem; margin-top: 1.4rem; }
-.dk-hero__cta .dk-actions { margin-top: 0; }
 
 /* Real catalog names, crossed out: the bloat Debloat Kit removes */
 .dk-bloat {
-  margin: 2.4rem 0 0; padding: .9rem 0; max-width: none;
+  margin: 2.6rem 0 0; padding: .9rem 0; max-width: 46rem; text-align: center;
   border-block: .5px solid var(--dk-line);
   font: 600 clamp(.9rem, 1.6vw, 1.05rem)/1.8 var(--dk-display); letter-spacing: -.01em;
   color: var(--dk-secondary);
 }
 .dk-bloat span {
-  white-space: nowrap; margin-right: .9em;
+  white-space: nowrap; margin: 0 .45em;
   background: linear-gradient(currentColor, currentColor) no-repeat 0 58% / 100% 1.5px;
   color: color-mix(in srgb, var(--dk-secondary) 70%, transparent);
 }
-.dk-shot--hero { margin-top: 2.4rem; }
 
 /* Hide Material's own page title on the landing page; the hero carries it */
 .md-main:has(.dk-section) .md-content__inner > h1:first-child { display: none; }
@@ -209,10 +212,7 @@ html { scrollbar-color: var(--dk-line) transparent; accent-color: var(--dk-accen
 .md-typeset .dk-closing h2 { margin-bottom: .6rem; }
 
 @media (min-width: 60em) {
-  .dk-hero { padding-top: 4.6rem; }
-  .dk-hero__body { grid-template-columns: minmax(0, 1fr) auto; gap: 3.5rem; align-items: start; }
-  .dk-hero__cta { padding-top: .3rem; }
-  .dk-hero__cta .dk-meta { max-width: 25rem; }
+  .dk-hero { padding-top: 5rem; }
   .dk-split { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 3rem; }
   .md-typeset .dk-promises { grid-template-columns: 1fr 1fr; }
   .md-typeset ol.dk-steps:not([hidden]) { grid-template-columns: repeat(3, 1fr); gap: 2rem; }
@@ -221,9 +221,23 @@ html { scrollbar-color: var(--dk-line) transparent; accent-color: var(--dk-accen
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .dk-bloat span { animation: dk-strike .5s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(.25s + var(--i) * 45ms); }
-  @keyframes dk-strike {
-    from { background-size: 0 1.5px; color: var(--dk-ink); }
-    to { background-size: 100% 1.5px; }
+  /* One sequence: copy settles in, the bloat gets crossed out, the app rises into place. */
+  .dk-hero h1, .dk-hero .dk-lead, .dk-hero .dk-actions, .dk-hero .dk-meta {
+    animation: dk-settle .9s cubic-bezier(.16, 1, .3, 1) both;
+  }
+  .dk-hero .dk-lead { animation-delay: .08s; }
+  .dk-hero .dk-actions { animation-delay: .16s; }
+  .dk-hero .dk-meta { animation-delay: .22s; }
+  .dk-bloat span { animation: dk-strike .55s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(.45s + var(--i) * 55ms); }
+  .dk-shot--hero { animation: dk-rise 1.1s cubic-bezier(.16, 1, .3, 1) .35s both; }
+
+  @keyframes dk-settle { from { opacity: 0; transform: translateY(12px); filter: blur(6px); } }
+  @keyframes dk-strike { from { background-size: 0 1.5px; color: var(--dk-ink); } to { background-size: 100% 1.5px; } }
+  @keyframes dk-rise { from { opacity: 0; transform: translateY(28px) scale(.97); filter: blur(8px); } }
+
+  /* Browsers with scroll-driven animations: the screenshot finishes growing as it scrolls into view. */
+  @supports (animation-timeline: view()) {
+    .dk-shot--hero img { animation: dk-grow linear both; animation-timeline: view(); animation-range: entry 0% cover 40%; }
+    @keyframes dk-grow { from { transform: scale(.94); } to { transform: none; } }
   }
 }

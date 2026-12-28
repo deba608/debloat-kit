@@ -58,8 +58,7 @@ theme:
     - content.code.copy
     - toc.follow
 
-extra_css:
-  - assets/site.css
+# extra_css is set by website/hooks.py with a cache-busting version.
 
 hooks:
   - website/hooks.py
