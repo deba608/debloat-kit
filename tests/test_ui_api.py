@@ -92,6 +92,11 @@ class AdsTests(ApiTestCase):
         ours = [row["id"] for row in reply["rows"] if row["ours"]]
         self.assertEqual(ours, [ids[1], ids[2], ids[3]])
         self.assertIn("bogus", self.fails(400, "/api/ads/apply", **PC, ids=["bogus"])["error"])
+        self.assertEqual(reply["message"], "Turned off 1 setting and turned 1 back on.")
+        reply = self.ok("/api/ads/apply", **PC, ids=[], undo=[ids[1]])
+        self.assertEqual(reply["message"], "Turned 1 setting back on.")
+        reply = self.ok("/api/ads/apply", **PC, ids=ids[4:6])
+        self.assertEqual(reply["message"], "Turned off 2 settings.")
 
     def test_ads_windows_partial_outcomes_and_busy(self):
         with patch.object(self.host, "set_dword", side_effect=WinHostError("denied")):

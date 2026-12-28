@@ -47,6 +47,21 @@ def _exclusive(handler):
     return run
 
 
+def _ads_summary(results) -> str:
+    """'Turned off 2 settings and turned 1 back on.' for a Windows Block ads apply."""
+    off = sum(row.status == "changed" for row in results)
+    back = sum(row.status == "restored" for row in results)
+
+    def noun(n):
+        return f"{n} setting{'' if n == 1 else 's'}"
+
+    if off and back:
+        return f"Turned off {noun(off)} and turned {back} back on."
+    if back:
+        return f"Turned {noun(back)} back on."
+    return f"Turned off {noun(off)}." if off else "Nothing needed changing."
+
+
 class Api:
     def __init__(self, quit_event: threading.Event, make_host=lambda: WindowsHost(shield=True),
                  make_adb=Adb, installer=setup.install):
@@ -146,7 +161,7 @@ class Api:
             results = [restored.pop(row.setting.id, row) for row in results] + list(restored.values())
         ok = all(row.status not in ("failed", "left") for row in results)
         return dict(self._ads_status(backend, body), results=windows_ads.rows_json(results), ok=ok,
-                    message="Ad preferences applied." if ok else "Some settings were left unchanged or failed. Review the results.")
+                    message=_ads_summary(results) if ok else "Some settings were left unchanged or failed. Review the results.")
 
     @_exclusive
     def _ads_restore(self, body):

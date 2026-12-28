@@ -88,6 +88,29 @@ All under `HKCU\Software\Microsoft\Windows\CurrentVersion\`.
 A "Block ads" card per platform showing current status (on / off / custom DNS),
 the plan list, and Apply / Restore buttons using dedicated synchronous API routes with the existing busy screen and operation guard. Platform mutations also hold the cross-process RunLock.
 
+#### Windows: choose settings one by one (added 2026-12-27, user request)
+
+Applying all 15 values at once left no manual control, and raw values ("0 -> 0")
+were unreadable. The Windows page now:
+
+- Groups settings (Start and Settings, Lock screen, Tips and setup, File Explorer,
+  Privacy), each with a Select all / Clear link, as on the Apps page.
+- Gives each setting a checkbox where a tick means "off". Ticking a setting that
+  shows ads turns it off; unticking one Debloat Kit turned off puts its recorded
+  original back. There is no separate all-or-nothing Undo on Windows.
+- Shows plain state: "Showing", "Off by Debloat Kit", "Off already" (no box: no
+  original to restore), "Changed outside Debloat Kit" (no box: left as is).
+- Starts every showing setting ticked only before the first apply; after that,
+  settings the user kept stay unticked so a later Apply does not turn them off.
+- Has one button that counts changes ("Apply 4 changes"), disabled at zero, and a
+  result message saying what happened ("Turned off 2 settings and turned 1 back on.").
+
+Backend: `apply(host, ids=None)` and `restore(host, ids=None)` take setting IDs
+(None means all, as before); unknown IDs are refused before any write. The API's
+`/api/ads/apply` takes `ids` to turn off and `undo` to put back in one call; the
+same ID in both is refused. The CLI has a repeatable `--only ID` on `windows ads
+apply` and `restore`. Plan rows carry `ours` (a record exists for that setting).
+
 ### Docs
 
 - README: replace "no registry hacks" with "no root or admin; reversible app and ad settings"; add an Ad blocking section.

@@ -38,3 +38,28 @@ class UadPinTests(unittest.TestCase):
         (self.folder / "uad_lists.json").write_bytes(GOOD)
         with patch.object(policy, "urlopen", side_effect=OSError("offline")):
             self.assertEqual(policy.load_uad(self.folder), {})
+
+
+class PinUpdaterTests(unittest.TestCase):
+    def test_rewrite_moves_both_values(self):
+        from tools.update_uad_pin import POLICY, rewrite
+        source = POLICY.read_text(encoding="utf-8")
+        new = rewrite(source, "a" * 40, "b" * 64, "2027-01-02")
+        self.assertIn('UAD_COMMIT = "' + "a" * 40 + '"  # 2027-01-02', new)
+        self.assertIn('UAD_SHA256 = "' + "b" * 64 + '"', new)
+        self.assertEqual(len(new.splitlines()), len(source.splitlines()))
+        crlf = rewrite(source.replace("\n", "\r\n"), "a" * 40, "b" * 64, "2027-01-02")
+        self.assertEqual(crlf, new.replace("\n", "\r\n"))
+
+    def test_rewrite_refuses_bad_values(self):
+        from tools.update_uad_pin import POLICY, rewrite
+        with self.assertRaises(ValueError):
+            rewrite(POLICY.read_text(encoding="utf-8"), "short", "b" * 64, "2027-01-02")
+        with self.assertRaises(ValueError):
+            rewrite("no pin here", "a" * 40, "b" * 64, "2027-01-02")
+
+    def test_check_list_matches_load_uad_rules(self):
+        from tools.update_uad_pin import check_list
+        self.assertEqual(check_list(GOOD), 1)
+        with self.assertRaises(ValueError):
+            check_list(json.dumps({"x": {"description": "d"}}).encode())

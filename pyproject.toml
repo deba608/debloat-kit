@@ -37,3 +37,10 @@ target-version = "py310"
 
 [tool.ruff.lint]
 extend-select = ["Q000"]  # double quotes, as the rest of the code
+
+[tool.coverage.run]
+source = ["debloat"]
+
+[tool.coverage.report]
+fail_under = 85  # about 89% today; fails CI on a large drop
+skip_covered = true
