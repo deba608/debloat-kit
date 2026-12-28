@@ -1,24 +1,30 @@
-{#- Download choice for Windows and Linux. website/site.js makes the visitor's own system the primary button. -#}
+{#- Download choice for Windows, macOS and Linux. All start equal; website/site.js highlights the visitor's own system. -#}
 {% macro get(v, repo, download_page) %}
 {% set base = repo ~ "/releases/download/v" ~ v ~ "/DebloatKit-v" ~ v %}
 <div class="dk-get" data-dk-get>
   <div class="dk-get__options">
-    <a class="dk-get__option dk-get__option--primary" data-os="windows" href="{{ base }}.exe">
+    <a class="dk-get__option" data-os="windows" href="{{ base }}.exe">
       <span class="dk-get__icon">{% include ".icons/fontawesome/brands/windows.svg" %}</span>
       <span class="dk-get__text">
         <span class="dk-get__name">Download for Windows</span>
         <span class="dk-get__detail">Windows 10 or 11, 64-bit</span>
       </span>
     </a>
+    <a class="dk-get__option" data-os="mac" href="{{ base }}-macos-arm64">
+      <span class="dk-get__icon">{% include ".icons/fontawesome/brands/apple.svg" %}</span>
+      <span class="dk-get__text">
+        <span class="dk-get__name">Download for macOS</span>
+        <span class="dk-get__detail">Apple silicon (M1 or newer)</span>
+      </span>
+    </a>
     <a class="dk-get__option" data-os="linux" href="{{ base }}-linux-x86_64">
       <span class="dk-get__icon">{% include ".icons/fontawesome/brands/linux.svg" %}</span>
       <span class="dk-get__text">
         <span class="dk-get__name">Download for Linux</span>
-        <span class="dk-get__detail">64-bit, for Android phones</span>
+        <span class="dk-get__detail">64-bit, glibc 2.39 or newer</span>
       </span>
     </a>
   </div>
-  <p class="dk-get__note" data-dk-for="mac" hidden>There is no Mac app yet. On a Mac, <a href="{{ download_page }}#macos-and-older-linux">install from source</a> to clean an Android phone.</p>
-  <p class="dk-get__note" data-dk-for="phone" hidden>Debloat Kit runs on a computer. Download it on a Windows or Linux PC, then connect this phone with a USB cable.</p>
+  <p class="dk-get__note" data-dk-for="phone" hidden>Debloat Kit runs on a computer. Download it on a Windows, Mac or Linux computer, then connect this phone with a USB cable.</p>
 </div>
 {% endmacro %}

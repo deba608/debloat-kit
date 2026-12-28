@@ -11,10 +11,10 @@
     "@type": "SoftwareApplication",
     "name": "Debloat Kit",
     "applicationCategory": "UtilitiesApplication",
-    "operatingSystem": "Windows 10, Windows 11, Linux",
+    "operatingSystem": "Windows 10, Windows 11, macOS, Linux",
     "softwareVersion": "{{ v }}",
     "url": "{{ page.canonical_url }}",
-    "downloadUrl": ["{{ base }}.exe", "{{ base }}-linux-x86_64"],
+    "downloadUrl": ["{{ base }}.exe", "{{ base }}-macos-arm64", "{{ base }}-linux-x86_64"],
     "license": "https://opensource.org/licenses/MIT",
     "isAccessibleForFree": true,
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
@@ -22,60 +22,38 @@
   </script>
 {% endblock %}
 
+{% macro card(os, name, icon, needs, file, steps, primary=false) %}
+    <section class="dk-platform" data-os="{{ os }}" aria-labelledby="dk-platform-{{ os }}">
+      <div class="dk-platform__head">
+        <span class="dk-platform__icon">{% include ".icons/fontawesome/brands/" ~ icon ~ ".svg" %}</span>
+        <div>
+          <div class="dk-platform__title">
+            <h2 id="dk-platform-{{ os }}">{{ name }}</h2>
+            <span class="dk-platform__yours">This computer</span>
+          </div>
+          <p class="dk-platform__needs">{{ needs }}</p>
+        </div>
+      </div>
+      <a class="dk-button dk-get__option{% if primary %} dk-button--primary dk-get__option--primary{% endif %}" data-os="{{ os }}" href="{{ base }}{{ file }}">Download for {{ name }}</a>
+      <p class="dk-platform__links">
+        <a href="{{ base }}{{ file }}.sha256">Checksum file</a>
+        <a href="#{{ steps }}">How to check and open it</a>
+      </p>
+    </section>
+{% endmacro %}
+
 {% block content %}
   <h1>Download Debloat Kit</h1>
   <p class="dk-download-lead">One file, nothing to install. Start it and a page opens in your browser, where you choose this computer or a connected Android phone.</p>
 
   <div class="dk-get dk-platforms" data-dk-get>
-    <section class="dk-platform" data-os="windows" aria-labelledby="dk-platform-windows">
-      <div class="dk-platform__head">
-        <span class="dk-platform__icon">{% include ".icons/fontawesome/brands/windows.svg" %}</span>
-        <div>
-          <div class="dk-platform__title">
-            <h2 id="dk-platform-windows">Windows</h2>
-            <span class="dk-platform__yours">This computer</span>
-          </div>
-          <p class="dk-platform__needs">Windows 10 or 11, 64-bit</p>
-        </div>
-      </div>
-      <ul class="dk-platform__does">
-        <li>Removes preinstalled Windows apps and turns off built-in ads</li>
-        <li>Cleans Android phones connected to the PC</li>
-      </ul>
-      <a class="dk-button dk-button--primary dk-get__option dk-get__option--primary" data-os="windows" href="{{ base }}.exe">Download for Windows</a>
-      <p class="dk-platform__links">
-        <a href="{{ base }}.exe.sha256">Checksum file</a>
-        <a href="#check-and-open-on-windows">How to check and open it</a>
-      </p>
-    </section>
-
-    <section class="dk-platform" data-os="linux" aria-labelledby="dk-platform-linux">
-      <div class="dk-platform__head">
-        <span class="dk-platform__icon">{% include ".icons/fontawesome/brands/linux.svg" %}</span>
-        <div>
-          <div class="dk-platform__title">
-            <h2 id="dk-platform-linux">Linux</h2>
-            <span class="dk-platform__yours">This computer</span>
-          </div>
-          <p class="dk-platform__needs">64-bit, glibc 2.39 or newer: Ubuntu 24.04, Debian 13, Fedora 40 or later</p>
-        </div>
-      </div>
-      <ul class="dk-platform__does">
-        <li>Cleans Android phones connected to the computer</li>
-        <li>Windows apps and ads need the Windows version</li>
-      </ul>
-      <a class="dk-button dk-get__option" data-os="linux" href="{{ base }}-linux-x86_64">Download for Linux</a>
-      <p class="dk-platform__links">
-        <a href="{{ base }}-linux-x86_64.sha256">Checksum file</a>
-        <a href="#check-and-open-on-linux">How to check and open it</a>
-      </p>
-    </section>
-
-    <p class="dk-get__note" data-dk-for="mac" hidden>There is no Mac app yet. On a Mac, <a href="#macos-and-older-linux">install from source</a> to clean an Android phone.</p>
-    <p class="dk-get__note" data-dk-for="phone" hidden>Debloat Kit runs on a computer. Open this page on a Windows or Linux PC, then connect this phone with a USB cable.</p>
+    {{ card("windows", "Windows", "windows", "Windows 10 or 11, 64-bit", ".exe", "check-and-open-on-windows") }}
+    {{ card("mac", "macOS", "apple", "Apple silicon (M1 or newer)", "-macos-arm64", "check-and-open-on-macos") }}
+    {{ card("linux", "Linux", "linux", "64-bit, glibc 2.39 or newer", "-linux-x86_64", "check-and-open-on-linux") }}
+    <p class="dk-get__note" data-dk-for="phone" hidden>Debloat Kit runs on a computer. Open this page on a Windows, Mac or Linux computer, then connect this phone with a USB cable.</p>
   </div>
 
-  <p class="dk-download-release">Version {{ v }}. <a href="{{ config.extra.repo }}/releases/tag/v{{ v }}">Release notes</a> and <a href="{{ config.extra.repo }}/releases">earlier versions</a> are on GitHub. On macOS or older Linux, <a href="#macos-and-older-linux">install from source</a>.</p>
+  <p class="dk-download-release">Version {{ v }}. <a href="{{ config.extra.repo }}/releases/tag/v{{ v }}">Release notes</a> and <a href="{{ config.extra.repo }}/releases">earlier versions</a> are on GitHub. On an Intel Mac or older Linux, <a href="#intel-macs-and-older-linux">install from source</a>.</p>
 
   {{ page.content }}
 {% endblock %}

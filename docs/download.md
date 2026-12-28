@@ -1,6 +1,8 @@
 ---
-title: Download Debloat Kit for Windows and Linux
+title: Download Debloat Kit for Windows, macOS and Linux
 template: download.html
+hide:
+  - navigation
 ---
 
 ## Check and open on Windows
@@ -30,6 +32,27 @@ Run it as your normal user. It does not need administrator rights.
 
 Debloat Kit closes itself about two minutes after you close the page.
 
+## Check and open on macOS
+
+On a Mac, Debloat Kit works with Android phones. Removing Windows apps and blocking Windows ads need Windows. The app is for Apple silicon (M1 or newer); on an Intel Mac, [install from source](#intel-macs-and-older-linux).
+
+### 1. Check and start it
+
+The app is not signed by Apple yet, so macOS blocks it the first time. In Terminal, in your Downloads folder, run:
+
+```bash
+shasum -a 256 -c DebloatKit-v{{ version }}-macos-arm64.sha256
+xattr -d com.apple.quarantine DebloatKit-v{{ version }}-macos-arm64
+chmod +x DebloatKit-v{{ version }}-macos-arm64
+./DebloatKit-v{{ version }}-macos-arm64
+```
+
+If `shasum` prints anything other than **OK**, delete the file and download it again, and do not run the other commands. The `xattr` command removes the download mark that makes macOS block the app; it may say `No such xattr` if the mark is already gone. A page opens in your browser; messages and errors appear in Terminal.
+
+### 2. Connect the phone
+
+Turn on USB debugging, connect the phone and follow the [Android guide](android.md). If ADB is missing, the page can download Google's Platform-Tools for you, or install it with `brew install android-platform-tools`.
+
 ## Check and open on Linux
 
 On Linux, Debloat Kit works with Android phones. Removing Windows apps and blocking Windows ads need Windows.
@@ -50,9 +73,9 @@ If `sha256sum` prints anything other than **OK**, delete the file and download i
 
 Turn on USB debugging, connect the phone and follow the [Android guide](android.md). If ADB is missing, the page can download Google's Platform-Tools for you. If `adb devices` says `no permissions`, install your distribution's USB rules (`android-sdk-platform-tools-common` on Debian and Ubuntu, `android-udev` on Arch), then unplug and replug the phone.
 
-## macOS and older Linux
+## Intel Macs and older Linux
 
-There is no Mac app, and the Linux app needs glibc 2.39 or newer. On these systems, run Debloat Kit from source with Python 3.10 or newer:
+The macOS app is for Apple silicon, and the Linux app needs glibc 2.39 or newer. On other systems, run Debloat Kit from source with Python 3.10 or newer:
 
 ```bash
 git clone https://github.com/deba608/debloat-kit.git

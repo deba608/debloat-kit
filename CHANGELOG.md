@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- macOS app for Apple silicon (`DebloatKit-vX.Y.Z-macos-arm64`) in each release, built and self-tested on a GitHub macOS runner. It works with Android phones.
+
+### Changed
+
+- Download buttons on the homepage and Download page are now one per system, with a logo and one line of requirements. Only the visitor's own system is highlighted.
+- Better page titles, descriptions and sharing tags for search engines and social sites.
+
 ## [2.0.2] - 2026-12-28
 
 ### Changed

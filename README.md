@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/deba608/debloat-kit/releases/tag/v2.0.2"><b>Download for Windows or Linux</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/deba608/debloat-kit/releases/tag/v2.0.2"><b>Download for Windows, macOS or Linux</b></a> &nbsp;·&nbsp;
   <a href="#get-started">Get started</a> &nbsp;·&nbsp;
   <a href="#block-ads">Block ads</a> &nbsp;·&nbsp;
   <a href="#command-line">Command line</a> &nbsp;·&nbsp;
@@ -60,7 +60,7 @@
 
 ## Contents
 
-- [Get started](#get-started) · [Linux](#linux-download-and-run) · [Requirements](#requirements) · [The browser page](#the-browser-page)
+- [Get started](#get-started) · [macOS](#macos-download-and-run) · [Linux](#linux-download-and-run) · [Requirements](#requirements) · [The browser page](#the-browser-page)
 - [Block ads](#block-ads) · [Command line](#command-line) · [How it works](#how-it-works)
 - [Safety](#safety) · [Catalogs and backups](#catalogs-and-backups) · [FAQ](#faq)
 - [Documentation](#documentation) · [Contributing](#contributing) · [Security](#security) · [Acknowledgements](#acknowledgements) · [License](#license)
@@ -85,6 +85,20 @@
 
 Turn on **USB debugging** (or **Wireless debugging** on Android 11+) and connect the phone to your PC. If ADB is missing, the browser page can download Google's Platform-Tools for you after you accept the license. The [Android guide](docs/android.md) walks through it from zero.
 
+### macOS: download and run
+
+On a Mac, Debloat Kit works with Android phones. The Windows features need Windows.
+
+1. Download **DebloatKit-v2.0.2-macos-arm64** and its checksum from the [latest release](https://github.com/deba608/debloat-kit/releases/tag/v2.0.2). It is for Apple silicon (M1 or newer); on an Intel Mac, install from source below.
+2. The app is not signed by Apple yet, so macOS blocks it the first time. In Terminal, in the download folder, check the file, clear the download mark and start it. `shasum` must print `OK` before you run the rest:
+   ```bash
+   shasum -a 256 -c DebloatKit-v2.0.2-macos-arm64.sha256
+   xattr -d com.apple.quarantine DebloatKit-v2.0.2-macos-arm64
+   chmod +x DebloatKit-v2.0.2-macos-arm64
+   ./DebloatKit-v2.0.2-macos-arm64
+   ```
+3. A page opens in your browser. Connect an Android phone; if ADB is missing, the page can download it, or run `brew install android-platform-tools`.
+
 ### Linux: download and run
 
 On Linux, Debloat Kit works with Android phones. The Windows features need Windows.
@@ -98,7 +112,7 @@ On Linux, Debloat Kit works with Android phones. The Windows features need Windo
    ```
 3. A page opens in your browser. Connect an Android phone; ADB setup is in step 3 below. Messages and errors appear in the terminal.
 
-On older Linux or on macOS, install from source instead:
+On older Linux or an Intel Mac, install from source instead:
 
 1. Install Python 3.10 or newer, Git and pipx:
    ```bash
@@ -140,13 +154,13 @@ Not on PyPI yet. If `debloat` is not recognized after installing, run `python -m
 
 ### Requirements
 
-| | Windows app | Linux app | From source |
-| --- | --- | --- | --- |
-| **System** | Windows 10 or 11, x64 | x64 Linux, glibc 2.39 or newer | Windows, macOS or Linux (Windows features need Windows) |
-| **Python** | Included | Included | 3.10 or newer |
-| **Android phones** | ADB (the app can download it) | ADB (the app can download it) | ADB (Android SDK Platform-Tools) |
-| **Restoring Windows apps** | PowerShell and winget | Not available | PowerShell and winget |
-| **Admin or root** | Not needed | Not needed | Not needed |
+| | Windows app | macOS app | Linux app | From source |
+| --- | --- | --- | --- | --- |
+| **System** | Windows 10 or 11, x64 | Apple silicon (M1 or newer) | x64 Linux, glibc 2.39 or newer | Windows, macOS or Linux (Windows features need Windows) |
+| **Python** | Included | Included | Included | 3.10 or newer |
+| **Android phones** | ADB (the app can download it) | ADB (the app can download it) | ADB (the app can download it) | ADB (Android SDK Platform-Tools) |
+| **Restoring Windows apps** | PowerShell and winget | Not available | Not available | PowerShell and winget |
+| **Admin or root** | Not needed | Not needed | Not needed | Not needed |
 
 ### The browser page
 
@@ -308,7 +322,7 @@ Open an issue or a pull request with the package or app ID, the rating you sugge
 | [Guide hub](docs/guide.md) | Shared concepts, profiles, previews, shell completion and safety rules |
 | [Android guide](docs/android.md) | From zero: ADB, wireless debugging, commands, ad blocking, phone-maker notes, troubleshooting |
 | [Windows guide](docs/windows.md) | From zero: PowerShell and winget, commands, ad blocking, troubleshooting |
-| [Packaging](docs/packaging.md) | The Windows and Linux apps, checking their checksums, and the release process |
+| [Packaging](docs/packaging.md) | The Windows, macOS and Linux apps, checking their checksums, and the release process |
 | [Changelog](CHANGELOG.md) | What changed in each release |
 | [Brand assets](assets/README.md) | Logos, colors and the README screenshots |
 | [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md) | How to help, report problems, and take part |

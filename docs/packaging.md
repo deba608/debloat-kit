@@ -1,10 +1,10 @@
 ---
-title: "Build the Windows and Linux apps and check releases"
+title: "Build the Windows, macOS and Linux apps and check releases"
 ---
 
 # Building the app
 
-The Windows and Linux builds open the local browser interface: on Windows for this PC and Android phones, on Linux for Android phones. Python is included. ADB, PowerShell and winget are external tools. The [v2.0.2 Windows x64 executable](https://github.com/deba608/debloat-kit/releases/tag/v2.0.2) is **unsigned**. Removal and restore have been tested with simulated devices. The Android removal and restore test passed on an OPPO CPH2363. The user confirmed post-restart phone checks and Windows VM checks. See the [validation record](validation-android-workflow.md) for evidence and remaining candidate verification.
+The Windows, macOS and Linux builds open the local browser interface: on Windows for this PC and Android phones, on macOS and Linux for Android phones. Python is included. ADB, PowerShell and winget are external tools. The [v2.0.2 Windows x64 executable](https://github.com/deba608/debloat-kit/releases/tag/v2.0.2) is **unsigned**. Removal and restore have been tested with simulated devices. The Android removal and restore test passed on an OPPO CPH2363. The user confirmed post-restart phone checks and Windows VM checks. See the [validation record](validation-android-workflow.md) for evidence and remaining candidate verification.
 
 ## Verify and open
 
@@ -30,7 +30,7 @@ If the page does not open, check your default browser. With the Python version, 
 
 Merge reviewed changes into main first. Open [Actions > Release](https://github.com/deba608/debloat-kit/actions/workflows/release.yml), choose **Run workflow**, leave the branch on **main** and confirm. The default publishes the next patch version. Choose minor for new features or major for breaking changes. Select **Preview only** for a rehearsal with downloadable artifacts and no remote changes.
 
-The workflow updates package versions, download links and the changelog. It moves Unreleased entries into a dated section or links to generated notes if there are none. It runs tests on Windows and Ubuntu, exercises the browser with simulated devices, builds the Windows x64 executable and the Linux x64 app, runs each one's self-test and checks the checksums. Only the publishing job gets write access. It pushes the version commit and tag together, creates a draft with GitHub release notes, verifies both downloads, publishes and verifies again. Then it starts the Website workflow, so the site's download links move to the new version. The workflow uses the built-in GitHub token. It needs permission to update main and create tags and releases.
+The workflow updates package versions, download links and the changelog. It moves Unreleased entries into a dated section or links to generated notes if there are none. It runs tests on Windows and Ubuntu, exercises the browser with simulated devices, builds the Windows x64 executable, the Linux x64 app and the macOS Apple silicon app, runs each one's self-test and checks the checksums. Only the publishing job gets write access. It pushes the version commit and tag together, creates a draft with GitHub release notes, verifies both downloads, publishes and verifies again. Then it starts the Website workflow, so the site's download links move to the new version. The workflow uses the built-in GitHub token. It needs permission to update main and create tags and releases.
 
 If main advances before publication, start a fresh run. If the tag was pushed but uploading failed, choose **Re-run failed jobs** on the same run to reuse the tested artifact. Do not start a new version or replace a published asset to retry an upload. Artifacts are retained for 14 days. If the release is already public and verification fails, inspect the downloaded files and workflow log before taking further action.
 
@@ -51,9 +51,9 @@ python -m pip install PyInstaller==6.22.1
 
 The script runs the unit suite, bundles the catalogs and UI, then runs the executable with `--self-test` from the temporary directory. This check starts the loopback server, loads every UI asset and both catalogs, authenticates and quits. It never scans a device. A successful build writes the executable and checksum to `dist`.
 
-### Linux
+### Linux and macOS
 
-From a Linux x64 checkout with Python 3.14 and `binutils` (PyInstaller needs `objdump`), run
+From a Linux x64 or Apple silicon Mac checkout with Python 3.14 and `binutils` (PyInstaller needs `objdump`), run
 
 ```bash
 python3 -m venv .venv
@@ -62,7 +62,7 @@ python -m pip install PyInstaller==6.22.1
 bash tools/build.sh
 ```
 
-It runs the same tests and self-test and writes `dist/DebloatKit-vX.Y.Z-linux-x86_64` and its checksum. The app needs the glibc of the system that built it or newer: the release build runs on Ubuntu 24.04, so it needs glibc 2.39. On Linux the app only works with Android phones, and it reports errors in the terminal instead of a dialog.
+It runs the same tests and self-test and writes `dist/DebloatKit-vX.Y.Z-linux-x86_64` or `dist/DebloatKit-vX.Y.Z-macos-arm64` and its checksum. On macOS, use Python 3.14 from python.org or Homebrew; `binutils` is not needed. The app needs the glibc of the system that built it or newer: the release build runs on Ubuntu 24.04, so it needs glibc 2.39. The macOS app is not signed or notarized, so Gatekeeper blocks it until the user clears the download mark with `xattr`. On Linux and macOS the app only works with Android phones, and it reports errors in the terminal instead of a dialog.
 
 For optional browser regression tests, install Chrome and run `python -m pip install playwright` followed by `python -m tests.browser_smoke`. These checks use simulated devices and temporary history. For a manual demo, run `python -m tests.ui_demo --phone two` and open the printed address.
 

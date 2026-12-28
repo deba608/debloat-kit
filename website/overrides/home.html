@@ -12,13 +12,13 @@
     "@type": "SoftwareApplication",
     "name": "Debloat Kit",
     "applicationCategory": "UtilitiesApplication",
-    "operatingSystem": "Windows 10, Windows 11, Linux",
+    "operatingSystem": "Windows 10, Windows 11, macOS, Linux",
     "softwareVersion": "{{ v }}",
     "description": "{{ config.site_description }}",
     "url": "{{ config.site_url }}",
     "downloadUrl": "{{ config.site_url }}download/",
     "installUrl": "{{ config.site_url }}download/",
-    "softwareRequirements": "Windows 10 or 11 (64-bit), or 64-bit Linux with glibc 2.39 or newer. ADB for Android phones.",
+    "softwareRequirements": "Windows 10 or 11 (64-bit), macOS on Apple silicon, or 64-bit Linux with glibc 2.39 or newer. ADB for Android phones.",
     "screenshot": "{{ config.site_url }}assets/screenshot-apps.png",
     "isAccessibleForFree": true,
     "author": { "@type": "Person", "name": "deba608", "url": "https://github.com/deba608" },
@@ -35,7 +35,7 @@
       {"@type": "Question", "name": "Do I need root or administrator rights?", "acceptedAnswer": {"@type": "Answer", "text": "No. Android uses ADB over USB or Wireless debugging. Windows Store apps and ad settings change only your user account."}},
       {"@type": "Question", "name": "How do I get an app back?", "acceptedAnswer": {"@type": "Answer", "text": "Open History and choose Restore, or run debloat android restore --all or debloat windows restore --all."}},
       {"@type": "Question", "name": "Why does Windows SmartScreen warn about the download?", "acceptedAnswer": {"@type": "Answer", "text": "The executable is not code-signed yet. Check its SHA-256 against the checksum file from the same release, then choose More info and Run anyway."}},
-      {"@type": "Question", "name": "Does it work on Linux or macOS?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, for Android phones. Download the Linux app for 64-bit Linux, or install from source on macOS. Removing Windows apps and turning off Windows ads need Windows."}},
+      {"@type": "Question", "name": "Does it work on Linux or macOS?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, for Android phones. Download the macOS app for Apple silicon Macs or the Linux app for 64-bit Linux. Removing Windows apps and turning off Windows ads need Windows."}},
       {"@type": "Question", "name": "Does it block YouTube ads?", "acceptedAnswer": {"@type": "Answer", "text": "No. DNS blocking only stops ads from separate ad servers. YouTube serves ads from the same servers as its videos."}}
     ]
   }
@@ -135,7 +135,7 @@
     </details>
     <details>
       <summary>Does it work on Linux or macOS?</summary>
-      <p>Yes, for Android phones. <a href="{{ 'download/' | url }}">Download the Linux app</a> for 64-bit Linux, or install from source on macOS. Removing Windows apps and turning off Windows ads need Windows.</p>
+      <p>Yes, for Android phones. <a href="{{ 'download/' | url }}">Download the macOS or Linux app</a>. Removing Windows apps and turning off Windows ads need Windows.</p>
     </details>
     <details>
       <summary>Does it block YouTube ads?</summary>

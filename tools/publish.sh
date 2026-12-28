@@ -16,6 +16,7 @@ git commit -m "chore: release $TAG"
 
 exe="DebloatKit-$TAG.exe"
 linux="DebloatKit-$TAG-linux-x86_64"
+mac="DebloatKit-$TAG-macos-arm64"
 check_digest() {
   local digest
   digest=$(sha256sum "dist/$1" | cut -d' ' -f1)
@@ -24,6 +25,7 @@ check_digest() {
 }
 digest=$(check_digest "$exe")
 linux_digest=$(check_digest "$linux")
+mac_digest=$(check_digest "$mac")
 notes="$RUNNER_TEMP/notes.md"
 # "What's new" is this version's CHANGELOG section, written for people rather than commit titles.
 changes=$(awk -v head="## [${TAG#v}]" 'index($0, head) == 1 { found = 1; next } found && /^## \[/ { exit } found' CHANGELOG.md |
@@ -42,10 +44,14 @@ base="https://github.com/$GITHUB_REPOSITORY"
 | [$exe.sha256]($base/releases/download/$TAG/$exe.sha256) | Checksum to confirm the download is intact. |
 | [**$linux**]($base/releases/download/$TAG/$linux) | The app for Linux x64 (glibc 2.39 or newer). Android phones only. |
 | [$linux.sha256]($base/releases/download/$TAG/$linux.sha256) | Checksum for the Linux app. |
+| [**$mac**]($base/releases/download/$TAG/$mac) | The app for Macs with Apple silicon. Android phones only. |
+| [$mac.sha256]($base/releases/download/$TAG/$mac.sha256) | Checksum for the macOS app. |
 
 **SHA-256 (Windows)** \`$digest\`
 
 **SHA-256 (Linux)** \`$linux_digest\`
+
+**SHA-256 (macOS)** \`$mac_digest\`
 
 Check the Windows app in PowerShell before opening it. The two values must match:
 
@@ -57,6 +63,12 @@ On Linux, check and start the app from the download folder:
 
 \`\`\`bash
 sha256sum -c $linux.sha256 && chmod +x $linux && ./$linux
+\`\`\`
+
+On macOS, in Terminal in the download folder. The app is not signed by Apple, so the second command lets it run:
+
+\`\`\`bash
+shasum -a 256 -c $mac.sha256 && { xattr -d com.apple.quarantine $mac 2>/dev/null; chmod +x $mac && ./$mac; }
 \`\`\`
 
 ## Before you start
@@ -101,22 +113,22 @@ if ! gh release view "$TAG" --json body,isDraft > "$RUNNER_TEMP/release.json" 2>
     --notes-file "$notes" --generate-notes --notes-start-tag "$LATEST"
   gh release view "$TAG" --json body,isDraft > "$RUNNER_TEMP/release.json"
 fi
-jq -e --arg marker "$marker" --arg digest "$digest" --arg linux_digest "$linux_digest" \
-  '(.body | contains($marker)) and (.body | contains($digest)) and (.body | contains($linux_digest))' "$RUNNER_TEMP/release.json" >/dev/null ||
+jq -e --arg marker "$marker" --arg digest "$digest" --arg linux_digest "$linux_digest" --arg mac_digest "$mac_digest" \
+  '(.body | contains($marker)) and (.body | contains($digest)) and (.body | contains($linux_digest)) and (.body | contains($mac_digest))' "$RUNNER_TEMP/release.json" >/dev/null ||
   fail "Existing release belongs to another run or a different build"
 
 verify_downloads() {
   local folder
   folder=$(mktemp -d)
   gh release download "$TAG" --dir "$folder" --pattern "$exe" --pattern "$exe.sha256" \
-    --pattern "$linux" --pattern "$linux.sha256"
-  for file in "$exe" "$exe.sha256" "$linux" "$linux.sha256"; do
+    --pattern "$linux" --pattern "$linux.sha256" --pattern "$mac" --pattern "$mac.sha256"
+  for file in "$exe" "$exe.sha256" "$linux" "$linux.sha256" "$mac" "$mac.sha256"; do
     cmp "dist/$file" "$folder/$file"
   done
 }
 
 if jq -e .isDraft "$RUNNER_TEMP/release.json" >/dev/null; then
-  gh release upload "$TAG" "dist/$exe" "dist/$exe.sha256" "dist/$linux" "dist/$linux.sha256" --clobber
+  gh release upload "$TAG" "dist/$exe" "dist/$exe.sha256" "dist/$linux" "dist/$linux.sha256" "dist/$mac" "dist/$mac.sha256" --clobber
   verify_downloads
   gh release edit "$TAG" --draft=false --latest
 fi

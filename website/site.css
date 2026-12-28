@@ -201,6 +201,9 @@ html { scrollbar-color: var(--dk-line) transparent; accent-color: var(--dk-accen
 }
 .md-typeset .dk-platform[data-current] { box-shadow: 0 0 0 2px var(--dk-accent), 0 10px 30px -14px color-mix(in srgb, var(--dk-accent) 55%, transparent); }
 .dk-platform__head { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: .85rem; }
+@media (min-width: 45em) {
+  .dk-platform__head { grid-template-columns: 1fr; gap: .7rem; }
+}
 .dk-platform__title { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
 .dk-platform__icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 11px; background: var(--dk-fill); color: var(--dk-ink); }
 .dk-platform__icon svg { width: 1.45rem; height: 1.45rem; }
@@ -212,22 +215,15 @@ html { scrollbar-color: var(--dk-line) transparent; accent-color: var(--dk-accen
   font: 600 .64rem/1.2 var(--dk-text);
 }
 .dk-platform[data-current] .dk-platform__yours { display: inline-block; }
-[dir] .md-typeset .dk-platform__does { margin: 0; padding: 0; list-style: none; font-size: .78rem; line-height: 1.45; }
-[dir] .md-typeset .dk-platform__does li { margin: 0 0 .35rem; padding-left: 1rem; position: relative; }
-.md-typeset .dk-platform__does li::before {
-  content: ""; position: absolute; left: .1rem; top: .58em; width: .32rem; height: .32rem; border-radius: 50%;
-  background: var(--dk-green);
-}
-[dir] .md-typeset .dk-platform__does li:last-child { margin-bottom: 0; }
-.md-typeset .dk-platform[data-os="linux"] .dk-platform__does li:last-child::before { background: var(--dk-line); }
 .md-typeset .dk-platform .dk-button { width: 100%; min-height: 2.5rem; margin-top: auto; font-size: .82rem; }
+.md-typeset .dk-platform .dk-platform__head { margin-bottom: .3rem; }
 .md-typeset .dk-platform__links { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: 0; font-size: .74rem; }
 .md-typeset .dk-platform__links a { text-decoration: none; }
 .md-typeset .dk-platform__links a:hover { text-decoration: underline; }
 .md-typeset .dk-platforms .dk-get__note { grid-column: 1 / -1; max-width: none; text-align: left; }
 .md-typeset .dk-download-release { margin: 1.1rem 0 0; font-size: .74rem; color: var(--dk-secondary); }
 @media (min-width: 45em) {
-  .md-typeset .dk-platforms { grid-template-columns: 1fr 1fr; }
+  .md-typeset .dk-platforms { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 .dk-shot {

@@ -1,5 +1,5 @@
 // Debloat Kit website: point each visitor at the download for the computer they are on.
-// Without JavaScript the pages still show both downloads, Windows first.
+// All downloads start equal; only a recognised system gets highlighted.
 
 function dkSystem() {
   const ua = navigator.userAgent;
