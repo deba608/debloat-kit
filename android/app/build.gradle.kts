@@ -47,8 +47,11 @@ chaquopy {
         version = "3.11"
         extractPackages("debloat")
     }
-    sourceSets.getByName("main") { srcDir(pythonSources) }
+    // Chaquopy reads a folder path here, not a task, so the build depends on the sync below.
+    sourceSets.getByName("main") { srcDir("build/generated/python") }
 }
+
+tasks.named("preBuild") { dependsOn(pythonSources) }
 
 dependencies {
     implementation("dev.rikka.shizuku:api:13.1.5")
