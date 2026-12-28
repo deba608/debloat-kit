@@ -155,15 +155,15 @@ html { scrollbar-color: var(--dk-line) transparent; accent-color: var(--dk-accen
 
 /* Real catalog names, crossed out: the bloat Debloat Kit removes */
 .dk-bloat {
-  margin: 2.6rem 0 0; padding: 1.1rem 0; max-width: none;
+  margin: 2.4rem 0 0; padding: .9rem 0; max-width: none;
   border-block: .5px solid var(--dk-line);
-  font: 600 clamp(.95rem, 1.9vw, 1.25rem)/1.75 var(--dk-display); letter-spacing: -.01em;
+  font: 600 clamp(.9rem, 1.6vw, 1.05rem)/1.8 var(--dk-display); letter-spacing: -.01em;
   color: var(--dk-secondary);
 }
 .dk-bloat span {
   white-space: nowrap; margin-right: .9em;
   background: linear-gradient(currentColor, currentColor) no-repeat 0 58% / 100% 1.5px;
-  color: color-mix(in srgb, var(--dk-secondary) 75%, transparent);
+  color: color-mix(in srgb, var(--dk-secondary) 70%, transparent);
 }
 .dk-shot--hero { margin-top: 2.4rem; }
 
@@ -210,7 +210,9 @@ html { scrollbar-color: var(--dk-line) transparent; accent-color: var(--dk-accen
 
 @media (min-width: 60em) {
   .dk-hero { padding-top: 4.6rem; }
-  .dk-hero__body { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 3rem; align-items: end; }
+  .dk-hero__body { grid-template-columns: minmax(0, 1fr) auto; gap: 3.5rem; align-items: start; }
+  .dk-hero__cta { padding-top: .3rem; }
+  .dk-hero__cta .dk-meta { max-width: 25rem; }
   .dk-split { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 3rem; }
   .md-typeset .dk-promises { grid-template-columns: 1fr 1fr; }
   .md-typeset ol.dk-steps:not([hidden]) { grid-template-columns: repeat(3, 1fr); gap: 2rem; }

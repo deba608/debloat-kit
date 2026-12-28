@@ -43,17 +43,18 @@ def on_config(config):
     return config
 
 
-def bloat_names(limit=26):
+def bloat_names(limit=18):
     """Real 'safe' catalog entries, Android and Windows interleaved, for the landing page."""
     data = ROOT / "debloat" / "data"
     android = json.loads((data / "android_packages.json").read_text(encoding="utf-8"))["packages"]
     windows = json.loads((data / "windows_apps.json").read_text(encoding="utf-8"))["apps"]
     pick = lambda items: [e["name"] for e in items if e.get("rating") == "safe"]
-    names, seen = [], set()
+    names, brands = [], {}
     for pair in zip(pick(android), pick(windows)):
         for name in pair:
-            if name.lower() not in seen:
-                seen.add(name.lower())
+            brand = name.split()[0].lower()
+            if name not in names and brands.get(brand, 0) < 2:
+                brands[brand] = brands.get(brand, 0) + 1
                 names.append(name)
     return names[:limit]
 
