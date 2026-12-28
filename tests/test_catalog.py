@@ -117,14 +117,14 @@ class ReadmeTests(unittest.TestCase):
         android, windows = load_android(), load_windows()
         ratings = Counter(entry.rating for entry in android)
         self.assertIn(
-            f"{len(android)} catalog packages: {ratings['safe']} `safe`, {ratings['advanced']} `advanced`, "
+            f"{len(android)} packages: {ratings['safe']} `safe`, {ratings['advanced']} `advanced`, "
             f"{ratings['unsafe']} `unsafe`, {ratings['never']} `never`",
             readme,
         )
         ratings = Counter(entry.rating for entry in windows)
         kinds = Counter(entry.kind for entry in windows)
         self.assertIn(
-            f"{len(windows)} catalog apps: {kinds['appx']} Store (Appx) packages + {kinds['win32']} classic Win32 apps; "
+            f"{len(windows)} apps: {kinds['appx']} Store packages and {kinds['win32']} classic programs; "
             f"{ratings['safe']} `safe`, {ratings['advanced']} `advanced`, {ratings['never']} `never`",
             readme,
         )
