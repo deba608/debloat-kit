@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/deba608/debloat-kit/releases/tag/v1.9.0"><img src="https://img.shields.io/badge/version-1.9.0-blue" alt="version 1.9.0"></a>
+  <a href="https://github.com/deba608/debloat-kit/releases/tag/v2.0.0"><img src="https://img.shields.io/badge/version-2.0.0-blue" alt="version 2.0.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%20%C2%B7%20Windows-lightgrey" alt="platform: Android and Windows">
   <img src="https://img.shields.io/badge/root-not%20required-brightgreen" alt="root not required">
   <img src="https://img.shields.io/badge/python-3.10%2B-3776ab" alt="python 3.10+">
@@ -45,7 +45,7 @@
 
 ### Windows: download and run
 
-1. Download **DebloatKit-v1.9.0.exe** and its checksum from the [latest release](https://github.com/deba608/debloat-kit/releases/tag/v1.9.0).
+1. Download **DebloatKit-v2.0.0.exe** and its checksum from the [latest release](https://github.com/deba608/debloat-kit/releases/tag/v2.0.0).
 2. Check the checksum ([how](docs/packaging.md)), then double-click the file. Python is included.
 3. A page opens in your browser. Choose **Use this PC**, or connect an Android phone.
 
