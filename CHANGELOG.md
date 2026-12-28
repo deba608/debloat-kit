@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The website's Download page, the homepage and the README now offer the Linux app, with steps to check and start it.
+
+### Fixed
+
+- Linux app: the browser and `adb` no longer inherit the app's bundled library path, which could make them crash.
+
 ## [2.0.1] - 2026-12-28
 
 ### Added

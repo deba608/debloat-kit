@@ -1,6 +1,6 @@
-# Windows executable
+# Building the app
 
-The Windows build opens the local browser interface for this PC and Android phones. Python is included. ADB, PowerShell and winget are external tools. The [v2.0.1 Windows x64 executable](https://github.com/deba608/debloat-kit/releases/tag/v2.0.1) is **unsigned**. Removal and restore have been tested with simulated devices. The Android removal and restore test passed on an OPPO CPH2363. The user confirmed post-restart phone checks and Windows VM checks. See the [validation record](validation-android-workflow.md) for evidence and remaining candidate verification.
+The Windows and Linux builds open the local browser interface. The Windows build opens the local browser interface for this PC and Android phones. Python is included. ADB, PowerShell and winget are external tools. The [v2.0.1 Windows x64 executable](https://github.com/deba608/debloat-kit/releases/tag/v2.0.1) is **unsigned**. Removal and restore have been tested with simulated devices. The Android removal and restore test passed on an OPPO CPH2363. The user confirmed post-restart phone checks and Windows VM checks. See the [validation record](validation-android-workflow.md) for evidence and remaining candidate verification.
 
 ## Verify and open
 
@@ -18,7 +18,7 @@ A match checks file integrity. It cannot establish who published the files. Wind
 1. Double-click **DebloatKit-v2.0.1.exe** as a standard user. A classic app uninstaller may separately ask for permission.
 2. Choose **Use this PC** or [connect a phone](android.md#android-in-the-browser). Check the device name and serial before reviewing any removal.
 3. Read the restore status for each app and back up personal data. Reinstalling an app may leave its data missing.
-4. Open **History** on the same device to try a restore. Use **Quit** to close the local server. Keep the records in `%USERPROFILE%\.debloat-kit` or your custom `DEBLOAT_HOME`.
+4. Open **History** on the same device to try a restore. Use **Quit** to close the local server. Keep the records in `%USERPROFILE%\.debloat-kit` (`~/.debloat-kit` on Linux) or your custom `DEBLOAT_HOME`.
 
 If the page does not open, check your default browser. With the Python version, `python -m debloat ui --no-browser` prints a one-time local address. Keep it private.
 
@@ -26,13 +26,15 @@ If the page does not open, check your default browser. With the Python version, 
 
 Merge reviewed changes into main first. Open [Actions > Release](https://github.com/deba608/debloat-kit/actions/workflows/release.yml), choose **Run workflow**, leave the branch on **main** and confirm. The default publishes the next patch version. Choose minor for new features or major for breaking changes. Select **Preview only** for a rehearsal with downloadable artifacts and no remote changes.
 
-The workflow updates package versions, download links and the changelog. It moves Unreleased entries into a dated section or links to generated notes if there are none. It runs tests on Windows and Ubuntu, exercises the browser with simulated devices, builds the Windows x64 executable and checks the checksum. Only the publishing job gets write access. It pushes the version commit and tag together, creates a draft with GitHub release notes, verifies both downloads, publishes and verifies again. The workflow uses the built-in GitHub token. It needs permission to update main and create tags and releases.
+The workflow updates package versions, download links and the changelog. It moves Unreleased entries into a dated section or links to generated notes if there are none. It runs tests on Windows and Ubuntu, exercises the browser with simulated devices, builds the Windows x64 executable and the Linux x64 app, runs each one's self-test and checks the checksums. Only the publishing job gets write access. It pushes the version commit and tag together, creates a draft with GitHub release notes, verifies both downloads, publishes and verifies again. The workflow uses the built-in GitHub token. It needs permission to update main and create tags and releases.
 
 If main advances before publication, start a fresh run. If the tag was pushed but uploading failed, choose **Re-run failed jobs** on the same run to reuse the tested artifact. Do not start a new version or replace a published asset to retry an upload. Artifacts are retained for 14 days. If the release is already public and verification fails, inspect the downloaded files and workflow log before taking further action.
 
 Real-device testing and code signing remain separate from these automated checks.
 
 ## Build from source
+
+### Windows
 
 From a Windows checkout with Python 3.14, use a virtual environment. In PowerShell run
 

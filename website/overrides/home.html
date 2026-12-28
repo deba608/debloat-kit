@@ -3,6 +3,7 @@
 {% set v = config.extra.version %}
 {% set exe = "DebloatKit-v" ~ v ~ ".exe" %}
 {% set download = config.extra.repo ~ "/releases/download/v" ~ v ~ "/" ~ exe %}
+{% set linux = config.extra.repo ~ "/releases/download/v" ~ v ~ "/DebloatKit-v" ~ v ~ "-linux-x86_64" %}
 
 {% block extrahead %}
   {{ super() }}
@@ -13,7 +14,7 @@
     "@type": "SoftwareApplication",
     "name": "Debloat Kit",
     "applicationCategory": "UtilitiesApplication",
-    "operatingSystem": "Windows 10, Windows 11, Android",
+    "operatingSystem": "Windows 10, Windows 11, Linux, Android",
     "softwareVersion": "{{ v }}",
     "description": "{{ config.site_description }}",
     "url": "{{ config.site_url }}",
@@ -51,7 +52,7 @@
         </a>
         <a class="dk-button" href="{{ 'android/' | url }}">Set up an Android phone</a>
       </div>
-      <p class="dk-meta">Version {{ v }} &middot; Windows 10 and 11 &middot; Free and open source &middot; <a href="{{ 'download/' | url }}">Check the download</a></p>
+      <p class="dk-meta">Version {{ v }} &middot; Windows 10 and 11 &middot; <a href="{{ linux }}">Linux x64</a> for Android phones &middot; Free and open source &middot; <a href="{{ 'download/' | url }}">Check the download</a></p>
       <p class="dk-bloat" aria-label="Some of the preinstalled apps Debloat Kit can remove">
         {%- for name in config.extra.bloat %}<span style="--i: {{ loop.index0 }}">{{ name }}</span> {% endfor -%}
       </p>
@@ -145,6 +146,7 @@
     <p>Download, choose your device, and review what Debloat Kit suggests. You can bring anything back later.</p>
     <div class="dk-actions">
       <a class="dk-button dk-button--primary" href="{{ download }}">Download for Windows</a>
+      <a class="dk-button" href="{{ 'download/#linux' | url }}">Download for Linux</a>
       <a class="dk-button" href="{{ config.extra.repo }}">View on GitHub</a>
     </div>
   </section>
