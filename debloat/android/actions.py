@@ -25,7 +25,7 @@ class Refusal(Exception):
 
 
 class Actions:
-    def __init__(self, adb, device, folder: Path, info: dict):
+    def __init__(self, adb, device, folder: Path, info: dict, *, resuming=False):
         self.adb, self.serial = adb, device.serial
         self.folder, self.info = folder, info
         self.sdk = info["sdk"]
@@ -42,7 +42,16 @@ class Actions:
         self.csv = folder / "removal_log.csv"
         if not self.csv.exists():
             self.csv.write_text("time,package,group,action,result\n", encoding="utf8")
-        self._save([])
+        if not resuming:
+            self._save([])
+
+    @classmethod
+    def resume(cls, adb, device, saved):
+        actions = cls(adb, device, Path(saved["folder"]), saved["info"], resuming=True)
+        actions.successes = list(saved["successes"])
+        actions._undo = [(package, list(commands)) for package, commands in saved["undo"]]
+        actions._buckets = set(saved["buckets"])
+        return actions
 
     def log(self, package, group, action, result):
         with self.csv.open("a", encoding="utf8", newline="") as stream:
@@ -495,6 +504,10 @@ class Actions:
         return float(result.split()[0])
 
     def restart(self):
+        self._reboot_and_wait()
+        self.after_boot()
+
+    def _reboot_and_wait(self):
         try:
             before = self._uptime()
             print("Restarting the phone once. Keep the USB cable connected.")
@@ -513,6 +526,11 @@ class Actions:
                     time.sleep(2)
             else:
                 raise AdbError("Could not verify a completed restart. Check the phone.")
+        except (Refusal, AdbError) as exc:
+            raise AdbError(str(exc).replace(self.serial, "[device]")) from None
+
+    def after_boot(self):
+        try:
             skin = " ".join(self.info.get(k, "") for k in ("skin", "brand", "manufacturer"))
             if re.search("coloros|oxygenos|oppo|oneplus|realme", skin, re.I):
                 for p in sorted(self._buckets):
