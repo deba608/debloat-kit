@@ -42,7 +42,7 @@ The Windows executable opens a local browser page (Devices, Apps, History, Block
 
 ## Evidence on Hand
 
-- Screenshots: `assets/screenshot-apps.png`, `assets/screenshot-block-ads.png` (fake demo devices).
+- Screenshots: `assets/screenshot-apps.png` (real Windows 11 PC), `assets/screenshot-block-ads.png` (fake demo device).
 - Catalog counts in `debloat/data/*.json`; releases and checksums on GitHub.
 - No testimonials, user counts, press or benchmarks exist. Do not invent them.
 

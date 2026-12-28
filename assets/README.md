@@ -12,7 +12,8 @@ The blue D stands for Debloat Kit. A mint minus sign cuts through its left edge 
 | [`logo.png`](logo.png) | 1600×767 PNG of `logo.svg`, transparent. |
 | [`logo-dark.png`](logo-dark.png) | 1600×767 PNG of `logo-dark.svg`, transparent. |
 | [`logo-mark.png`](logo-mark.png) | 512×512 PNG of the icon, transparent. |
-| [`screenshot-apps.png`](screenshot-apps.png), [`screenshot-block-ads.png`](screenshot-block-ads.png) | 1280×820 README screenshots of the browser UI, taken from the fake-device demo (`python -m tests.ui_demo`) in the light theme. Retake them when those pages change. |
+| [`screenshot-apps.png`](screenshot-apps.png) | 1896×927 screenshot of the Apps page on a real Windows 11 PC, light theme. Used by the README and the website. |
+| [`screenshot-block-ads.png`](screenshot-block-ads.png) | 1280×820 screenshot of Block ads, taken from the fake-device demo (`python -m tests.ui_demo`) in the light theme. Retake it when that page changes. |
 | [`social-preview.png`](social-preview.png) | 1280×640 GitHub social preview card. Upload it under repository **Settings > General > Social preview**. |
 
 ## Colors

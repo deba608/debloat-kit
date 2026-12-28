@@ -30,7 +30,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/screenshot-apps.png" alt="Debloat Kit's Apps page: preinstalled Windows apps grouped as Safe to remove, each with a checkbox, its app ID, and whether it can be restored" width="820">
+  <img src="assets/screenshot-apps.png" alt="Debloat Kit's Apps page on Windows 11: optional apps such as Phone Link, Xbox and Media Player, each with a checkbox, its app ID, a short reason and how it can be restored" width="820">
 </p>
 
 ## Highlights
