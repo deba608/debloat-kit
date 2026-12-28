@@ -50,7 +50,7 @@
       <h1>Your phone and PC came with apps you never asked&nbsp;for.</h1>
       <p class="dk-lead">Debloat Kit removes preinstalled bloatware and turns off the ads built into Windows and Android. You review every change first, a backup is saved, and anything can come back. No root needed.</p>
       {{ get(v, config.extra.repo, 'download/' | url) }}
-      <p class="dk-meta">Version {{ v }}, free and open source. <a href="{{ 'download/' | url }}">Check the download</a> before opening it, or <a href="{{ 'android/' | url }}">set up an Android phone</a> first.</p>
+      <p class="dk-meta">Version {{ v }}, free and open source. <a href="{{ 'download/' | url }}">Check the download</a> before opening it, or <a href="{{ 'android/' | url }}">set up an Android phone</a> first. Phones also need <a href="{{ 'download/#adb-for-android-phones' | url }}">ADB</a>, which the app can install for you.</p>
       <p class="dk-bloat" aria-label="Some of the preinstalled apps Debloat Kit can remove">
         {%- for name in config.extra.bloat %}<span style="--i: {{ loop.index0 }}">{{ name }}</span> {% endfor -%}
       </p>
