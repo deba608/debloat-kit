@@ -24,14 +24,14 @@ Catalog-driven and reversible: only reviewed apps with a rating and a reason can
 
 ## Operating Context
 
-The Windows executable opens a local browser page (Devices, Apps, History, Block ads). Android phones connect over USB or Wireless debugging through ADB. The same actions exist as `debloat` commands with plan, apply and restore.
+The Windows, macOS and Linux apps open a local browser page (Devices, Apps, History, Block ads). On macOS and Linux they work with Android phones only. Android phones connect over USB or Wireless debugging through ADB. The same actions exist as `debloat` commands with plan, apply and restore.
 
 ## Capabilities and Constraints
 
 - Android: per-user removal with `pm uninstall -k --user 0`, restore with `install-existing`; ad blocking through Private DNS (Android 9+).
 - Windows: Store apps through `Remove-AppxPackage`, classic apps through winget; 15 per-user ad and suggestion settings under HKCU.
 - Never: root, system partition changes, services, Defender, Windows Update, machine-wide registry or policy changes.
-- The Windows executable is not code-signed; SmartScreen may warn.
+- The apps are not code-signed: SmartScreen may warn on Windows, and macOS blocks the app until its download mark is cleared.
 - Not on PyPI yet.
 
 ## Brand Commitments

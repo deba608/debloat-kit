@@ -10,7 +10,7 @@ If you only read one section, read [Safety rules](#safety-rules) and [The five c
 
 ## Android in the browser
 
-Start this checkout with `python -m debloat ui` or open the [Windows or Linux app](download.md). Choose **Devices**. If ADB is missing, choose **Set up Android** and review the [Android SDK license](https://developer.android.com/studio/terms). Choose **Agree and install ADB** to download stable Platform-Tools from Google. Debloat Kit checks the archive size and checksum against Google's repository, extracts it under your Debloat Kit home directory, saves the folder and scans again. It leaves the system PATH unchanged. The download requires internet access and only starts when you choose it.
+Start this checkout with `python -m debloat ui` or open the [Windows, macOS or Linux app](download.md). Choose **Devices**. If ADB is missing, choose **Set up Android** and review the [Android SDK license](https://developer.android.com/studio/terms). Choose **Agree and install ADB** to download stable Platform-Tools from Google. Debloat Kit checks the archive size and checksum against Google's repository, extracts it under your Debloat Kit home directory, saves the folder and scans again. It leaves the system PATH unchanged. The download requires internet access and only starts when you choose it.
 
 For offline setup or an existing installation, choose **Set up manually**. Extract the official ZIP and enter the absolute path to the folder containing `adb.exe` (Windows) or executable `adb` (Linux and macOS). Only use tools you trust.
 
@@ -534,7 +534,7 @@ Check the `[failed]` lines and the backup's `failed` list. Apps that appear unde
 No. A factory reset wipes user 0 completely and restores every preinstalled app. Re-run `debloat android apply` after setting the phone up again.
 
 **Is there a GUI?**
-Yes. Run `debloat ui`, or open the Windows executable, for a browser page that only your PC can reach. It does everything the CLI does: choose the phone, review and remove apps, restore from **History**, and turn on ad blocking. The CLI stays available for scripting, with `--json` output.
+Yes. Run `debloat ui`, or open the Windows, macOS or Linux app, for a browser page that only your computer can reach. It does everything the CLI does: choose the phone, review and remove apps, restore from **History**, and turn on ad blocking. The CLI stays available for scripting, with `--json` output.
 
 **Why is app X missing from the catalog?**
 The catalog only lists packages that were reviewed. New packages arrive through pull requests and issues. Run `debloat android scan --all` to see the full package name and open an issue with the name, what the app does, and why you think it should be rated `safe` or `advanced`. [CONTRIBUTING.md](../CONTRIBUTING.md) lists what to include.

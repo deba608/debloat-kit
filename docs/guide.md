@@ -39,7 +39,7 @@ It is **catalog-driven**. The tool only acts on entries that have been reviewed,
 
 ## Install and run
 
-For the standalone Windows or Linux app, [verify and open it](download.md). From source, run `python -m debloat ui` in the repository. Choose **Use this PC** or [set up Android](android.md#android-in-the-browser). The address is local to this computer and expires when the server closes.
+For the standalone Windows, macOS or Linux app, [verify and open it](download.md). From source, run `python -m debloat ui` in the repository. Choose **Use this PC** or [set up Android](android.md#android-in-the-browser). The address is local to this computer and expires when the server closes.
 
 You can run the tool straight from a clone without installing it:
 

@@ -62,7 +62,7 @@ The Android review also reads the community UAD-ng list from a pinned commit. To
 
 ## Releases
 
-The maintainer publishes releases with the **Release** workflow in GitHub Actions. It bumps the version, builds and checks the Windows executable, and writes release notes from the changelog. See [docs/packaging.md](docs/packaging.md).
+The maintainer publishes releases with the **Release** workflow in GitHub Actions. It bumps the version, builds and checks the Windows, macOS and Linux apps, and writes release notes from the changelog. See [docs/packaging.md](docs/packaging.md).
 
 ## License
 

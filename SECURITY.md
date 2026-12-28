@@ -10,7 +10,7 @@ Please do not report security problems in public issues, discussions or pull req
 
 Use **[Report a vulnerability](https://github.com/deba608/debloat-kit/security/advisories/new)** on the repository's **Security** tab. Include:
 
-- the version (`debloat --version`) and whether you used the Windows executable or a source install
+- the version (`debloat --version`) and whether you used the Windows, macOS or Linux app or a source install
 - what an attacker could do, and what they need first (for example, another local user, or a web page open in the same browser)
 - steps to reproduce, or a proof of concept
 
@@ -22,7 +22,7 @@ The maintainer aims to reply within 7 days. Please keep the details private unti
 - Downloading and checking ADB Platform-Tools and the UAD-ng list
 - Commands sent to a phone over ADB, and PowerShell, winget and registry changes on Windows
 - The backup files in `~/.debloat-kit/`
-- The release workflow and the published Windows executable
+- The release workflow and the published Windows, macOS and Linux apps
 
 Out of scope: problems that need an attacker who already controls your user account, and changes you make yourself outside Debloat Kit.
 
