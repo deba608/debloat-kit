@@ -45,6 +45,19 @@ python -m pip install PyInstaller==6.22.1
 
 The script runs the unit suite, bundles the catalogs and UI, then runs the executable with `--self-test` from the temporary directory. This check starts the loopback server, loads every UI asset and both catalogs, authenticates and quits. It never scans a device. A successful build writes the executable and checksum to `dist`.
 
+### Linux
+
+From a Linux x64 checkout with Python 3.14 and `binutils` (PyInstaller needs `objdump`), run
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install PyInstaller==6.22.1
+bash tools/build.sh
+```
+
+It runs the same tests and self-test and writes `dist/DebloatKit-vX.Y.Z-linux-x86_64` and its checksum. The app needs the glibc of the system that built it or newer: the release build runs on Ubuntu 24.04, so it needs glibc 2.39. On Linux the app only works with Android phones, and it reports errors in the terminal instead of a dialog.
+
 For optional browser regression tests, install Chrome and run `python -m pip install playwright` followed by `python -m tests.browser_smoke`. These checks use simulated devices and temporary history. For a manual demo, run `python -m tests.ui_demo --phone two` and open the printed address.
 
 See the [packaging checklist](superpowers/plans/2026-12-25-packaging.md) for the remaining release checks. Never test removals on a development PC.

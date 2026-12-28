@@ -1,4 +1,4 @@
-"""Windowed Windows entry point and offline bundle check."""
+"""Entry point for the packaged app on Windows and Linux, and its offline bundle check."""
 
 import json
 import sys
@@ -13,8 +13,11 @@ from debloat.windows.catalog import load_catalog as windows_catalog
 
 
 def show_error(message: str) -> None:
-    import ctypes
-    ctypes.windll.user32.MessageBoxW(None, message, "Debloat Kit", 0x10)
+    if sys.platform == "win32":
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(None, message, "Debloat Kit", 0x10)
+    else:
+        print(f"Debloat Kit: {message}", file=sys.stderr)
 
 
 def open_page(url: str) -> bool:

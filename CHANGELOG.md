@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Linux x64 app in each release (`DebloatKit-vX.Y.Z-linux-x86_64`), built and self-tested by `tools/build.sh`. It works with Android phones and needs glibc 2.39 or newer.
+- README install steps for Linux and macOS.
+
 ## [2.0.0] - 2026-12-28
 
 ### Added

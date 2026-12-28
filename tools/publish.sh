@@ -15,9 +15,15 @@ git diff --cached --check
 git commit -m "chore: release $TAG"
 
 exe="DebloatKit-$TAG.exe"
-digest=$(sha256sum "dist/$exe" | cut -d' ' -f1)
-expected="$digest  $exe"
-[[ "$(tr -d '\r' < "dist/$exe.sha256")" == "$expected" ]] || fail "Checksum mismatch"
+linux="DebloatKit-$TAG-linux-x86_64"
+check_digest() {
+  local digest
+  digest=$(sha256sum "dist/$1" | cut -d' ' -f1)
+  [[ "$(tr -d '\r' < "dist/$1.sha256")" == "$digest  $1" ]] || fail "Checksum mismatch for $1"
+  echo "$digest"
+}
+digest=$(check_digest "$exe")
+linux_digest=$(check_digest "$linux")
 notes="$RUNNER_TEMP/notes.md"
 # "What's new" is this version's CHANGELOG section, written for people rather than commit titles.
 changes=$(awk -v head="## [${TAG#v}]" 'index($0, head) == 1 { found = 1; next } found && /^## \[/ { exit } found' CHANGELOG.md |
@@ -34,13 +40,23 @@ base="https://github.com/$GITHUB_REPOSITORY"
 | --- | --- |
 | [**$exe**]($base/releases/download/$TAG/$exe) | The app for Windows x64. Python is included; nothing to install. |
 | [$exe.sha256]($base/releases/download/$TAG/$exe.sha256) | Checksum to confirm the download is intact. |
+| [**$linux**]($base/releases/download/$TAG/$linux) | The app for Linux x64 (glibc 2.39 or newer). Android phones only. |
+| [$linux.sha256]($base/releases/download/$TAG/$linux.sha256) | Checksum for the Linux app. |
 
-**SHA-256** \`$digest\`
+**SHA-256 (Windows)** \`$digest\`
 
-Check it in PowerShell before opening the app. The two values must match:
+**SHA-256 (Linux)** \`$linux_digest\`
+
+Check the Windows app in PowerShell before opening it. The two values must match:
 
 \`\`\`powershell
 (Get-FileHash .\\$exe -Algorithm SHA256).Hash.ToLower()
+\`\`\`
+
+On Linux, check and start the app from the download folder:
+
+\`\`\`bash
+sha256sum -c $linux.sha256 && chmod +x $linux && ./$linux
 \`\`\`
 
 ## Before you start
@@ -85,20 +101,22 @@ if ! gh release view "$TAG" --json body,isDraft > "$RUNNER_TEMP/release.json" 2>
     --notes-file "$notes" --generate-notes --notes-start-tag "$LATEST"
   gh release view "$TAG" --json body,isDraft > "$RUNNER_TEMP/release.json"
 fi
-jq -e --arg marker "$marker" --arg digest "$digest" \
-  '(.body | contains($marker)) and (.body | contains($digest))' "$RUNNER_TEMP/release.json" >/dev/null ||
+jq -e --arg marker "$marker" --arg digest "$digest" --arg linux_digest "$linux_digest" \
+  '(.body | contains($marker)) and (.body | contains($digest)) and (.body | contains($linux_digest))' "$RUNNER_TEMP/release.json" >/dev/null ||
   fail "Existing release belongs to another run or a different build"
 
 verify_downloads() {
   local folder
   folder=$(mktemp -d)
-  gh release download "$TAG" --dir "$folder" --pattern "$exe" --pattern "$exe.sha256"
-  cmp "dist/$exe" "$folder/$exe"
-  cmp "dist/$exe.sha256" "$folder/$exe.sha256"
+  gh release download "$TAG" --dir "$folder" --pattern "$exe" --pattern "$exe.sha256" \
+    --pattern "$linux" --pattern "$linux.sha256"
+  for file in "$exe" "$exe.sha256" "$linux" "$linux.sha256"; do
+    cmp "dist/$file" "$folder/$file"
+  done
 }
 
 if jq -e .isDraft "$RUNNER_TEMP/release.json" >/dev/null; then
-  gh release upload "$TAG" "dist/$exe" "dist/$exe.sha256" --clobber
+  gh release upload "$TAG" "dist/$exe" "dist/$exe.sha256" "dist/$linux" "dist/$linux.sha256" --clobber
   verify_downloads
   gh release edit "$TAG" --draft=false --latest
 fi
