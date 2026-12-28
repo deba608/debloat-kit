@@ -225,6 +225,58 @@ details[open] > summary::after { transform: rotate(45deg); }
 .help ol { padding-left: 22px; margin-bottom: 0; }
 .help li + li { margin-top: 6px; }
 
+/* Phone setup steps */
+.guide { margin-top: 16px; padding: 20px 22px 8px; scroll-margin: 20px; }
+.guide:focus-visible { box-shadow: 0 0 0 3.5px var(--focus) !important; }
+.guide header h2 { font-size: 1.05rem; font-weight: 650; }
+.guide header p { margin-top: 3px; color: var(--secondary); font-size: .88rem; }
+.steps { list-style: none; margin: 16px 0 0; padding: 0; }
+.step { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 14px; padding: 0 0 18px; }
+.step + .step { padding-top: 2px; }
+/* The line between markers shows the order of the steps. */
+.step:not(:last-child)::before { content: ""; position: absolute; left: 12.5px; top: 30px; bottom: 4px; width: 1px; background: var(--line); }
+.step-mark {
+  grid-row: 1 / span 2; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--fill); color: var(--secondary); font-size: .8rem; font-weight: 650;
+}
+.step.current .step-mark { background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 4px var(--active); }
+.step.done .step-mark { background: var(--green-dot); }
+.step.done .step-mark::after {
+  content: ""; width: 9px; height: 5px; margin-top: -2px;
+  border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg);
+}
+.step-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 26px; padding-top: 3px; }
+.step-head h3 { font-size: .95rem; font-weight: 600; }
+.step.done .step-head h3, .step.next .step-head h3 { color: var(--secondary); }
+.step-status { flex: none; color: var(--secondary); font-size: .8rem; font-weight: 500; }
+.step.current .step-status { color: var(--blue); }
+.step.done .step-status { color: var(--green); }
+.step-body { display: grid; gap: 10px; justify-items: start; margin-top: 6px; color: var(--secondary); font-size: .9rem; }
+.step.next .step-body { opacity: .75; }
+.step-body > p { max-width: 60ch; }
+.step-action { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.step-action small { color: var(--secondary); font-size: .8rem; }
+.how { margin: 0; padding-left: 20px; }
+.how li + li { margin-top: 4px; }
+.callout { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--active); color: var(--ink); }
+.callout strong { font-weight: 600; }
+.watching { display: flex; align-items: center; gap: 8px; font-size: .82rem; }
+.pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .pulse { animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .3; transform: scale(.7); } }
+}
+.step-body details { width: 100%; }
+.step-body summary { color: var(--blue); font-size: .88rem; font-weight: 500; }
+.step-body details[open] > summary { margin-bottom: 8px; }
+.step-body details > ol { padding-left: 20px; }
+.commands { display: grid; gap: 6px; margin-bottom: 4px; }
+.command { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.command span { min-width: 7.5rem; font-size: .82rem; }
+.command code { padding: 2px 7px; border-radius: 5px; background: var(--fill); color: var(--ink); font-size: .84rem; user-select: all; }
+.step-body form.setup { width: 100%; margin-top: 8px; }
+.step-body form.setup .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
 /* Grouped lists (System Settings style) */
 .group { margin: 26px 0 0; }
 .group header,.group summary { margin: 0 12px 7px; }

@@ -60,7 +60,7 @@
 
 ## Contents
 
-- [Get started](#get-started) · [macOS](#macos-download-and-run) · [Linux](#linux-download-and-run) · [Requirements](#requirements) · [The browser page](#the-browser-page)
+- [Get started](#get-started) · [Download](#download) · [macOS](#macos-download-and-run) · [Linux](#linux-download-and-run) · [Requirements](#requirements) · [The browser page](#the-browser-page)
 - [Block ads](#block-ads) · [Command line](#command-line) · [How it works](#how-it-works)
 - [Safety](#safety) · [Catalogs and backups](#catalogs-and-backups) · [FAQ](#faq)
 - [Documentation](#documentation) · [Contributing](#contributing) · [Security](#security) · [Acknowledgements](#acknowledgements) · [License](#license)
@@ -68,6 +68,16 @@
 ---
 
 ## Get started
+
+### Download
+
+| System | App | Checksum | Needs |
+| --- | --- | --- | --- |
+| **Windows** | [DebloatKit-v2.0.3.exe](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.0.3.exe) | [.sha256](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.0.3.exe.sha256) | Windows 10 or 11, 64-bit |
+| **macOS** | [DebloatKit-v2.0.3-macos-arm64](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.0.3-macos-arm64) | [.sha256](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.0.3-macos-arm64.sha256) | Apple silicon (M1 or newer) |
+| **Linux** | [DebloatKit-v2.0.3-linux-x86_64](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.0.3-linux-x86_64) | [.sha256](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.0.3-linux-x86_64.sha256) | 64-bit, glibc 2.39 or newer |
+
+Each app is one file with Python included. On macOS and Linux it works with Android phones; the Windows features need Windows. Check the file and open it with the steps for your system below.
 
 ### Windows: download and run
 

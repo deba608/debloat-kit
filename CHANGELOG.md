@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Devices page: when no phone is ready, **Connect your Android phone** guides you through installing ADB, turning on USB debugging and allowing the computer, with each step ticked off as it happens. The page checks every few seconds, so a phone that is plugged in or allowed shows up without a click.
+- On macOS and Linux, the ADB step shows the package manager command (Homebrew, apt, dnf, pacman).
+- README: a download table with direct links to the Windows, macOS and Linux apps and their checksums.
+
+### Changed
+
+- Clearer phone status on the Devices page: "Setup needed", "Not connected", "Waiting for you" or "Offline" instead of one "Setup required".
+
 ## [2.0.3] - 2026-12-28
 
 ### Added

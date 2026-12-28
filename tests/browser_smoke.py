@@ -40,7 +40,7 @@ def check(browser, mode, expected):
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert page.locator("html").get_attribute("data-theme") == "light"
             if mode == "missing":
-                assert page.get_by_role("button", name="Set up Android").bounding_box()["y"] < 730
+                assert page.get_by_role("button", name="Show setup steps").bounding_box()["y"] < 730
                 page.set_viewport_size({"width": 1200, "height": 760})
                 assert page.locator("nav").bounding_box()["x"] < page.locator("main").bounding_box()["x"]
                 page.set_viewport_size({"width": 360, "height": 780})
@@ -49,14 +49,20 @@ def check(browser, mode, expected):
             click("Check again")
             see(expected)
             if mode == "missing":
-                assert not page.locator("#adb-folder").count()
-                click("Set up Android")
-                page.get_by_text("Set up manually").click()
+                assert not page.locator("#adb-folder").is_visible()
+                click("Show setup steps")
+                page.get_by_text("I already have ADB").click()
                 page.locator("#adb-folder").fill(home)
                 click("Save folder and check")
                 see("Enter the full path to the Platform-Tools")
                 click("Agree and install ADB")
                 see("Use phone")
+                assert not page.locator("#phone-guide").count()
+            if mode == "empty":
+                # The setup steps watch for the phone, so plugging it in needs no click.
+                see("Waiting for your phone")
+                phone.device_list = demo_phone("ready").device_list
+                page.get_by_role("button", name="Use phone", exact=True).wait_for(timeout=10000)
             if mode in ("before","stale","unplug","two","disconnect"):
                 page.get_by_role("button", name="Use phone", exact=True).last.click()
                 see("Review Android apps")
@@ -104,7 +110,7 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome")
         for mode, expected in [("before", "Use phone"), ("stale", "Use phone"), ("unplug", "Use phone"),
-                               ("missing", "ADB was not found"), ("empty", "No phone detected"),
+                               ("missing", "ADB is not installed yet"), ("empty", "No phone detected"),
                                ("unauthorized", "Phone unauthorized"), ("offline", "Phone is offline"),
                                ("two", "Multiple phones"), ("disconnect", "Use phone")]:
             check(browser, mode, expected)

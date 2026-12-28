@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import secrets
+import sys
 import threading
 from dataclasses import asdict
 
@@ -202,7 +203,8 @@ class Api:
         }
         adb = self._make_adb()
         wireless = adb.discover() if adb.available else {"pair": [], "connect": []}
-        return {"devices": [device, *self._phones()], "wireless": wireless}
+        system = {"win32": "windows", "darwin": "mac"}.get(sys.platform, "linux")
+        return {"devices": [device, *self._phones()], "wireless": wireless, "system": system}
 
     @_exclusive
     def _install_adb(self, body: dict) -> dict:
@@ -242,20 +244,22 @@ class Api:
         base = dict(platform="android", device_id="", label="Android phone", detail="USB",
                     ready=False, can_restore=False)
         if not adb.available:
-            return [dict(base, problem="ADB was not found.", setup=True, automatic=not os.environ.get("ADB"),
+            return [dict(base, stage="adb-missing", problem="ADB is not installed yet.", setup=True,
+                         automatic=not os.environ.get("ADB"),
                          fix="Install Android SDK Platform-Tools or check the ADB environment variable.")]
         try:
             phones = adb.devices()
         except AdbError as exc:
-            return [dict(base, problem=str(exc), setup=True, automatic=not os.environ.get("ADB"),
+            return [dict(base, stage="adb-missing", problem=str(exc), setup=True, automatic=not os.environ.get("ADB"),
                          fix="Check your Platform-Tools installation and try again.")]
         if not phones:
-            return [dict(base, problem="No phone detected.",
+            return [dict(base, stage="no-phone", problem="No phone detected.",
                          fix="Connect your unlocked phone with a USB data cable and enable USB debugging, "
                              "or connect wirelessly below.")]
         rows = []
         for phone in phones:
-            row = dict(base, device_id=phone.serial,
+            row = dict(base, stage=phone.state if phone.state in ("unauthorized", "offline") else "ready",
+                       device_id=phone.serial,
                        detail=f"Phone {len(rows)+1}, {'Wi-Fi' if is_wireless(phone.serial) else 'USB'}")
             if phone.state == "device":
                 try:
@@ -264,7 +268,7 @@ class Api:
                     if len(phones) > 1:
                         row.update(problem="Multiple phones connected.", fix="Disconnect other phones if their names match.")
                 except AdbError as exc:
-                    row.update(problem=str(exc), fix="Reconnect the phone and try again.")
+                    row.update(stage="offline", problem=str(exc), fix="Reconnect the phone and try again.")
             elif phone.state == "unauthorized":
                 row.update(problem="Phone unauthorized.", fix="Unlock the phone and accept the USB debugging prompt.")
             else:

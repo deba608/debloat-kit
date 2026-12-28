@@ -10,9 +10,13 @@ If you only read one section, read [Safety rules](#safety-rules) and [The five c
 
 ## Android in the browser
 
-Start this checkout with `python -m debloat ui` or open the [Windows, macOS or Linux app](download.md). Choose **Devices**. If ADB is missing, choose **Set up Android** and review the [Android SDK license](https://developer.android.com/studio/terms). Choose **Agree and install ADB** to download stable Platform-Tools from Google. Debloat Kit checks the archive size and checksum against Google's repository, extracts it under your Debloat Kit home directory, saves the folder and scans again. It leaves the system PATH unchanged. The download requires internet access and only starts when you choose it.
+Start this checkout with `python -m debloat ui` or open the [Windows, macOS or Linux app](download.md). Choose **Devices**. Until a phone is ready, the page shows **Connect your Android phone**: three steps that tick themselves off as the computer sees progress, and the page checks again every few seconds, so plugging in the phone or tapping **Allow** on it needs no click here.
 
-For offline setup or an existing installation, choose **Set up manually**. Extract the official ZIP and enter the absolute path to the folder containing `adb.exe` (Windows) or executable `adb` (Linux and macOS). Only use tools you trust.
+1. **Install ADB.** Review the [Android SDK license](https://developer.android.com/studio/terms) and choose **Agree and install ADB** to download stable Platform-Tools from Google. Debloat Kit checks the archive size and checksum against Google's repository, extracts it under your Debloat Kit home directory, saves the folder and scans again. It leaves the system PATH unchanged. The download requires internet access and only starts when you choose it.
+
+   For offline setup or an existing installation, open **I already have ADB, or want to install it myself**. On macOS and Linux it lists the package manager command. Or extract the official ZIP and enter the absolute path to the folder containing `adb.exe` (Windows) or executable `adb` (Linux and macOS). Only use tools you trust.
+2. **Turn on USB debugging** on the phone, as the page describes.
+3. **Connect and allow.** Plug in the phone with a data cable and tap **Allow** on the phone. If the phone asks and nothing happens, the page says so. Without a cable, use **No cable? Connect over Wi-Fi** (Android 11 or later).
 
 **Save folder and check** stores the path in `~/.debloat-kit/settings.json` (or under `DEBLOAT_HOME`). Both interfaces check the `ADB` environment variable first, then the saved folder, then `PATH`. Clear an outdated override before trying again.
 

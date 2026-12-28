@@ -194,32 +194,115 @@ export function closed(state) {
   };
 }
 
-export function device(state, actions) {
-  const folder = h("input", { id: "adb-folder", type: "text", required: true, autocomplete: "off" });
-  const manual = h("form", { class: "setup", onsubmit: (event) => {
-    event.preventDefault();
-    actions.start(folder.value.trim());
-  } },
-    h("a", { href: "https://developer.android.com/tools/releases/platform-tools", target: "_blank", rel: "noopener noreferrer" },
-      "Download Platform-Tools from Google"),
-    h("label", { for: "adb-folder" }, "Extract the ZIP and enter the full path to the folder containing adb or adb.exe."),
-    folder, h("button", { type: "submit" }, "Save folder and check"),
+const SDK_LICENSE = "https://developer.android.com/studio/terms";
+const PLATFORM_TOOLS = "https://developer.android.com/tools/releases/platform-tools";
+const external = (href, text) => h("a", { href, target: "_blank", rel: "noopener noreferrer" }, text);
+
+// Package manager commands that install ADB, for people who prefer them.
+const ADB_PACKAGES = {
+  mac: [["Homebrew", "brew install android-platform-tools"]],
+  linux: [["Debian, Ubuntu", "sudo apt install adb"], ["Fedora", "sudo dnf install android-tools"], ["Arch", "sudo pacman -S android-tools"]],
+  windows: [],
+};
+
+/** Steps from "no ADB" to "phone ready", marked from what the computer can see. */
+function phoneGuide(state, actions) {
+  const phones = state.devices.filter((item) => item.platform === "android");
+  const stages = new Set(phones.map((item) => item.stage));
+  const missing = stages.has("adb-missing");
+  const automatic = phones.some((item) => item.automatic);
+  const waiting = stages.has("unauthorized") ? "unauthorized" : stages.has("offline") ? "offline" : "no-phone";
+  // 0: install ADB, 1: phone settings, 2: connect and allow
+  const current = missing ? 0 : waiting === "no-phone" ? 1 : 2;
+  const mark = (index) => (index < current ? "done" : index === current ? "current" : "next");
+
+  const step = (index, title, status, ...body) => {
+    const kind = mark(index);
+    return h("li", { class: `step ${kind}`, "aria-current": kind === "current" ? "step" : undefined },
+      h("span", { class: "step-mark", "aria-hidden": "true" }, kind === "done" ? "" : String(index + 1)),
+      h("div", { class: "step-head" },
+        h("h3", {}, title),
+        h("span", { class: "step-status" }, kind === "done" ? "Done" : status)),
+      kind === "done" ? "" : h("div", { class: "step-body" }, ...body.flat(Infinity)));
+  };
+
+  const folder = h("input", { id: "adb-folder", type: "text", required: true, autocomplete: "off", spellcheck: "false" });
+  const packages = ADB_PACKAGES[state.system] || [];
+  const manual = h("details", { id: "adb-manual", open: !automatic },
+    h("summary", {}, automatic ? "I already have ADB, or want to install it myself" : "Point Debloat Kit to ADB"),
+    packages.length ? h("div", { class: "commands" },
+      h("p", {}, "Install it with your package manager:"),
+      packages.map(([name, command]) => h("p", { class: "command" }, h("span", {}, name), h("code", {}, command))),
+    ) : "",
+    h("form", { class: "setup", onsubmit: (event) => {
+      event.preventDefault();
+      actions.start(folder.value.trim());
+    } },
+      h("p", {}, packages.length ? "Or " : "", external(PLATFORM_TOOLS, packages.length ? "download Platform-Tools from Google" : "Download Platform-Tools from Google"),
+        ", extract the ZIP and enter the folder that contains adb", state.system === "windows" ? ".exe" : "", "."),
+      h("label", { for: "adb-folder" }, "Platform-Tools folder"),
+      folder,
+      h("div", { class: "actions" },
+        h("button", { type: "submit" }, "Save folder and check"),
+        button("I installed it, check again", () => actions.start())),
+    ),
   );
-  const automatic = state.devices.some((item) => item.automatic);
-  const setup = h("section", { class: "setup panel", id: "setup", tabindex: "-1" },
-    h("h2", {}, "Set up Android"),
-    h("p", {}, "Android Debug Bridge (ADB) lets this computer communicate with your phone."),
-    automatic ? h("p", {}, "Download and verify Platform-Tools from Google for this user. By installing, you agree to the ",
-      h("a", { href: "https://developer.android.com/studio/terms", target: "_blank", rel: "noopener noreferrer" },
-        "Android SDK license agreement"), ".") : "",
-    automatic ? button("Agree and install ADB", actions.installAdb, "main") : "",
-    h("details", { open: !automatic }, h("summary", {}, "Set up manually"), manual),
+
+  const install = [
+    h("p", {}, "ADB is a small, free tool from Google that lets this computer talk to your phone. ",
+      automatic ? "Debloat Kit can download it for you, check it against Google's checksum and keep it in its own folder." : ""),
+    automatic ? h("div", { class: "step-action" },
+      button("Agree and install ADB", actions.installAdb, "main"),
+      h("small", {}, "By installing, you agree to the ", external(SDK_LICENSE, "Android SDK license agreement"), "."))
+      : h("p", { class: "warn" }, "The ADB environment variable points to a program that does not work. Correct or clear it and restart Debloat Kit, or choose a folder below."),
+    manual,
+  ];
+
+  const settings = [
+    h("ol", { class: "how" },
+      h("li", {}, "On the phone, open Settings, then About phone, and tap Build number seven times."),
+      h("li", {}, "Go back, open Developer options (often under System) and turn on USB debugging."),
+    ),
+  ];
+
+  const found = state.wireless || { pair: [], connect: [] };
+  const connectStatus = {
+    "no-phone": "Waiting for your phone",
+    unauthorized: "Tap Allow on your phone",
+    offline: "Phone is offline",
+  }[waiting];
+  const connect = [
+    waiting === "unauthorized"
+      ? h("p", { class: "callout", role: "status" }, h("strong", {}, "Your phone is asking for permission. "),
+        "Unlock it and tap Allow on Allow USB debugging. Tick Always allow from this computer to skip this next time.")
+      : waiting === "offline"
+        ? h("p", { class: "callout", role: "status" }, h("strong", {}, "The phone stopped answering. "),
+          "Unplug the cable and plug it back in, or turn USB debugging off and on again.")
+        : h("ol", { class: "how" },
+          h("li", {}, "Connect the phone to this computer with a USB data cable. Some cables only charge."),
+          h("li", {}, "Unlock the phone and tap Allow when it asks to allow USB debugging."),
+        ),
+    current < 1 ? "" : h("p", { class: "watching", role: "status" },
+      h("span", { class: "pulse", "aria-hidden": "true" }), "This page updates by itself when the phone connects."),
+    current < 1 ? "" : wirelessHelp(state, actions, found),
+  ];
+
+  return h("section", { class: "guide panel", id: "phone-guide", tabindex: "-1", "aria-labelledby": "phone-guide-title" },
+    h("header", {},
+      h("h2", { id: "phone-guide-title" }, "Connect your Android phone"),
+      h("p", {}, "A one-time setup. Nothing on the phone changes until you review and confirm.")),
+    h("ol", { class: "steps" },
+      step(0, "Install ADB", "Needed once", install),
+      step(1, "Turn on USB debugging", "On the phone", settings),
+      step(2, "Connect and allow", current >= 1 ? connectStatus : "Then plug in the phone", connect)),
   );
+}
+
+function wirelessHelp(state, actions, found, standalone = false) {
   const field = (id, label, hint, props = {}) => {
     const input = h("input", { id, type: "text", autocomplete: "off", spellcheck: "false", ...props });
     return [h("label", { for: id }, label, hint ? h("small", {}, " " + hint) : ""), input];
   };
-  const found = state.wireless || { pair: [], connect: [] };
   const only = (list) => (list.length === 1 ? list[0] : "");
   const [pairLabel, pairAddress] = field("pair-address", "Pairing IP address & port", "(leave empty to find it)",
     { value: only(found.pair), placeholder: "Found automatically" });
@@ -230,9 +313,8 @@ export function device(state, actions) {
   const foundText = found.connect.length || found.pair.length
     ? `Found on this network: ${[...new Set([...found.connect, ...found.pair])].join(", ")}`
     : "No phone found on this network yet. Turn on Wireless debugging, then choose Check again.";
-  const adbReady = !state.devices.some((item) => item.setup);
-  const wireless = h("details", { class: "help panel", id: "wireless" },
-    h("summary", {}, "Connect wirelessly (Android 11 or later)"),
+  return h("details", { class: standalone ? "help panel" : "wifi", id: "wireless" },
+    h("summary", {}, standalone ? "Connect wirelessly (Android 11 or later)" : "No cable? Connect over Wi-Fi (Android 11 or later)"),
     h("ol", {},
       h("li", {}, "Connect the phone and this computer to the same Wi-Fi network."),
       h("li", {}, "In Developer options, turn on Wireless debugging and open it."),
@@ -248,21 +330,26 @@ export function device(state, actions) {
       h("button", { type: "submit" }, "Pair and connect"),
     ),
   );
+}
+
+export function device(state, actions) {
+  const phoneReady = state.devices.some((item) => item.platform === "android" && item.ready);
+  const adbReady = !state.devices.some((item) => item.stage === "adb-missing");
+  const PHONE_STATUS = { "adb-missing": "Setup needed", "no-phone": "Not connected", unauthorized: "Waiting for you", offline: "Offline" };
   const choice = (item) => {
     const phone = item.platform === "android";
     const title = phone ? "Android phone" : "This PC";
     const titleText = phone && item.ready ? item.label : title;
-    const description = phone ? (item.detail || "") : [item.label, item.detail].filter(Boolean).join(" · ");
-    const status = item.ready ? (phone ? "Connected" : "Ready") : item.setup ? "Setup required" : "Not connected";
-    const setupButton = item.setup && !state.setupOpen;
+    const description = phone ? (item.ready ? item.detail || "" : "") : [item.label, item.detail].filter(Boolean).join(" · ");
+    const status = item.ready ? (phone ? "Connected" : "Ready") : phone ? PHONE_STATUS[item.stage] || "Not connected" : "Not available";
     return h("section", { class: "choice panel" },
       h("img", { src: phone ? "/phone.svg" : "/laptop.svg", alt: "", width: 220, height: 130 }),
       h("h2", {}, titleText),
       h("span", { class: item.ready ? "status ready" : "status" }, status),
       description ? h("p", {}, description) : "",
-      item.problem ? h("p", {}, h("strong", {}, item.problem), item.automatic ? "" : " " + item.fix) : "",
+      item.problem ? h("p", {}, h("strong", {}, item.problem), phone && !item.ready ? "" : " " + item.fix) : "",
       item.ready ? button(phone ? "Use phone" : "Use this PC", () => actions.choose(item), "main") : "",
-      setupButton ? button("Set up Android", actions.setup, "secondary") : "",
+      phone && !item.ready && !phoneReady ? button("Show setup steps", actions.setup, "secondary") : "",
     );
   };
   return {
@@ -272,17 +359,8 @@ export function device(state, actions) {
         button("Check again", actions.start, "refresh", { "aria-label": "Check again" })),
       errorNote(state),
       h("div", { class: "choices" }, state.devices.map(choice)),
-      state.setupOpen && state.devices.some((item) => item.setup) ? setup : "",
-      adbReady ? wireless : "",
-      h("details", { class: "help panel" },
-        h("summary", {}, "How to connect an Android phone"),
-        h("ol", {},
-          h("li", {}, "In Settings, open About phone and tap Build number seven times."),
-          h("li", {}, "Open Developer options and turn on USB debugging."),
-          h("li", {}, "Connect with a USB data cable. Unlock your phone and approve debugging only if you trust this computer."),
-          h("li", {}, "Choose Check again, then confirm the serial number."),
-        ),
-      ),
+      phoneReady ? "" : phoneGuide(state, actions),
+      phoneReady && adbReady ? wirelessHelp(state, actions, state.wireless || { pair: [], connect: [] }, true) : "",
     ],
   };
 }

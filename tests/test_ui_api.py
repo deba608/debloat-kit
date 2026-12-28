@@ -158,16 +158,20 @@ class PhoneTests(ApiTestCase):
             return self.ok("/api/devices")["devices"][1:]
         self.adb.available = False
         self.assertIn("ADB", phones()[0]["problem"])
+        self.assertEqual(phones()[0]["stage"], "adb-missing")
+        self.assertIn(self.ok("/api/devices")["system"], ("windows", "mac", "linux"))
         self.adb.available = True
-        for status in ("unauthorized", "offline", "no phone"):
+        for status, stage in (("unauthorized", "unauthorized"), ("offline", "offline"), ("no phone", "no-phone")):
             self.adb.device_list = [] if status == "no phone" else [Device("S", status)]
             phone, = phones()
             self.assertFalse(phone["ready"])
+            self.assertEqual(phone["stage"], stage)
             self.assertIn(status, phone["problem"].lower())
             self.assertTrue(phone["fix"])
         self.adb.device_list = [Device("A", "device"), Device("B", "device")]
         self.assertEqual([d["device_id"] for d in phones()], ["A", "B"])
         self.assertTrue(all(d["ready"] and d["problem"] and d["fix"] for d in phones()))
+        self.assertTrue(all(d["stage"] == "ready" for d in phones()))
 
     def test_wireless(self):
         self.fails(400, "/api/adb-wireless", pair_address="192.168.1.50:37123")

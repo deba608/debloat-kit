@@ -11,6 +11,7 @@ const state = {
   screen: "loading",
   loading: "Starting",
   devices: [],
+  system: "",
   device: null,
   apps: [],
   selected: null, // null until the first list, which starts with the safe defaults
@@ -58,6 +59,34 @@ function draw() {
   find("device").dataset.platform = state.device ? state.device.platform : "";
   find("device-name").textContent = state.device ? state.device.label : "";
   find("device-detail").textContent = state.device ? state.device.detail : "";
+  watchPhone();
+}
+
+/** While the phone setup steps show, check every few seconds and redraw when something changes. */
+function watchPhone() {
+  clearTimeout(watchPhone.timer);
+  if (state.screen !== "device" || !document.getElementById("phone-guide")) return;
+  const mine = visit;
+  watchPhone.timer = setTimeout(async () => {
+    if (mine !== visit || state.screen !== "device") return;
+    if (document.hidden) return watchPhone();
+    let reply;
+    try {
+      reply = await post("/api/devices", {}, 0);
+    } catch {
+      return watchPhone(); // the heartbeat notices a closed server
+    }
+    if (mine !== visit || state.screen !== "device") return;
+    const sign = (list) => JSON.stringify(list.map((item) => [item.device_id, item.stage, item.ready, item.problem]));
+    if (sign(reply.devices) === sign(state.devices)) return watchPhone();
+    // Keep what the person typed or opened: a redraw replaces the whole page.
+    const typed = [...find("view").querySelectorAll("input[id]")].map((input) => [input.id, input.value]);
+    const open = [...find("view").querySelectorAll("details[id]")].map((item) => [item.id, item.open]);
+    Object.assign(state, { devices: reply.devices, wireless: reply.wireless, system: reply.system });
+    draw();
+    for (const [id, value] of typed) if (find(id) && !find(id).value) find(id).value = value;
+    for (const [id, isOpen] of open) if (find(id)) find(id).open = isOpen;
+  }, 3000);
 }
 
 function show(screen, changes = {}) {
@@ -178,8 +207,8 @@ async function start(folder) {
     async () => {
       wait("Checking devices");
       if (typeof folder === "string") await post("/api/adb-folder", { folder });
-      const { devices, wireless } = await post("/api/devices");
-      Object.assign(state, { devices, wireless, device: null, selected: null, query: "", showLocked: false });
+      const { devices, wireless, system } = await post("/api/devices");
+      Object.assign(state, { devices, wireless, system, device: null, selected: null, query: "", showLocked: false });
       const job = await currentJob();
       if (job && (job.running || job.job_id !== sessionStorage.getItem(DONE))) return follow(job);
       return show("device");
@@ -203,8 +232,9 @@ const actions = {
   answer: (reply) => attempt(() => androidStep(reply), (error) => show("device", { device: null, error })),
   start,
   setup: () => {
-    show("device", { setupOpen: true });
-    find("setup").focus();
+    const guide = find("phone-guide");
+    guide.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    guide.focus({ preventScroll: true });
   },
   wireless: (body) => attempt(async () => {
     wait("Connecting over Wi-Fi");
