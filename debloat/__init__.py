@@ -1,3 +1,3 @@
 """Debloat Kit - safely remove preinstalled Android and Windows bloatware."""
 
-__version__ = "2.0.1"
+__version__ = "2.0.2"
