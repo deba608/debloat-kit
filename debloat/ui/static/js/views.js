@@ -33,7 +33,10 @@ const errorNote = (state) => (state.error ? note("That did not work.", state.err
 
 export function ads(state, actions) {
   const data = state.ads;
-  const view = [intro("Block ads", "Preview these reversible settings, then apply them when you are ready."), errorNote(state)];
+  const lead = data.platform === "android"
+    ? "Block ad domains on the whole phone with Private DNS. You can undo it at any time."
+    : "Choose which built-in Windows ads to turn off. Untick one later to turn it back on.";
+  const view = [intro("Block ads", lead), errorNote(state)];
   if (data.message) view.push(note(data.ok === false ? "Some settings need attention" : "Settings updated", data.message, data.ok === false));
   view.push(note("What this changes", data.note));
   let options = () => ({});

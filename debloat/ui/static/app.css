@@ -530,3 +530,7 @@ label.row, label.option { transition: background-color .2s var(--ease-out), box-
   button:active:not(:disabled), .choice:hover, .path:hover:enabled, .choice:hover img { transform: none; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }
+
+/* Sidebar device card: laptop for this PC, phone otherwise */
+.device .for-pc,.device[data-platform="windows"] .for-phone { display: none; }
+.device[data-platform="windows"] .for-pc { display: block; }

@@ -55,6 +55,7 @@ function draw() {
   }
   find("quit").disabled = state.screen === "loading" || state.screen === "progress" || state.screen === "closed";
   find("device").hidden = !state.device;
+  find("device").dataset.platform = state.device ? state.device.platform : "";
   find("device-name").textContent = state.device ? state.device.label : "";
   find("device-detail").textContent = state.device ? state.device.detail : "";
 }

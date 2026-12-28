@@ -19,17 +19,40 @@ digest=$(sha256sum "dist/$exe" | cut -d' ' -f1)
 expected="$digest  $exe"
 [[ "$(tr -d '\r' < "dist/$exe.sha256")" == "$expected" ]] || fail "Checksum mismatch"
 notes="$RUNNER_TEMP/notes.md"
-cat > "$notes" <<EOF
-Download **$exe** and **$exe.sha256** for Windows x64. Python is included.
-Compare the SHA-256 value with the checksum before opening the executable.
+# "What's new" is this version's CHANGELOG section, written for people rather than commit titles.
+changes=$(awk -v head="## [${TAG#v}]" 'index($0, head) == 1 { found = 1; next } found && /^## \[/ { exit } found' CHANGELOG.md |
+  grep -v '^See the \[release notes\]' | sed -e '/./,$!d' || true)
+base="https://github.com/$GITHUB_REPOSITORY"
+{
+  if [[ -n "${changes//[[:space:]]/}" ]]; then
+    printf "## What's new\n\n%s\n\n" "$changes"
+  fi
+  cat <<EOF
+## Download
 
-**SHA-256**  $digest
+| File | What it is |
+| --- | --- |
+| [**$exe**]($base/releases/download/$TAG/$exe) | The app for Windows x64. Python is included; nothing to install. |
+| [$exe.sha256]($base/releases/download/$TAG/$exe.sha256) | Checksum to confirm the download is intact. |
 
-The build is unsigned. Windows SmartScreen may warn. Run as a standard user and back up personal data before removing apps.
-Automated checks use simulated devices. They do not verify removal and restore on physical devices.
+**SHA-256** \`$digest\`
 
-[Windows guide](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/packaging.md) · [Android setup](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/android.md#android-in-the-browser)
+Check it in PowerShell before opening the app. The two values must match:
+
+\`\`\`powershell
+(Get-FileHash .\\$exe -Algorithm SHA256).Hash.ToLower()
+\`\`\`
+
+## Before you start
+
+- The app is not code-signed yet, so Windows SmartScreen may warn. Choose **More info**, then **Run anyway**, only if the checksum matches.
+- Run it as your normal user, not as administrator.
+- Back up personal data first. Removed apps and changed ad settings can be put back from **History** and **Block ads**.
+- Automated tests use simulated phones and PCs; removal and restore are not tested on real devices in CI.
+
+[Windows guide]($base/blob/$TAG/docs/packaging.md) · [Android guide]($base/blob/$TAG/docs/android.md#android-in-the-browser) · [Changelog]($base/blob/$TAG/CHANGELOG.md)
 EOF
+} > "$notes"
 
 if [[ "$mode" == preview ]]; then
   git tag "$TAG"

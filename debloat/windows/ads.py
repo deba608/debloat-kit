@@ -13,9 +13,9 @@ from .records import record_id
 from .system import WinHostError
 
 PREFIX = "Software\\Microsoft\\Windows\\CurrentVersion\\"
-NOTE = ("These current-user Windows preferences reduce built-in suggestions and ad personalization. "
-        "They do not block browser or third-party app ads. Windows versions may ignore some settings. "
-        "Some changes show after you sign out or restart File Explorer.")
+NOTE = ("These settings apply to your Windows account only. They hide built-in suggestions and stop ad "
+        "personalization, but do not block ads in browsers or other apps. Some changes show after you sign out "
+        "or restart File Explorer, and some Windows versions ignore a few of them.")
 
 
 class AdsError(DebloatError):

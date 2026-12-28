@@ -6,12 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `tools/update_uad_pin.py` moves the pinned UAD-ng list to its newest commit after checking it.
+- CI now runs a linter (ruff), both browser tests in Chrome, and a coverage report that fails below 85%.
+
 ### Changed
 
+- README rewritten around the browser page, with screenshots of the Apps and Block ads pages and plainer wording.
+- Release notes now start with this version's changes, list the downloads in a table, and give the PowerShell command to check the checksum.
 - Python 3.10 or newer is now required for source installs (3.9 reached end of life in October 2025). The Windows executable is unaffected.
 
 ### Fixed
 
+- Block ads on Windows: the result now says what happened ("Turned off 2 settings and turned 1 back on.") instead of always "Ad preferences applied."
 - Android review: the UAD-ng list is downloaded from a pinned commit and checked against a SHA-256, so ratings only change when the pin is updated in a release.
 - Windows: removals and the ad-settings backup are saved under Windows' MachineGuid instead of the PC name, so renaming the PC keeps them. Records saved under the current name are moved automatically.
 - Android ads: no `--replace` is needed when the phone already uses the chosen DNS server, and interactive `apply` refuses a custom DNS before asking for confirmation.
@@ -19,7 +27,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [1.9.0] - 2026-12-27
 
-See the [release notes](https://github.com/deba608/debloat-kit/releases/tag/v1.9.0).
+### Added
+
+- Block ads on Windows: each setting has its own checkbox, grouped under Start and Settings, Lock screen, Tips and setup, File Explorer and Privacy, with Select all and Clear per group. Untick a setting Debloat Kit turned off to put its original value back. The button counts your changes ("Apply 4 changes").
+- `debloat windows ads apply --only ID` and `restore --only ID` change single settings from the command line.
+
+### Changed
+
+- Settings show plain states ("Showing", "Off by Debloat Kit", "Off already") instead of raw registry values.
+- Refreshed browser page styling, including switches and form fields.
+
+### Fixed
+
+- Settings you chose to keep stay unticked after an apply, so a later Apply does not turn them off.
+- The chosen theme is saved when the page uses view transitions.
 
 ## [1.8.1] - 2026-12-27
 
