@@ -6,6 +6,7 @@
 - Gives each guide a search description and writes robots.txt.
 """
 
+import json
 import posixpath
 import re
 from pathlib import Path
@@ -38,7 +39,23 @@ def version():
 def on_config(config):
     config.extra["version"] = version()
     config.extra["repo"] = REPO
+    config.extra["bloat"] = bloat_names()
     return config
+
+
+def bloat_names(limit=26):
+    """Real 'safe' catalog entries, Android and Windows interleaved, for the landing page."""
+    data = ROOT / "debloat" / "data"
+    android = json.loads((data / "android_packages.json").read_text(encoding="utf-8"))["packages"]
+    windows = json.loads((data / "windows_apps.json").read_text(encoding="utf-8"))["apps"]
+    pick = lambda items: [e["name"] for e in items if e.get("rating") == "safe"]
+    names, seen = [], set()
+    for pair in zip(pick(android), pick(windows)):
+        for name in pair:
+            if name.lower() not in seen:
+                seen.add(name.lower())
+                names.append(name)
+    return names[:limit]
 
 
 def on_files(files, config):

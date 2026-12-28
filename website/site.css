@@ -132,30 +132,40 @@ html { scrollbar-color: var(--dk-line) transparent; accent-color: var(--dk-accen
 
 /* Landing page */
 .dk-wrap { max-width: 61rem; margin: 0 auto; padding: 0 1.2rem; }
-.dk-hero { padding: 3.6rem 0 1rem; overflow: hidden; }
-.dk-hero__grid { display: grid; gap: 2.6rem; }
-.dk-hero__copy { max-width: 36rem; }
+.dk-hero { padding: 3.4rem 0 0; }
 .dk-hero h1 {
-  margin: 0; font: 700 clamp(2.1rem, 5.4vw, 3.4rem)/1.04 var(--dk-display);
-  letter-spacing: -.035em; color: var(--dk-ink); text-wrap: balance;
+  margin: 0; font: 700 clamp(2.2rem, 5.6vw, 3.9rem)/1.04 var(--dk-display);
+  letter-spacing: -.035em; color: var(--dk-ink); text-wrap: balance; max-width: 15em;
 }
-.dk-lead { margin: 1.1rem 0 0; font-size: 1.02rem; line-height: 1.55; color: var(--dk-secondary); max-width: 34rem; text-wrap: pretty; }
+.dk-lead { margin: 0; font-size: 1.02rem; line-height: 1.55; color: var(--dk-secondary); max-width: 34rem; text-wrap: pretty; }
 .dk-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.6rem; }
 .dk-hero .dk-button { min-height: 2.7rem; padding: 0 1.2rem; font-size: .86rem; }
 .dk-meta { margin: 1rem 0 0; font-size: .7rem; color: var(--dk-secondary); }
 .dk-meta a, .dk-link { color: var(--dk-accent); text-decoration: none; }
 .dk-meta a:hover, .dk-link:hover { text-decoration: underline; text-underline-offset: .18em; }
 
-.dk-window {
+.dk-shot {
   margin: 0; border-radius: var(--dk-radius); overflow: hidden;
   background: var(--dk-surface); box-shadow: var(--dk-shadow-raised);
 }
-.dk-window__bar { display: flex; gap: .35rem; padding: .55rem .7rem; border-bottom: .5px solid var(--dk-hairline); }
-.dk-window__bar i { width: .55rem; height: .55rem; border-radius: 50%; background: var(--dk-fill); }
-.dk-window__bar i:first-child { background: #ff5f57; }
-.dk-window__bar i:nth-child(2) { background: #febc2e; }
-.dk-window__bar i:last-child { background: #28c840; }
-.dk-window img { display: block; width: 100%; height: auto; }
+.dk-shot img { display: block; width: 100%; height: auto; }
+
+.dk-hero__body { display: grid; gap: 1.4rem; margin-top: 1.4rem; }
+.dk-hero__cta .dk-actions { margin-top: 0; }
+
+/* Real catalog names, crossed out: the bloat Debloat Kit removes */
+.dk-bloat {
+  margin: 2.6rem 0 0; padding: 1.1rem 0; max-width: none;
+  border-block: .5px solid var(--dk-line);
+  font: 600 clamp(.95rem, 1.9vw, 1.25rem)/1.75 var(--dk-display); letter-spacing: -.01em;
+  color: var(--dk-secondary);
+}
+.dk-bloat span {
+  white-space: nowrap; margin-right: .9em;
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 58% / 100% 1.5px;
+  color: color-mix(in srgb, var(--dk-secondary) 75%, transparent);
+}
+.dk-shot--hero { margin-top: 2.4rem; }
 
 /* Hide Material's own page title on the landing page; the hero carries it */
 .md-main:has(.dk-section) .md-content__inner > h1:first-child { display: none; }
@@ -199,9 +209,8 @@ html { scrollbar-color: var(--dk-line) transparent; accent-color: var(--dk-accen
 .md-typeset .dk-closing h2 { margin-bottom: .6rem; }
 
 @media (min-width: 60em) {
-  .dk-hero { padding-top: 4.4rem; }
-  .dk-hero__grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; }
-  .dk-hero .dk-window { margin-right: -4rem; }
+  .dk-hero { padding-top: 4.6rem; }
+  .dk-hero__body { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 3rem; align-items: end; }
   .dk-split { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 3rem; }
   .md-typeset .dk-promises { grid-template-columns: 1fr 1fr; }
   .md-typeset ol.dk-steps:not([hidden]) { grid-template-columns: repeat(3, 1fr); gap: 2rem; }
@@ -210,6 +219,9 @@ html { scrollbar-color: var(--dk-line) transparent; accent-color: var(--dk-accen
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .dk-hero .dk-window { animation: dk-rise .7s cubic-bezier(.16, 1, .3, 1) both; }
-  @keyframes dk-rise { from { transform: translateY(14px); filter: blur(2px); } to { transform: none; filter: none; } }
+  .dk-bloat span { animation: dk-strike .5s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(.25s + var(--i) * 45ms); }
+  @keyframes dk-strike {
+    from { background-size: 0 1.5px; color: var(--dk-ink); }
+    to { background-size: 100% 1.5px; }
+  }
 }
