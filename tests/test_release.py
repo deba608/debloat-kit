@@ -15,7 +15,7 @@ class ReleaseTests(unittest.TestCase):
         publish = (root / "tools/publish.sh").read_text(encoding="utf-8")
         self.assertIn('apk="DebloatKit-$TAG-android.apk"', publish)
         self.assertIn('check_digest "$apk"', publish)
-        self.assertIn('[$apk.sha256]', publish)
+        self.assertIn("[$apk.sha256]", publish)
         self.assertIn('--pattern "$apk" --pattern "$apk.sha256"', publish)
         self.assertIn('"dist/$apk" "dist/$apk.sha256"', publish)
 

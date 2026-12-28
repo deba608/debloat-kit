@@ -25,7 +25,7 @@ android {
 val catalogDirectory = layout.buildDirectory.dir("generated/catalog")
 val bundleCatalog = tasks.register<Exec>("bundleCatalog") {
     workingDir(rootProject.file(".."))
-    inputs.files("../../../unused").setFrom(
+    inputs.files(
         rootProject.file("../debloat/android/policy.py"),
         rootProject.file("../tools/bundle_uad.py"),
     )
