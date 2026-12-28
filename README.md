@@ -63,7 +63,7 @@
 - [Get started](#get-started) · [Requirements](#requirements) · [The browser page](#the-browser-page)
 - [Block ads](#block-ads) · [Command line](#command-line) · [How it works](#how-it-works)
 - [Safety](#safety) · [Catalogs and backups](#catalogs-and-backups) · [FAQ](#faq)
-- [Documentation](#documentation) · [Contributing](#contributing) · [Security](#security) · [Credits](#credits) · [License](#license)
+- [Documentation](#documentation) · [Contributing](#contributing) · [Security](#security) · [Acknowledgements](#acknowledgements) · [License](#license)
 
 ---
 
@@ -272,62 +272,28 @@ Open an issue or a pull request with the package or app ID, the rating you sugge
 | [Packaging](docs/packaging.md) | The Windows executable, checking its checksum, and the release process |
 | [Changelog](CHANGELOG.md) | What changed in each release |
 | [Brand assets](assets/README.md) | Logos, colors and the README screenshots |
+| [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md) | How to help, report problems, and take part |
 
 ---
 
 ## Contributing
 
-Issues and pull requests are welcome. The most useful contributions are:
-
-- **Catalog entries** - the exact package or app ID, a proposed rating, the reason, and the device or Windows build you checked. Before rating an entry `safe`, explain what stops working without it.
-- **Device reports** - brand, model, Android version, region, what you removed and whether anything broke.
-- **Windows app IDs** - verified winget IDs or Store product IDs, so restores work.
-
-### Development setup
-
-No third-party packages are needed to run Debloat Kit or its tests.
-
-```bash
-git clone https://github.com/deba608/debloat-kit.git
-cd debloat-kit
-python -m unittest discover -s tests -t .     # unit tests, on fake phones and PCs
-python -m tests.ui_demo                        # browser page with fake devices
-```
-
-### Before you open a pull request
-
-CI runs the same checks on Windows and Linux with Python 3.10 and 3.14:
-
-```bash
-python -m pip install ruff coverage playwright
-python -m ruff check debloat tests tools       # lint
-python -m coverage run -m unittest discover -s tests -t . && python -m coverage report   # coverage, 85% minimum
-python -m tests.browser_smoke                  # browser tests (need Google Chrome)
-python -m tests.browser_ads_smoke
-```
-
-- Add a line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md) for anything users will notice.
-- Use [Conventional Commits](https://www.conventionalcommits.org/) titles, such as `fix(android): ...` or `docs: ...`, that say what changed.
-- Tests never touch a real device; use the fakes in `tests/fakes.py`.
-- Releases are cut by the maintainer with the **Release** workflow; see [Packaging](docs/packaging.md).
+Issues and pull requests are welcome, especially catalog entries, device reports and verified Windows app IDs. [CONTRIBUTING.md](CONTRIBUTING.md) explains what to include, how to set up and test, and the checks CI runs. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ---
 
 ## Security
 
-Please do not report security problems in public issues. Use **[Report a vulnerability](https://github.com/deba608/debloat-kit/security/advisories/new)** on the repository's Security tab instead.
-
-The browser page listens only on `127.0.0.1`, checks the `Host` and `Origin` of every request, and opens with a one-time token. ADB downloads and the UAD-ng list are checked against published checksums before use.
+Please report security problems privately through **[Report a vulnerability](https://github.com/deba608/debloat-kit/security/advisories/new)**, not in public issues. [SECURITY.md](SECURITY.md) covers what is in scope and how Debloat Kit protects you.
 
 ---
 
-## Credits
+## Acknowledgements
 
-- [Universal Android Debloater Next Generation](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation) for its community package list.
 - [AdGuard DNS](https://adguard-dns.io/en/public-dns.html), the default ad-blocking DNS server on Android.
 - [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) for ADB, and [winget](https://learn.microsoft.com/windows/package-manager/winget/) for Windows installs and restores.
 
-Debloat Kit is an independent project and is not affiliated with Google, Microsoft, Samsung, Xiaomi, AdGuard or the UAD-ng project.
+Debloat Kit is an independent project and is not affiliated with Google, Microsoft, Samsung, Xiaomi or AdGuard.
 
 ---
 

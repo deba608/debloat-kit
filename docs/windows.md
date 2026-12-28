@@ -11,16 +11,18 @@ If you only read one section, read [Safety rules](#safety-rules) and [The five c
 3. [What you need](#what-you-need)
 4. [Step 1 - Check Python, PowerShell, and winget](#step-1---check-python-powershell-and-winget)
 5. [Step 2 - Install Debloat Kit](#step-2---install-debloat-kit)
-6. [The five commands in order](#the-five-commands-in-order)
-7. [Profiles, `--only`, and `--exclude`](#profiles---only-and---exclude)
-8. [Restoring apps](#restoring-apps)
-9. [Doing it manually (without Debloat Kit)](#doing-it-manually-without-debloat-kit)
-10. [Removing an app for all users and new accounts (optional)](#removing-an-app-for-all-users-and-new-accounts-optional)
-11. [OEM trials: McAfee, Norton, Office, and friends](#oem-trials-mcafee-norton-office-and-friends)
-12. [Deeper cleanup: what is safe and what to avoid](#deeper-cleanup-what-is-safe-and-what-to-avoid)
-13. [Troubleshooting](#troubleshooting)
-14. [FAQ](#faq)
-15. [App reference](#app-reference)
+6. [The easy way: the browser UI](#the-easy-way-the-browser-ui)
+7. [The five commands in order](#the-five-commands-in-order)
+8. [Restoring apps](#5-restore---undo)
+9. [Profiles, `--only`, and `--exclude`](#profiles---only-and---exclude)
+10. [Doing it manually (without Debloat Kit)](#doing-it-manually-without-debloat-kit)
+11. [Removing an app for all users and new accounts (optional)](#removing-an-app-for-all-users-and-new-accounts-optional)
+12. [OEM trials: McAfee, Norton, Office, and friends](#oem-trials-mcafee-norton-office-and-friends)
+13. [Deeper cleanup: what is safe and what to avoid](#deeper-cleanup-what-is-safe-and-what-to-avoid)
+14. [Troubleshooting](#troubleshooting)
+15. [FAQ](#faq)
+16. [App reference](#app-reference)
+17. [Ad blocking](#ad-blocking)
 
 ---
 
@@ -35,7 +37,7 @@ Debloat Kit handles two kinds of Windows apps differently:
 
 Store apps are found with `Get-AppxPackage` (fast, no admin) and matched by exact package name. Classic apps are found by reading the standard Windows uninstall registry keys and matching the program's display name against the catalog's `match` tokens.
 
-**What Debloat Kit does not touch:** Microsoft Store, App Installer/winget, Windows Security, Windows Search, Start menu / shell hosts, Edge, UAC/account sign-in infrastructure, the lock screen, or runtime frameworks (`VCLibs`, `UI.Xaml`, `.NET Native`, `WindowsAppRuntime`). It does not edit the registry, disable services or scheduled tasks, change telemetry settings, or touch Windows Update or Defender.
+**What Debloat Kit does not touch:** Microsoft Store, App Installer/winget, Windows Security, Windows Search, Start menu / shell hosts, Edge, UAC/account sign-in infrastructure, the lock screen, or runtime frameworks (`VCLibs`, `UI.Xaml`, `.NET Native`, `WindowsAppRuntime`). It does not make machine-wide registry or policy changes, disable services or scheduled tasks, change telemetry settings, or touch Windows Update or Defender. The only registry values it changes are the per-user ad settings you choose under [Ad blocking](#ad-blocking).
 
 **Same caveat as Android:** the tool matches by app ID. If **you** installed a catalog app yourself (for example Spotify or Netflix from the Store), it will still match. Always read `plan` and use `--exclude` for apps you chose to install.
 
@@ -505,13 +507,13 @@ No for `doctor`, `scan`, `plan`, and for removing/restoring Store apps for your 
 No. Store apps are removed for your user only. Classic apps are uninstalled machine-wide (for all users) because that is how Windows uninstalls Win32 programs. The optional all-users section is manual.
 
 **Are Windows updates affected?**
-Debloat Kit does not modify the system image, registry, services, or Windows Update. Feature updates can restore some preinstalled apps; rerun `scan` and `plan` after major updates. All-users deprovisioning and manual registry tweaks are the things that can affect updates - not the tool.
+Debloat Kit does not modify the system image, machine-wide registry, services, or Windows Update; the per-user ad settings do not affect updates. Feature updates can restore some preinstalled apps; rerun `scan` and `plan` after major updates. All-users deprovisioning and manual registry tweaks are the things that can affect updates - not the tool.
 
 **Will removed apps free disk space?**
 Store apps: yes, roughly the size of the app for your user, usually tens to a few hundred MB total. Classic apps: yes, whatever they occupied. It will not transform a full drive into an empty one - use Storage Sense and clean up large files for that.
 
 **Will it make my PC faster?**
-A little less background activity and clutter, maybe. No startup edits, services, or registry tweaks are done, so do not expect benchmark-level gains. Be skeptical of tools that promise more.
+A little less background activity and clutter, maybe. No startup edits, services, or performance registry tweaks are done, so do not expect benchmark-level gains. Be skeptical of tools that promise more.
 
 **Can I remove Xbox, Phone Link, Media Player, Copilot, or Teams?**
 They are rated `advanced`, so `--profile safe` leaves them alone. Decide whether you use them, then remove them with `--profile advanced --only <ID>` if you don't. Removing Xbox Game Bar disables Win+G overlays and some game capture; removing Media Player may leave you without a default music/video player - install another player first. Phone Link breaks phone syncing.
@@ -539,7 +541,7 @@ No. Debloat Kit only removes preinstalled apps. Use **Settings > System > Storag
 Because classic app removal is delegated to winget, and every entry needs a verified exact winget ID. The verified apps are Dropbox, Spotify, ExpressVPN, Mailbird, Webroot SecureAnywhere, WinZip, Microsoft OneDrive, and Opera. More will be added as IDs are confirmed. Meanwhile, uninstall other classic programs from Settings > Apps > Installed apps.
 
 **Why is app X not in the catalog?**
-Catalog entries are added when reviewed. Store apps are easy to verify (package name + optional Microsoft Store product ID for restore). Open an issue with the exact app ID (from `debloat windows scan --all` or `Get-AppxPackage`), what it is, and why you think it should be rated `safe` or `advanced`.
+Catalog entries are added when reviewed. Store apps are easy to verify (package name + optional Microsoft Store product ID for restore). Open an issue with the exact app ID (from `debloat windows scan --all` or `Get-AppxPackage`), what it is, and why you think it should be rated `safe` or `advanced`. [CONTRIBUTING.md](../CONTRIBUTING.md) lists what to include.
 
 ---
 

@@ -18,23 +18,25 @@ Keep the phone connected. If interrupted, reconnect the same phone and check **H
 
 **Contents**
 
-1. [What this does (and how undo works)](#what-this-does-and-how-undo-works)
-2. [Safety rules](#safety-rules)
-3. [What you need](#what-you-need)
-4. [Step 1 - Install ADB (Platform-Tools)](#step-1---install-adb-platform-tools)
-5. [Step 2 - Enable Developer options and USB debugging](#step-2---enable-developer-options-and-usb-debugging)
-6. [Step 3 - Connect the phone and authorize it](#step-3---connect-the-phone-and-authorize-it)
-7. [Step 4 - Install Debloat Kit](#step-4---install-debloat-kit)
-8. [The five commands in order](#the-five-commands-in-order)
-9. [Profiles, `--only`, and `--exclude`](#profiles---only-and---exclude)
-10. [Wireless debugging (Android 11+)](#wireless-debugging-android-11)
-11. [Restoring apps](#restoring-apps)
-12. [Doing it manually (without Debloat Kit)](#doing-it-manually-without-debloat-kit)
-13. [No PC? Shizuku + Canta](#no-pc-shizuku--canta)
-14. [What to keep: OEM and carrier notes](#what-to-keep-oem-and-carrier-notes)
-15. [Troubleshooting](#troubleshooting)
-16. [FAQ](#faq)
-17. [Manual package reference](#manual-package-reference)
+1. [Android in the browser](#android-in-the-browser)
+2. [What this does (and how undo works)](#what-this-does-and-how-undo-works)
+3. [Safety rules](#safety-rules)
+4. [What you need](#what-you-need)
+5. [Step 1 - Install ADB (Platform-Tools)](#step-1---install-adb-platform-tools)
+6. [Step 2 - Enable Developer options and USB debugging](#step-2---enable-developer-options-and-usb-debugging)
+7. [Step 3 - Connect the phone and authorize it](#step-3---connect-the-phone-and-authorize-it)
+8. [Step 4 - Install Debloat Kit](#step-4---install-debloat-kit)
+9. [The five commands in order](#the-five-commands-in-order)
+10. [Profiles, `--only`, and `--exclude`](#profiles---only-and---exclude)
+11. [Wireless debugging (Android 11+)](#wireless-debugging-android-11)
+12. [Restoring apps](#restoring-apps)
+13. [Doing it manually (without Debloat Kit)](#doing-it-manually-without-debloat-kit)
+14. [No PC? Shizuku + Canta](#no-pc-shizuku--canta)
+15. [What to keep: OEM and carrier notes](#what-to-keep-oem-and-carrier-notes)
+16. [Troubleshooting](#troubleshooting)
+17. [FAQ](#faq)
+18. [Manual package reference](#manual-package-reference)
+19. [Ad blocking](#ad-blocking)
 
 ---
 
@@ -528,10 +530,10 @@ Check the `[failed]` lines and the backup's `failed` list. Apps that appear unde
 No. A factory reset wipes user 0 completely and restores every preinstalled app. Re-run `debloat android apply` after setting the phone up again.
 
 **Is there a GUI?**
-No. Debloat Kit is a CLI by design, so it is scriptable and transparent. `--json` output makes it easy to build a report or a small front end on top.
+Yes. Run `debloat ui`, or open the Windows executable, for a browser page that only your PC can reach. It does everything the CLI does: choose the phone, review and remove apps, restore from **History**, and turn on ad blocking. The CLI stays available for scripting, with `--json` output.
 
 **Why is app X missing from the catalog?**
-The catalog only lists packages that were reviewed. New packages arrive through pull requests and issues. Run `debloat android scan --all` to see the full package name and open an issue with the name, what the app does, and why you think it should be rated `safe` or `advanced`.
+The catalog only lists packages that were reviewed. New packages arrive through pull requests and issues. Run `debloat android scan --all` to see the full package name and open an issue with the name, what the app does, and why you think it should be rated `safe` or `advanced`. [CONTRIBUTING.md](../CONTRIBUTING.md) lists what to include.
 
 ---
 
