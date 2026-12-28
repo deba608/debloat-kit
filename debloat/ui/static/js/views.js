@@ -290,7 +290,7 @@ function phoneGuide(state, actions) {
   return h("section", { class: "guide panel", id: "phone-guide", tabindex: "-1", "aria-labelledby": "phone-guide-title" },
     h("header", {},
       h("h2", { id: "phone-guide-title" }, "Connect your Android phone"),
-      h("p", {}, "A one-time setup. Nothing on the phone changes until you review and confirm.")),
+      h("p", {}, "A one-time setup. Nothing on the phone changes until you choose apps and confirm.")),
     h("ol", { class: "steps" },
       step(0, "Install ADB", "Needed once", install),
       step(1, "Turn on USB debugging", "On the phone", settings),
@@ -700,11 +700,11 @@ function guideText(text) {
 
 // A step is issued once by the server. Never persist Android choices across reviews.
 export function android({ page, phone }, actions) {
-  const titles = { retry: "Check disabled apps", optimize: "Optimize apps", review: "Review Android apps", confirm: "Confirm changes", refused: "Some apps declined changes",
+  const titles = { retry: "Check disabled apps", optimize: "Optimize apps", review: "Review Android apps", confirm: "Remove apps?", refused: "Some apps declined changes",
     restart: "Restart your phone", health: "Check your phone", manual: "Finish in Settings",
     report: "Your Android report", done: "Session ended" };
-  const labels = { retry: "Retry once", apply: "Apply", "delete data": "Delete data and apply", cancel: "Cancel",
-    restart: "Restart now", check: "Check without restarting", more: "Review more apps first", stop: "Stop here", ok: "Everything works", "undo tier": "Undo latest group", undo: "Undo this round", done: "Done", yes: "Review more apps", no: "Finish" };
+  const labels = { retry: "Retry once", apply: "Apply", "delete data": "Remove and delete data", cancel: "Cancel",
+    restart: "Restart now", check: "Check without restarting", more: "Remove more apps first", stop: "Restart later", ok: "Everything works", "undo tier": "Undo latest group", undo: "Undo this round", done: "Done", yes: "Remove more apps", no: "Finish" };
   const view = [intro(titles[page.kind])];
   const bar = [];
   const prose = (text) => h("div", {}, guideText(text));
@@ -808,7 +808,7 @@ export function android({ page, phone }, actions) {
       }
       const total = boxes.filter(([box]) => box.checked).length;
       count.textContent = total ? `${plural(total)} selected` : "Nothing selected";
-      go.textContent = total ? `Review ${plural(total, "change")}` : "Review changes";
+      go.textContent = total ? `Continue with ${plural(total)}` : "Continue";
       const optimizing = optimizeValue();
       go.disabled = !total && !optimizing;
       summarize();
@@ -972,16 +972,19 @@ export function android({ page, phone }, actions) {
       page.folder && !phone ? h("p", { class: "quiet" }, `Saved in ${page.folder}`) : "", prose(page.text)));
     bar.push(h("p", { class: "count" }, page.remaining ? `${plural(page.remaining)} left you could review` : ""),
       h("div", { class: "actions" }, button("Finish", () => actions.answer("no")),
-        page.remaining ? button("Review more apps", () => actions.answer("yes"), "main") : ""));
+        page.remaining ? button("Remove more apps", () => actions.answer("yes"), "main") : ""));
     return { view, bar };
   }
 
   if (page.kind === "confirm" && page.items) {
     if (page.issue) view.push(note("Some apps were left out", page.issue));
     const uninstalls = page.items.filter((item) => item.action === "uninstall").length;
+    // Say plainly that confirming removes: the earlier steps only chose.
+    view[0].querySelector("h1, h2").textContent = uninstalls === page.items.length
+      ? `Remove ${plural(page.items.length)}?` : `Change ${plural(page.items.length)}?`;
     view[0].append(h("p", {}, uninstalls === page.items.length
       ? `${plural(page.items.length)} will be uninstalled for your user.`
-      : `${plural(page.items.length, "change")} will be made.`, " Next, restart now or review more apps first."));
+      : `${plural(page.items.length, "change")} will be made.`, " Next, restart now or remove more apps first."));
     view.push(h("ul", { class: "lines" }, page.items.map((item) =>
       line("gone", "-", item.downloaded ? `${item.name} (downloaded)` : item.name, item.package, action(item.action)))));
     const notes = [...page.notes, page.downloaded ? "Downloaded apps cannot be restored by undo. Reinstall them from Play Store." : ""].filter(Boolean);
@@ -990,13 +993,13 @@ export function android({ page, phone }, actions) {
     const choices = page.choices;
     if (!choices.includes("delete data")) return { view, bar: [h("div", { class: "actions" }, button("Cancel", () => actions.answer("cancel")), button("Apply", () => actions.answer("apply"), "main"))] };
     const removeData = h("input", { type: "checkbox" });
-    const apply = button("Apply and keep data", () => actions.answer(removeData.checked ? "delete data" : "apply"), "main");
+    const apply = button("Remove, keep data", () => actions.answer(removeData.checked ? "delete data" : "apply"), "main");
     const panel = h("label", { class: "danger-toggle" }, removeData,
       h("span", {}, h("strong", {}, "Also delete app data and cache"),
         h("small", {}, "Frees storage, but undo cannot bring this data back.")));
     removeData.addEventListener("change", () => {
       panel.classList.toggle("on", removeData.checked);
-      apply.textContent = removeData.checked ? "Delete data and apply" : "Apply and keep data";
+      apply.textContent = removeData.checked ? "Remove and delete data" : "Remove, keep data";
       apply.className = removeData.checked ? "remove" : "main";
     });
     view.push(panel);
@@ -1024,7 +1027,7 @@ export function android({ page, phone }, actions) {
     view.push(h("div", { class: "paths" },
       path("Restart and check", rounds > 1 ? "Restart once, then confirm calls, messages and notifications still work. Undo covers every waiting round."
         : "Restart once, then confirm calls, messages and notifications still work. Undo is offered if anything broke.", "restart", "primary"),
-      path("Review more apps first", "Changes stay applied. Restart once at the end instead of after every round.", "more", "")));
+      path("Remove more apps first", "Removed apps stay removed. Restart once at the end.", "more", "")));
     view.push(h("details", { class: "panel options" }, h("summary", {}, "If something goes wrong"),
       h("p", {}, page.rollback), h("p", { class: "id" }, page.folder)));
     return { view, bar: [h("p", { class: "count" }, "Not now?"), h("div", { class: "actions" }, button("Stop without checking", () => actions.answer("stop")))] };

@@ -71,19 +71,19 @@ def check(browser, mode, expected):
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 if mode=="before":
                     phone.system.clear()
-                click("Review 1 change")
-                see("Confirm changes")
+                click("Continue with 1 app")
+                see("Remove 1 app?")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 erase = page.get_by_role("checkbox", name="Also delete app data and cache", exact=False)
                 assert not erase.is_checked()
                 erase.check()
-                see("Delete data and apply")
+                see("Remove and delete data")
                 erase.uncheck()
                 if mode=="stale":
                     phone.system.clear()
                 if mode=="unplug":
                     phone.device_list=[]
-                click("Apply and keep data")
+                click("Remove, keep data")
                 if mode=="two":
                     see("Restart your phone")
                     page.get_by_role("button", name="Restart and check").click()

@@ -82,7 +82,7 @@ class SetupActivity : Activity() {
             !ShizukuBridge.permitted() -> show(
                 "Allow Debloat Kit",
                 "Shizuku asks whether Debloat Kit may use it. Nothing on the phone changes until you " +
-                    "review and confirm each change.",
+                    "choose apps and confirm.",
                 "Allow" to { Shizuku.requestPermission(PERMISSION_REQUEST) },
             )
             !ShizukuBridge.shellMode() -> show(

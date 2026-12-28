@@ -53,11 +53,11 @@ HEALTH_CHECKS = [
 DONE = "When you are finished, turn off USB debugging and Developer options."
 PHONE_DONE = "When you are finished, you can stop Shizuku."
 PHONE_RESTART = (
-    "Restart your phone now to finish? Debloat Kit closes during the restart. "
-    "After it, start Shizuku and open Debloat Kit."
+    "The apps are removed. Restart your phone now to finish? Debloat Kit closes during the restart. "
+    "After it, start Shizuku and open Debloat Kit. Restart later keeps the apps removed: restart when you can."
 )
 RESTARTING = "Restarting the phone. After it starts, start Shizuku and open Debloat Kit to finish the check."
-PHONE_LATER = "Changes stay. The check waits: restart the phone when you can, then open Debloat Kit."
+PHONE_LATER = "Apps stay removed. Restart the phone when you can, then open Debloat Kit to finish the check."
 REBOOT_FAILED = "The phone did not restart. Restart it yourself, then open Debloat Kit to finish the check."
 PHONE_RESTORED = "Restored. Restart your phone to finish."
 PHONE_INCOMPLETE = "Check not finished. Open Debloat Kit again to finish it."
