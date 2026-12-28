@@ -375,6 +375,9 @@ kbd { font: .78rem/1.4 inherit; margin: 0 3px; padding: 1px 5px; border-radius: 
   .bar { padding: 10px 14px; }
   .bar .actions { width: 100%; }
   .bar button { flex: 1; }
+  /* Three choices side by side wrap to three lines on a phone: stack them, main choice on top. */
+  .bar .actions:has(> button:nth-child(3)) { flex-direction: column; }
+  .bar .actions:has(> button:nth-child(3)) > button { flex: none; width: 100%; }
   .group summary { flex-wrap: wrap; }
   .group summary span { width: 100%; order: 2; }
   button { min-height: 40px; }
