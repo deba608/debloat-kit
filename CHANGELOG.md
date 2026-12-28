@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-28
+
 ### Changed
 
 - Clearer Android wording: **Continue with 1 app**, then **Remove 1 app?** with **Remove, keep data** or **Remove and delete data**. At the restart step, **Remove more apps first** and **Restart later**. Apps are removed when you confirm, not when you choose them.
@@ -295,7 +297,8 @@ First public release. One command-line tool and one workflow for **Android phone
 - Matching is by package/app ID, so a catalog app installed by the user (for example Spotify or Netflix) can appear in a plan; review plans and use `--exclude`.
 - Debloat Kit is not on PyPI; install it from the repository.
 
-[Unreleased]: https://github.com/deba608/debloat-kit/compare/v2.1.1...HEAD
+[Unreleased]: https://github.com/deba608/debloat-kit/compare/v2.1.2...HEAD
+[2.1.2]: https://github.com/deba608/debloat-kit/compare/v2.1.1...v2.1.2
 [2.1.1]: https://github.com/deba608/debloat-kit/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/deba608/debloat-kit/compare/v2.0.4...v2.1.0
 [2.0.4]: https://github.com/deba608/debloat-kit/compare/v2.0.3...v2.0.4
