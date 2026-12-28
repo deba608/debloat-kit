@@ -53,7 +53,7 @@
     <p class="dk-get__note" data-dk-for="phone" hidden>Debloat Kit runs on a computer. Open this page on a Windows, Mac or Linux computer, then connect this phone with a USB cable.</p>
   </div>
 
-  <p class="dk-download-release">Version {{ v }}. <a href="{{ config.extra.repo }}/releases/tag/v{{ v }}">Release notes</a> and <a href="{{ config.extra.repo }}/releases">earlier versions</a> are on GitHub. On an Intel Mac or older Linux, <a href="#intel-macs-and-older-linux">install from source</a>.</p>
+  <p class="dk-download-release">Version {{ v }}. <a href="{{ config.extra.repo }}/releases/tag/v{{ v }}">Release notes</a> and <a href="{{ config.extra.repo }}/releases">earlier versions</a> are on GitHub. On an Intel Mac or older Linux, <a href="#intel-macs-and-older-linux">install from source</a>. To clean a phone you also need <a href="#adb-for-android-phones">ADB</a>; the app can install it for you.</p>
 
   {{ page.content }}
 {% endblock %}

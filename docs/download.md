@@ -73,6 +73,18 @@ If `sha256sum` prints anything other than **OK**, delete the file and download i
 
 Turn on USB debugging, connect the phone and follow the [Android guide](android.md). If ADB is missing, the page can download Google's Platform-Tools for you. If `adb devices` says `no permissions`, install your distribution's USB rules (`android-sdk-platform-tools-common` on Debian and Ubuntu, `android-udev` on Arch), then unplug and replug the phone.
 
+## ADB for Android phones
+
+You usually do not need to download ADB yourself. When no phone is ready, Debloat Kit shows **Connect your Android phone** and can install Google's Platform-Tools for you with **Agree and install ADB**.
+
+To install it yourself instead, download Platform-Tools from Google, extract the ZIP, and in Debloat Kit choose **I already have ADB** and enter that folder:
+
+[Platform-Tools for Windows](https://dl.google.com/android/repository/platform-tools-latest-windows.zip){ .md-button }
+[Platform-Tools for macOS](https://dl.google.com/android/repository/platform-tools-latest-darwin.zip){ .md-button }
+[Platform-Tools for Linux](https://dl.google.com/android/repository/platform-tools-latest-linux.zip){ .md-button }
+
+By downloading, you agree to the [Android SDK license](https://developer.android.com/studio/terms). Package managers work too: `brew install android-platform-tools` on macOS, `sudo apt install adb` on Debian and Ubuntu.
+
 ## Intel Macs and older Linux
 
 The macOS app is for Apple silicon, and the Linux app needs glibc 2.39 or newer. On other systems, run Debloat Kit from source with Python 3.10 or newer:
