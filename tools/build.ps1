@@ -14,8 +14,10 @@ try {
     if (-not $Version.StartsWith("v")) { $Version = "v$Version" }
     $appName = "DebloatKit-$Version"
     if (-not (Test-Path build)) { New-Item -ItemType Directory -Path build | Out-Null }
+    # Absolute path: with --specpath, PyInstaller reads a relative icon path from the build folder.
+    $icon = (Resolve-Path "assets/debloat-kit.ico").Path
     python -m PyInstaller --clean --noconfirm --onefile --windowed --noupx `
-        --name $appName --paths . --collect-data debloat --specpath build tools/launcher.py
+        --name $appName --icon $icon --paths . --collect-data debloat --specpath build tools/launcher.py
     if ($LASTEXITCODE) { throw "Packaging failed" }
     $exe = (Resolve-Path "dist/$appName.exe").Path
     $check = Start-Process -FilePath $exe -ArgumentList "--self-test" -PassThru `

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The Windows app (`.exe`) shows the Debloat Kit logo as its icon.
+
 ## [2.1.2] - 2026-12-28
 
 ### Changed
