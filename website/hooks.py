@@ -48,7 +48,10 @@ def bloat_names(limit=18):
     data = ROOT / "debloat" / "data"
     android = json.loads((data / "android_packages.json").read_text(encoding="utf-8"))["packages"]
     windows = json.loads((data / "windows_apps.json").read_text(encoding="utf-8"))["apps"]
-    pick = lambda items: [e["name"] for e in items if e.get("rating") == "safe"]
+
+    def pick(items):
+        return [e["name"] for e in items if e.get("rating") == "safe"]
+
     names, brands = [], {}
     for pair in zip(pick(android), pick(windows)):
         for name in pair:
