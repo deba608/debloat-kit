@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Android phone app for Android 11 and newer. Use Shizuku to review and remove apps, restore them from History, and manage Private DNS on the phone.
+- After removing apps, the phone app asks before it restarts the phone. After the restart, confirm that everything works, or undo the round.
+- Website: a **Download for Android** button, a phone app section on the home page, and a phone app guide with screenshots.
+
+### Changed
+
+- Website: the four downloads sit two by two, and the one for your own device comes first.
 
 ## [2.0.4] - 2026-12-28
 
