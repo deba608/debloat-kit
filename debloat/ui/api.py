@@ -9,6 +9,7 @@ import threading
 from dataclasses import asdict
 
 from ..android import setup
+from ..android import guided
 from ..android import ads as android_ads
 from ..android.guided import session_folder, workflow
 from ..android.adb import Adb, AdbError, is_wireless
@@ -65,8 +66,9 @@ def _ads_summary(results) -> str:
 
 class Api:
     def __init__(self, quit_event: threading.Event, make_host=lambda: WindowsHost(shield=True),
-                 make_adb=Adb, installer=setup.install):
+                 make_adb=Adb, installer=setup.install, phone=False):
         self._quit = quit_event
+        self.phone = phone
         self._make_host = make_host
         self._make_adb = make_adb
         self._installer = installer
@@ -75,6 +77,7 @@ class Api:
         self._review: dict | None = None  # only the newest review can be applied
         self._review_lock = threading.Lock()
         self._guide = None
+        self._guide_page = None
         self._handlers = {
             "/api/ads": self._ads,
             "/api/ads/apply": self._ads_apply,
@@ -102,6 +105,13 @@ class Api:
 
     def handle(self, route: str, body: dict) -> tuple[int, dict]:
         try:
+            if self.phone:
+                if route in {"/api/adb-install", "/api/adb-folder", "/api/adb-wireless",
+                             "/api/quit", "/api/apply", "/api/review", "/api/apps"}:
+                    raise ApiError(400, "Not available on the phone app.")
+                if route in {"/api/restore", "/api/ads/apply", "/api/ads/restore"}:
+                    if body.get("confirmed") is not True:
+                        raise ApiError(400, "Confirm the change on this phone first.")
             return 200, self._handlers[route](body)
         except ApiError as exc:
             return exc.status, {"error": str(exc)}
@@ -118,6 +128,11 @@ class Api:
 
     def _backend(self, body: dict) -> WindowsBackend | AndroidBackend:
         """A new backend each time, because backends remember the last inventory."""
+        if self.phone:
+            if body.get("platform") != "android" or body.get("device_id") != "local":
+                raise ApiError(400, "Choose this phone.")
+            adb = self._make_adb()
+            return AndroidBackend(adb, self._local_device(adb))
         if body.get("platform") == "android":
             adb = self._make_adb()
             for phone in adb.devices():
@@ -176,6 +191,20 @@ class Api:
                     message="Original ad preferences restored." if ok else "Some settings could not be restored. Their backups were kept.")
 
     def _devices(self, body: dict) -> dict:
+        if self.phone:
+            from ..android import pending
+
+            row = dict(platform="android", device_id="local", label="This phone", detail="",
+                       stage="ready", ready=True, can_restore=True, problem="", fix="")
+            try:
+                row["detail"] = self._local_device(self._make_adb()).label
+            except (ApiError, AdbError) as exc:
+                row.update(stage="offline", ready=False, can_restore=False, problem=str(exc))
+            saved = pending.load()
+            return dict(devices=[row], wireless=[], system="android", phone=True,
+                        pending=saved is not None, page=self._guide_page,
+                        warning="The saved check could not be read. Review History for recorded removals."
+                        if pending.pending_path().with_name("pending.bad.json").exists() else "")
         host = self._make_host()
         info = host.host_info()
         name = info.get("machine") or "windows-pc"
@@ -205,6 +234,19 @@ class Api:
         wireless = adb.discover() if adb.available else {"pair": [], "connect": []}
         system = {"win32": "windows", "darwin": "mac"}.get(sys.platform, "linux")
         return {"devices": [device, *self._phones()], "wireless": wireless, "system": system}
+
+    @staticmethod
+    def _check_owner(adb):
+        # All shared engine commands act on user 0, including History and Private DNS.
+        if adb.shell("local", "am get-current-user").stdout.strip() != "0":
+            raise ApiError(400, "Open Debloat Kit as the phone's owner to continue.")
+
+    def _local_device(self, adb):
+        for device in adb.devices():
+            if device.serial == "local" and device.state == "device":
+                self._check_owner(adb)
+                return adb.hydrate(device)
+        raise ApiError(400, "Start Shizuku and open Debloat Kit again.")
 
     @_exclusive
     def _install_adb(self, body: dict) -> dict:
@@ -287,23 +329,38 @@ class Api:
             if self._guide:
                 self._guide[1].close()
                 self._guide = None
-            folder = session_folder()
-            run = workflow(backend.adb, backend.device, folder)
+            self._guide_page = None
+            saved = None
+            if self.phone:
+                from ..android import pending
+                saved = pending.load()
+            if saved:
+                folder = None
+                run = guided.resume(backend.adb, backend.device, saved)
+            else:
+                folder = session_folder()
+                run = workflow(backend.adb, backend.device, folder)
         else:
             if not isinstance(reply, str) or not self._guide or body.get("step") != self._guide[0]:
                 raise ApiError(409, "This answer expired. Review the phone again.")
+            if self.phone:
+                self._check_owner(self._make_adb())
             _, run, folder = self._guide
             self._guide = None
+            self._guide_page = None
         try:
             page = run.send(reply)
         except StopIteration as end:
             return dict(kind="done", text=str(end.value), choices=[])
         except Exception as exc:
             run.close()
+            if self.phone:
+                raise ApiError(502, f"Stopped. {exc}") from exc
             raise ApiError(502, f"Stopped. Session files in {folder}. {exc}") from exc
         key = secrets.token_urlsafe(24)
         self._guide = key, run, folder
-        return dict(page, step=key)
+        self._guide_page = dict(page, step=key)
+        return self._guide_page
 
     def _apps(self, body: dict) -> dict:
         return {"apps": [asdict(item) for item in self._backend(body).items()]}
@@ -356,7 +413,11 @@ class Api:
             warning = ""
         except state_store.StateError as exc:
             warning = f"Apps cannot be restored from here, because the removal record is damaged. {exc}"
-        return {"runs": runs, "warning": warning}
+        data = {"runs": runs, "warning": warning}
+        if self.phone:
+            data["note"] = ("Clearing Debloat Kit's storage in Android Settings deletes this history. "
+                            "Restore works only while this history exists.")
+        return data
 
     @_exclusive
     def _restore(self, body: dict) -> dict:

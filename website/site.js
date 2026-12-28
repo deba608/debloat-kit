@@ -4,7 +4,8 @@
 function dkSystem() {
   const ua = navigator.userAgent;
   const platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
-  if (/Android|iPhone|iPad|iPod/i.test(ua)) return "phone";
+  if (/Android/i.test(ua)) return "android";
+  if (/iPhone|iPad|iPod/i.test(ua)) return "phone";
   if (/Win/i.test(platform)) return "windows";
   if (/Mac/i.test(platform)) return "mac";
   if (/Linux|X11|CrOS/i.test(platform) || /Linux/i.test(ua)) return "linux";

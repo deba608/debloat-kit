@@ -9,3 +9,9 @@ venv/
 .idea/
 .vscode/
 .coverage
+
+android/.gradle/
+android/.kotlin/
+android/local.properties
+*.jks
+*.keystore

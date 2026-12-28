@@ -11,6 +11,7 @@ const state = {
   screen: "loading",
   loading: "Starting",
   devices: [],
+  phone: false,
   system: "",
   device: null,
   apps: [],
@@ -44,6 +45,11 @@ function draw() {
 
   const locked = ["loading", "progress", "closed"].includes(state.screen);
   const inRound = state.screen === "android" && !["review", "confirm", "done", "report"].includes(state.page.kind);
+  if (state.phone) {
+    find("nav-device").lastChild.textContent = "This phone";
+    find("back").lastChild.textContent = "This phone";
+    find("back").setAttribute("aria-label", "Back to this phone");
+  }
   find("nav-device").disabled = locked || inRound;
   find("back").hidden = locked || inRound || state.screen === "device";
   if (state.screen === "device") find("nav-device").setAttribute("aria-current", "page");
@@ -51,10 +57,11 @@ function draw() {
   const tab = state.screen === "ads" ? "nav-ads" : state.screen === "history" ? "nav-history" : "nav-apps";
   for (const id of ["nav-apps", "nav-history", "nav-ads"]) {
     find(id).disabled = locked || inRound || !state.device;
-    if (id === tab && state.device) find(id).setAttribute("aria-current", "page");
+    if (id === tab && state.device && state.screen !== "device") find(id).setAttribute("aria-current", "page");
     else find(id).removeAttribute("aria-current");
   }
   find("quit").disabled = state.screen === "loading" || state.screen === "progress" || state.screen === "closed";
+  find("quit").hidden = state.phone;
   find("device").hidden = !state.device;
   find("device").dataset.platform = state.device ? state.device.platform : "";
   find("device-name").textContent = state.device ? state.device.label : "";
@@ -159,7 +166,7 @@ function finish(job) {
 /** Follow a job until it ends, starting with every event so far. */
 async function follow(job) {
   const t = job.target;
-  if (state.device?.platform !== t.platform || state.device?.device_id !== t.device_id) {
+  if (!state.phone && (state.device?.platform !== t.platform || state.device?.device_id !== t.device_id)) {
     state.device = state.devices.find((d) => d.ready && d.platform === t.platform && d.device_id === t.device_id)
       || { ...t, detail: t.device_id };
     state.selected = null;
@@ -202,16 +209,21 @@ async function startJob(route, body, onError) {
   return follow(await currentJob());
 }
 
-async function start(folder) {
+async function start(folder, attach = false) {
   await attempt(
     async () => {
       wait("Checking devices");
       if (typeof folder === "string") await post("/api/adb-folder", { folder });
-      const { devices, wireless, system } = await post("/api/devices");
-      Object.assign(state, { devices, wireless, system, device: null, selected: null, query: "", showLocked: false });
+      const { devices, wireless, system, phone, pending, page, warning } = await post("/api/devices");
+      const device = phone ? devices.find((item) => item.ready) : null;
+      Object.assign(state, { devices, wireless, system, phone, device, selected: null, query: "", showLocked: false });
       const job = await currentJob();
+      if (device && !job?.running) {
+        if (pending) return androidStep();
+        if (attach && page) return show("android", { page });
+      }
       if (job && (job.running || job.job_id !== sessionStorage.getItem(DONE))) return follow(job);
-      return show("device");
+      return show("device", { error: warning || "" });
     },
     (error) => show("device", { device: null, error }),
   );
@@ -299,14 +311,20 @@ const actions = {
       },
     ),
 
-  restore: (ids) =>
-    attempt(
+  restore: (ids) => {
+    const restore = () => attempt(
       () => {
         wait("Starting the restore");
-        return startJob("/api/restore", { ...target(), ids }, (error) => openHistory(error));
+        return startJob("/api/restore", { ...target(), ids, confirmed: true }, (error) => openHistory(error));
       },
       (error) => show("device", { device: null, error }),
-    ),
+    );
+    if (!state.phone) return restore();
+    show("confirmChange", { change: {
+      title: ids.length === 1 ? "Restore this app?" : "Restore these apps?",
+      details: ids, label: "Restore", confirm: restore, cancel: () => show("history"),
+    } });
+  },
 
   done: () => {
     sessionStorage.setItem(DONE, state.job.job_id);
@@ -330,13 +348,21 @@ async function openAds(error = "") {
 
 function mutateAds(route, options) {
   if (state.screen !== "ads") return;
-  return attempt(async () => {
+  const apply = () => attempt(async () => {
     wait("Updating ad settings");
-    const ads = await post(route, { ...target(), ...options }, 0);
+    const ads = await post(route, { ...target(), ...options, confirmed: true }, 0);
     show("ads", { ads });
   }, async (error) => {
     await attempt(() => openAds(error), (refreshError) => show("ads", { error: `${error} ${refreshError}` }));
   });
+  if (!state.phone) return apply();
+  const undo = route === "/api/ads/restore";
+  show("confirmChange", { change: {
+    title: undo ? "Restore Private DNS?" : "Change Private DNS?",
+    details: [undo ? "Put back the Private DNS settings saved for this phone."
+      : `This phone will send DNS queries to ${options.server}.`],
+    label: undo ? "Restore" : "Apply", confirm: apply, cancel: () => show("ads"),
+  } });
 }
 
 const leaveResults = () => {
@@ -431,5 +457,5 @@ if (sessionStorage.getItem("debloat-theme") === "dark") find("theme").click();
 draw();
 attempt(async () => {
   await signIn();
-  await start();
+  await start(undefined, true);
 }, () => close());

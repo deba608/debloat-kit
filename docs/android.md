@@ -8,6 +8,16 @@ This guide takes you from a stock Android phone with no tools installed to a rev
 
 If you only read one section, read [Safety rules](#safety-rules) and [The five commands in order](#the-five-commands-in-order).
 
+## Phone app
+
+On Android 11 or newer, Debloat Kit can run on the phone through Shizuku. Use the phone's main owner profile.
+
+1. Install Shizuku and follow its Wireless debugging pairing instructions. Open Shizuku and check that the service is running. [Shizuku setup guide](https://shizuku.rikka.app/guide/setup/)
+2. Open the Debloat Kit release on the phone and select the file ending in `-android.apk`. If Android asks, allow your browser or file manager to install unknown apps. You can switch that permission off after installation. [GitHub releases](https://github.com/deba608/debloat-kit/releases)
+3. Open Debloat Kit and grant its Shizuku permission. In **Apps**, review the selected packages before applying. Debloat Kit protects itself and Shizuku from removal.
+4. When you choose to restart, start Shizuku again after the phone boots and reopen Debloat Kit. Test calls, messages and any apps you rely on before answering the health question. If something is wrong, choose undo.
+5. Use **History** to restore a removed package. Clearing Debloat Kit's storage or uninstalling the APK deletes its history and pending check. Restore anything you need first. Private DNS has its own undo in **Block ads**.
+
 ## Android in the browser
 
 Start this checkout with `python -m debloat ui` or open the [Windows, macOS or Linux app](download.md). Choose **Devices**. Until a phone is ready, the page shows **Connect your Android phone**: three steps that tick themselves off as the computer sees progress, and the page checks again every few seconds, so plugging in the phone or tapping **Allow** on it needs no click here.

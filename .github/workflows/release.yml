@@ -153,8 +153,63 @@ jobs:
           overwrite: true
           retention-days: 14
 
+  android:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      TAG: ${{ needs.prepare.outputs.tag }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.11"
+      - name: Prepare version and assemble release
+        env:
+          BUMP: ${{ inputs.bump || 'patch' }}
+          DAY: ${{ needs.prepare.outputs.day }}
+          LATEST: ${{ needs.prepare.outputs.latest }}
+        run: |
+          python tools/release.py "$BUMP" "$DAY" "$LATEST"
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          cd android
+          ./gradlew --no-daemon assembleRelease
+      - name: Sign and verify release APK
+        if: github.event_name == 'workflow_dispatch' && !inputs.dry_run
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE:?Missing keystore}" "${STORE_PASSWORD:?Missing store password}" "${KEY_ALIAS:?Missing key alias}" "${KEY_PASSWORD:?Missing key password}"
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE" | base64 --decode > "$key"
+          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$signer" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD "$apk"
+          "$signer" verify --verbose "$apk"
+      - name: Package APK and checksum
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk "dist/DebloatKit-$TAG-android.apk"
+          cd dist
+          sha256sum "DebloatKit-$TAG-android.apk" > "DebloatKit-$TAG-android.apk.sha256"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: Android-${{ needs.prepare.outputs.tag }}
+          path: dist/*-android.apk*
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+
   preview:
-    needs: [prepare, verify, macos]
+    needs: [prepare, verify, macos, android]
     if: github.event_name == 'pull_request' || inputs.dry_run
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -176,7 +231,7 @@ jobs:
         run: bash tools/publish.sh preview
 
   publish:
-    needs: [prepare, verify, macos]
+    needs: [prepare, verify, macos, android]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.dry_run
     runs-on: ubuntu-24.04
     timeout-minutes: 10

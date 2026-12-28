@@ -1,0 +1,56 @@
+plugins {
+    id("com.android.application")
+    id("com.chaquo.python")
+}
+
+val metadata = rootProject.file("../pyproject.toml").readText()
+val release = requireNotNull(Regex("""(?m)^version = "(\d+)\.(\d+)\.(\d+)"\s*$""").find(metadata))
+val (major, minor, patch) = release.destructured
+require(minor.toInt() < 100 && patch.toInt() < 100)
+
+android {
+    namespace = "io.github.deba608.debloatkit"
+    compileSdk = 37
+    defaultConfig {
+        applicationId = "io.github.deba608.debloatkit"
+        minSdk = 30
+        targetSdk = 37
+        versionName = "$major.$minor.$patch"
+        versionCode = major.toInt() * 10000 + minor.toInt() * 100 + patch.toInt()
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+    }
+    buildFeatures { aidl = true }
+}
+
+val catalogDirectory = layout.buildDirectory.dir("generated/catalog")
+val bundleCatalog = tasks.register<Exec>("bundleCatalog") {
+    workingDir(rootProject.file(".."))
+    inputs.files("../../../unused").setFrom(
+        rootProject.file("../debloat/android/policy.py"),
+        rootProject.file("../tools/bundle_uad.py"),
+    )
+    outputs.dir(catalogDirectory)
+    commandLine("python", "-m", "tools.bundle_uad", catalogDirectory.get().asFile.absolutePath)
+}
+
+val pythonSources = tasks.register<Sync>("syncPythonSources") {
+    from(rootProject.file("../debloat")) {
+        into("debloat")
+        exclude("**/__pycache__/**", "**/*.pyc")
+    }
+    from(bundleCatalog) { into("debloat/data") }
+    into(layout.buildDirectory.dir("generated/python"))
+}
+
+chaquopy {
+    defaultConfig {
+        version = "3.11"
+        extractPackages("debloat")
+    }
+    sourceSets.getByName("main") { srcDir(pythonSources) }
+}
+
+dependencies {
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
+}

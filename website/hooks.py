@@ -39,6 +39,8 @@ def version():
 
 def on_config(config):
     config.extra["version"] = version()
+    # The last desktop-only release has no APK download.
+    config.extra["android_apk"] = tuple(map(int, config.extra["version"].split("."))) > (2, 0, 4)
     config.extra["repo"] = REPO
     config.extra["bloat"] = bloat_names()
     # GitHub Pages caches files for 10 minutes; a content hash in the URL makes browsers fetch new versions.

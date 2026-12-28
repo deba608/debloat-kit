@@ -17,6 +17,7 @@ git commit -m "chore: release $TAG"
 exe="DebloatKit-$TAG.exe"
 linux="DebloatKit-$TAG-linux-x86_64"
 mac="DebloatKit-$TAG-macos-arm64"
+apk="DebloatKit-$TAG-android.apk"
 check_digest() {
   local digest
   digest=$(sha256sum "dist/$1" | cut -d' ' -f1)
@@ -26,6 +27,7 @@ check_digest() {
 digest=$(check_digest "$exe")
 linux_digest=$(check_digest "$linux")
 mac_digest=$(check_digest "$mac")
+apk_digest=$(check_digest "$apk")
 notes="$RUNNER_TEMP/notes.md"
 # "What's new" is this version's CHANGELOG section, written for people rather than commit titles.
 changes=$(awk -v head="## [${TAG#v}]" 'index($0, head) == 1 { found = 1; next } found && /^## \[/ { exit } found' CHANGELOG.md |
@@ -46,6 +48,10 @@ base="https://github.com/$GITHUB_REPOSITORY"
 | [$linux.sha256]($base/releases/download/$TAG/$linux.sha256) | Checksum for the Linux app. |
 | [**$mac**]($base/releases/download/$TAG/$mac) | The app for Macs with Apple silicon. Android phones only. |
 | [$mac.sha256]($base/releases/download/$TAG/$mac.sha256) | Checksum for the macOS app. |
+| [**$apk**]($base/releases/download/$TAG/$apk) | Android 11 or newer, with Shizuku. |
+| [$apk.sha256]($base/releases/download/$TAG/$apk.sha256) | Checksum for the Android app. |
+
+**SHA-256 (Android)** \`$apk_digest\`
 
 **SHA-256 (Windows)** \`$digest\`
 
@@ -113,22 +119,22 @@ if ! gh release view "$TAG" --json body,isDraft > "$RUNNER_TEMP/release.json" 2>
     --notes-file "$notes" --generate-notes --notes-start-tag "$LATEST"
   gh release view "$TAG" --json body,isDraft > "$RUNNER_TEMP/release.json"
 fi
-jq -e --arg marker "$marker" --arg digest "$digest" --arg linux_digest "$linux_digest" --arg mac_digest "$mac_digest" \
-  '(.body | contains($marker)) and (.body | contains($digest)) and (.body | contains($linux_digest)) and (.body | contains($mac_digest))' "$RUNNER_TEMP/release.json" >/dev/null ||
+jq -e --arg marker "$marker" --arg digest "$digest" --arg linux_digest "$linux_digest" --arg mac_digest "$mac_digest" --arg apk_digest "$apk_digest" \
+  '(.body | contains($marker)) and (.body | contains($digest)) and (.body | contains($linux_digest)) and (.body | contains($mac_digest)) and (.body | contains($apk_digest))' "$RUNNER_TEMP/release.json" >/dev/null ||
   fail "Existing release belongs to another run or a different build"
 
 verify_downloads() {
   local folder
   folder=$(mktemp -d)
   gh release download "$TAG" --dir "$folder" --pattern "$exe" --pattern "$exe.sha256" \
-    --pattern "$linux" --pattern "$linux.sha256" --pattern "$mac" --pattern "$mac.sha256"
-  for file in "$exe" "$exe.sha256" "$linux" "$linux.sha256" "$mac" "$mac.sha256"; do
+    --pattern "$linux" --pattern "$linux.sha256" --pattern "$mac" --pattern "$mac.sha256" --pattern "$apk" --pattern "$apk.sha256"
+  for file in "$exe" "$exe.sha256" "$linux" "$linux.sha256" "$mac" "$mac.sha256" "$apk" "$apk.sha256"; do
     cmp "dist/$file" "$folder/$file"
   done
 }
 
 if jq -e .isDraft "$RUNNER_TEMP/release.json" >/dev/null; then
-  gh release upload "$TAG" "dist/$exe" "dist/$exe.sha256" "dist/$linux" "dist/$linux.sha256" "dist/$mac" "dist/$mac.sha256" --clobber
+  gh release upload "$TAG" "dist/$exe" "dist/$exe.sha256" "dist/$linux" "dist/$linux.sha256" "dist/$mac" "dist/$mac.sha256" "dist/$apk" "dist/$apk.sha256" --clobber
   verify_downloads
   gh release edit "$TAG" --draft=false --latest
 fi

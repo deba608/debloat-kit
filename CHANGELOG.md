@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Android phone app for Android 11 and newer. Use Shizuku to review and remove apps, restore them from History, and manage Private DNS on the phone.
+
 ## [2.0.4] - 2026-12-28
 
 ### Added

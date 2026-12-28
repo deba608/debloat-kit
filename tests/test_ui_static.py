@@ -11,6 +11,11 @@ TEXT = {path.relative_to(STATIC).as_posix(): path.read_text(encoding="utf-8") fo
 
 
 class StaticTests(unittest.TestCase):
+    def test_phone_page_uses_local_device_and_history_notice(self):
+        self.assertIn("state.phone", TEXT["js/main.js"])
+        self.assertIn("This phone", TEXT["js/views.js"])
+        self.assertIn("state.history.note", TEXT["js/views.js"])
+
     def test_no_html_injection(self):
         for name, text in TEXT.items():
             for banned in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "DOMParser"):

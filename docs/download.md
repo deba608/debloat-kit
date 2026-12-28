@@ -1,9 +1,13 @@
 ---
-title: Download Debloat Kit for Windows, macOS and Linux
+title: Download Debloat Kit for Android, Windows, macOS and Linux
 template: download.html
 hide:
   - navigation
 ---
+
+## Install on Android
+
+Choose the Android APK for an Android 11 or newer phone. Start Shizuku with Wireless debugging, install the APK and grant Debloat Kit permission. [Phone setup instructions](android.md#phone-app)
 
 ## Check and open on Windows
 

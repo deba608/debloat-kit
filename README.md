@@ -71,6 +71,8 @@
 
 ### Download
 
+For Android 11 or newer, the phone APK uses Shizuku. See the [phone setup and restore instructions](docs/android.md#phone-app).
+
 | System | App | Checksum | Needs |
 | --- | --- | --- | --- |
 | **Windows** | [DebloatKit-v2.0.4.exe](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.0.4.exe) | [.sha256](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.0.4.exe.sha256) | Windows 10 or 11, 64-bit |

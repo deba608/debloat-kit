@@ -24,7 +24,16 @@
         <span class="dk-get__detail">64-bit, glibc 2.39 or newer</span>
       </span>
     </a>
+    {% if config.extra.android_apk %}
+    <a class="dk-get__option" data-os="android" href="{{ base }}-android.apk">
+      <span class="dk-get__icon">{% include ".icons/fontawesome/brands/android.svg" %}</span>
+      <span class="dk-get__text">
+        <span class="dk-get__name">Download for Android</span>
+        <span class="dk-get__detail">Android 11 or newer, with Shizuku</span>
+      </span>
+    </a>
+    {% endif %}
   </div>
-  <p class="dk-get__note" data-dk-for="phone" hidden>Debloat Kit runs on a computer. Download it on a Windows, Mac or Linux computer, then connect this phone with a USB cable.</p>
+  <p class="dk-get__note" data-dk-for="phone" hidden>Choose a Windows, Mac or Linux computer to manage a connected Android phone.</p>
 </div>
 {% endmacro %}

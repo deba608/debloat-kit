@@ -172,7 +172,7 @@ export function loading(state) {
       h("div", { class: "loader", role: "status", "aria-live": "polite" },
         h("span", { class: "spinner", "aria-hidden": "true" }),
         h("h1", { tabindex: "-1" }, state.loading),
-        h("p", {}, state.device?.platform === "android" ? "This can take up to a minute. Keep the phone connected." : "This can take up to a minute."),
+        h("p", {}, !state.phone && state.device?.platform === "android" ? "This can take up to a minute. Keep the phone connected." : "This can take up to a minute."),
         h("div", { class: "loader-bar", "aria-hidden": "true" }, h("span", {}))),
       h("div", { class: "skeleton", "aria-hidden": "true" }, ...[0, 1, 2, 3].map(() => h("span", {}))),
     ],
@@ -333,6 +333,16 @@ function wirelessHelp(state, actions, found, standalone = false) {
 }
 
 export function device(state, actions) {
+  if (state.phone) {
+    const item = state.devices[0];
+    return {
+      view: [intro("This phone", item?.detail), errorNote(state),
+        item?.problem ? note("Phone unavailable", item.problem) : ""],
+      bar: [h("div", { class: "actions" }, item?.ready
+        ? button("Review apps", () => actions.choose(item), "main")
+        : button("Check again", actions.start))],
+    };
+  }
   const phoneReady = state.devices.some((item) => item.platform === "android" && item.ready);
   const adbReady = !state.devices.some((item) => item.stage === "adb-missing");
   const PHONE_STATUS = { "adb-missing": "Setup needed", "no-phone": "Not connected", unauthorized: "Waiting for you", offline: "Offline" };
@@ -633,6 +643,7 @@ export function history(state, actions) {
       ? intro("History", "Apps that Debloat Kit removed from this device.")
       : intro("Nothing removed yet", "Apps you remove will be listed here, so you can bring them back."),
     errorNote(state),
+    state.history.note ? h("p", { class: "quiet" }, state.history.note) : "",
     warning ? note("Restore is not available.", warning, true) : "",
     sections,
   ];
@@ -643,6 +654,14 @@ export function history(state, actions) {
       h("p", { class: "count" }, `${plural(restorable.length)} available for restore`),
       h("div", { class: "actions" }, button(`Restore all ${restorable.length}`, () => actions.restore(restorable), "main")),
     ],
+  };
+}
+
+export function confirmChange({ change }) {
+  return {
+    view: [intro(change.title), h("ul", { class: "plain-list" }, change.details.map((text) => h("li", {}, text)))],
+    bar: [h("div", { class: "actions" }, button("Cancel", change.cancel),
+      button(change.label, change.confirm, "main"))],
   };
 }
 
@@ -680,7 +699,7 @@ function guideText(text) {
 }
 
 // A step is issued once by the server. Never persist Android choices across reviews.
-export function android({ page }, actions) {
+export function android({ page, phone }, actions) {
   const titles = { retry: "Check disabled apps", optimize: "Optimize apps", review: "Review Android apps", confirm: "Confirm changes", refused: "Some apps declined changes",
     restart: "Restart your phone", health: "Check your phone", manual: "Finish in Settings",
     report: "Your Android report", done: "Session ended" };
@@ -950,7 +969,7 @@ export function android({ page }, actions) {
     view.push(h("section", { class: "group" }, h("h2", {}, `What changed (${ok.length})`),
       ok.length ? h("ul", { class: "lines" }, ok.map(changeRow)) : h("p", { class: "quiet" }, "Nothing was changed this time.")));
     view.push(h("details", { class: "panel options" }, h("summary", {}, h("span", {}, "Full report and tips")),
-      h("p", { class: "quiet" }, `Saved in ${page.folder}`), prose(page.text)));
+      page.folder && !phone ? h("p", { class: "quiet" }, `Saved in ${page.folder}`) : "", prose(page.text)));
     bar.push(h("p", { class: "count" }, page.remaining ? `${plural(page.remaining)} left you could review` : ""),
       h("div", { class: "actions" }, button("Finish", () => actions.answer("no")),
         page.remaining ? button("Review more apps", () => actions.answer("yes"), "main") : ""));
@@ -967,7 +986,7 @@ export function android({ page }, actions) {
       line("gone", "-", item.downloaded ? `${item.name} (downloaded)` : item.name, item.package, action(item.action)))));
     const notes = [...page.notes, page.downloaded ? "Downloaded apps cannot be restored by undo. Reinstall them from Play Store." : ""].filter(Boolean);
     if (notes.length) view.push(h("ul", { class: "plain-list" }, notes.map((text) => h("li", {}, text))));
-    view.push(h("p", { class: "quiet" }, "Keep the phone unlocked and connected."));
+    view.push(h("p", { class: "quiet" }, phone ? "Keep the phone unlocked." : "Keep the phone unlocked and connected."));
     const choices = page.choices;
     if (!choices.includes("delete data")) return { view, bar: [h("div", { class: "actions" }, button("Cancel", () => actions.answer("cancel")), button("Apply", () => actions.answer("apply"), "main"))] };
     const removeData = h("input", { type: "checkbox" });
@@ -1031,7 +1050,7 @@ export function android({ page }, actions) {
     view.push(answer);
     bar.push(button("Leave unchanged", () => actions.answer("none")), button("Continue", () => actions.answer(answer.value), "main"));
   }
-  if (page.kind === "done") bar.push(button("Devices", actions.start, "main"));
+  if (page.kind === "done") bar.push(button(phone ? "This phone" : "Devices", actions.start, "main"));
   bar.push(...choiceButtons());
   return { view, bar: bar.length ? [h("div", { class: "actions" }, bar)] : undefined };
 }

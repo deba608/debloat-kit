@@ -7,6 +7,18 @@ from tools.release import bump_version, prepare, FILES
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_android_asset_reaches_publish_and_verification(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        for job in ("preview", "publish"):
+            self.assertRegex(workflow, rf"  {job}:\s+needs: \[[^\]]*android")
+        publish = (root / "tools/publish.sh").read_text(encoding="utf-8")
+        self.assertIn('apk="DebloatKit-$TAG-android.apk"', publish)
+        self.assertIn('check_digest "$apk"', publish)
+        self.assertIn('[$apk.sha256]', publish)
+        self.assertIn('--pattern "$apk" --pattern "$apk.sha256"', publish)
+        self.assertIn('"dist/$apk" "dist/$apk.sha256"', publish)
+
     def test_bumps_reset_lower_components(self):
         for part, expected in [("major", "2.0.0"), ("minor", "1.10.0"), ("patch", "1.9.11")]:
             self.assertEqual(bump_version("1.9.10", part), expected)

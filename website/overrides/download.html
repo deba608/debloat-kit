@@ -11,10 +11,10 @@
     "@type": "SoftwareApplication",
     "name": "Debloat Kit",
     "applicationCategory": "UtilitiesApplication",
-    "operatingSystem": "Windows 10, Windows 11, macOS, Linux",
+    "operatingSystem": "Windows 10, Windows 11, macOS, Linux{% if config.extra.android_apk %}, Android{% endif %}",
     "softwareVersion": "{{ v }}",
     "url": "{{ page.canonical_url }}",
-    "downloadUrl": ["{{ base }}.exe", "{{ base }}-macos-arm64", "{{ base }}-linux-x86_64"],
+    "downloadUrl": ["{{ base }}.exe", "{{ base }}-macos-arm64", "{{ base }}-linux-x86_64"{% if config.extra.android_apk %}, "{{ base }}-android.apk"{% endif %}],
     "license": "https://opensource.org/licenses/MIT",
     "isAccessibleForFree": true,
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
@@ -29,7 +29,7 @@
         <div>
           <div class="dk-platform__title">
             <h2 id="dk-platform-{{ os }}">{{ name }}</h2>
-            <span class="dk-platform__yours">This computer</span>
+            <span class="dk-platform__yours">This device</span>
           </div>
           <p class="dk-platform__needs">{{ needs }}</p>
         </div>
@@ -44,16 +44,17 @@
 
 {% block content %}
   <h1>Download Debloat Kit</h1>
-  <p class="dk-download-lead">One file, nothing to install. Start it and a page opens in your browser, where you choose this computer or a connected Android phone.</p>
+  <p class="dk-download-lead">Choose the app for your device. On a computer, Debloat Kit opens in your browser. On Android, the APK works with Shizuku.</p>
 
   <div class="dk-get dk-platforms" data-dk-get>
     {{ card("windows", "Windows", "windows", "Windows 10 or 11, 64-bit", ".exe", "check-and-open-on-windows") }}
     {{ card("mac", "macOS", "apple", "Apple silicon (M1 or newer)", "-macos-arm64", "check-and-open-on-macos") }}
     {{ card("linux", "Linux", "linux", "64-bit, glibc 2.39 or newer", "-linux-x86_64", "check-and-open-on-linux") }}
-    <p class="dk-get__note" data-dk-for="phone" hidden>Debloat Kit runs on a computer. Open this page on a Windows, Mac or Linux computer, then connect this phone with a USB cable.</p>
+    {% if config.extra.android_apk %}{{ card("android", "Android", "android", "Android 11 or newer, with Shizuku", "-android.apk", "install-on-android") }}{% endif %}
+    <p class="dk-get__note" data-dk-for="phone" hidden>Choose a Windows, Mac or Linux computer to manage a connected Android phone.</p>
   </div>
 
-  <p class="dk-download-release">Version {{ v }}. <a href="{{ config.extra.repo }}/releases/tag/v{{ v }}">Release notes</a> and <a href="{{ config.extra.repo }}/releases">earlier versions</a> are on GitHub. On an Intel Mac or older Linux, <a href="#intel-macs-and-older-linux">install from source</a>. To clean a phone you also need <a href="#adb-for-android-phones">ADB</a>; the app can install it for you.</p>
+  <p class="dk-download-release">Version {{ v }}. <a href="{{ config.extra.repo }}/releases/tag/v{{ v }}">Release notes</a> and <a href="{{ config.extra.repo }}/releases">earlier versions</a> are on GitHub. On an Intel Mac or older Linux, <a href="#intel-macs-and-older-linux">install from source</a>. To clean a phone from a computer you also need <a href="#adb-for-android-phones">ADB</a>; the app can install it for you.</p>
 
   {{ page.content }}
 {% endblock %}

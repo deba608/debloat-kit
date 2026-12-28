@@ -1,0 +1,45 @@
+name: Android APK
+
+on:
+  push:
+    paths: ["android/**", "debloat/**", "pyproject.toml", ".github/workflows/android.yml"]
+  pull_request:
+    paths: ["android/**", "debloat/**", "pyproject.toml", ".github/workflows/android.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  debug:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.11"
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          ./gradlew --no-daemon assembleDebug
+      - name: Check bundled engine and catalog
+        run: |
+          python - <<'PY'
+          from io import BytesIO
+          from zipfile import ZipFile
+          with ZipFile("android/app/build/outputs/apk/debug/app-debug.apk") as apk:
+              with ZipFile(BytesIO(apk.read("assets/chaquopy/app.imy"))) as package:
+                  for name in ("debloat/data/android_packages.json", "debloat/ui/static/index.html"):
+                      assert name in package.namelist(), name
+              for abi in ("arm64-v8a", "armeabi-v7a"):
+                  assert any(name.startswith(f"lib/{abi}/libpython") for name in apk.namelist()), abi
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: DebloatKit-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
