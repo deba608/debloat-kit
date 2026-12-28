@@ -70,24 +70,25 @@ Shizuku stops when the phone restarts. Open Shizuku and tap **Start**, with no n
 ### Remove apps
 
 <figure class="dk-shot dk-shot--phone" markdown>
-![The Apps review in the Android app: tips, a search box, filters and a Review 1 change button](assets/screenshot-phone-apps.png){ width="390" }
+![The Apps review in the Android app: tips, a search box, filters and a Continue with 1 app button](assets/screenshot-phone-apps.png){ width="390" }
 </figure>
 
 1. Choose **Review apps**. Only lock-screen feeds, ads and stores start selected. Every app shows a rating and a reason, and core system apps, Debloat Kit and Shizuku are never offered.
-2. Choose **Review 1 change** (the button counts your selection), check the list, then **Apply and keep data**. **Delete data and apply** also deletes app data and cache, which undo cannot bring back.
-3. Debloat Kit asks before it restarts the phone:
+2. Choose **Continue with 1 app** (the button counts your selection). Nothing is removed yet.
+3. Debloat Kit asks **Remove 1 app?** and lists the apps. **Remove, keep data** removes them now. Ticking **Also delete app data and cache** changes the button to **Remove and delete data**: undo cannot bring that data back.
+4. The apps are removed. Debloat Kit then asks before it restarts the phone:
 
 <figure class="dk-shot dk-shot--phone" markdown>
-![The restart question in the Android app, with Restart now, Review more apps first and Stop here buttons](assets/screenshot-phone-restart.png){ width="390" }
+![The restart question in the Android app, with Restart now, Remove more apps first and Restart later buttons](assets/screenshot-phone-restart.png){ width="390" }
 </figure>
 
 - **Restart now** saves the check, then restarts the phone. Debloat Kit closes during the restart.
-- **Review more apps first** removes another group before one restart covers them all.
-- **Stop here** keeps the changes and saves the check for later.
+- **Remove more apps first** removes another group before one restart covers them all.
+- **Restart later** keeps the apps removed and saves the check. Restart when you can.
 
 ### After the restart
 
-Start Shizuku again (it stops at every restart) and open Debloat Kit. It asks **Check your phone** before anything else. Test calls, messages, the camera and any apps you rely on, then choose:
+Start Shizuku again (it stops at every restart) and open Debloat Kit. It asks **Check your phone** before anything else. If the phone has not restarted yet, it first offers **Restart now** or **Check without restarting**. Test calls, messages, the camera and any apps you rely on, then choose:
 
 - **Everything works** to finish the round.
 - **Undo this round** to put back every app removed since the last restart. Then restart the phone yourself.
@@ -115,7 +116,7 @@ Start this checkout with `python -m debloat ui` or open the [Windows, macOS or L
 
 **Save folder and check** stores the path in `~/.debloat-kit/settings.json` (or under `DEBLOAT_HOME`). Both interfaces check the `ADB` environment variable first, then the saved folder, then `PATH`. Clear an outdated override before trying again.
 
-Enable USB debugging, connect with a data cable, unlock the phone and approve this computer. Select **Check again**. If multiple phones have identical labels, disconnect the others before choosing **Use phone**. Only Group A starts selected. Other apps may be your own installations and may require a fresh download. Choose **Review changes**. **Apply and keep data** is the default. **Delete data and apply** permanently deletes app data and cache for the selected uninstalls. The choice resets every round.
+Enable USB debugging, connect with a data cable, unlock the phone and approve this computer. Select **Check again**. If multiple phones have identical labels, disconnect the others before choosing **Use phone**. Only Group A starts selected. Other apps may be your own installations and may require a fresh download. Choose **Continue**. **Remove, keep data** is the default. **Remove and delete data** permanently deletes app data and cache for the selected uninstalls. The choice resets every round.
 
 Keep the phone connected. If interrupted, reconnect the same phone and check **History**. Restart after removal, test calls and messages and turn off USB debugging when finished.
 

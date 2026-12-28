@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Clearer Android wording: **Continue with 1 app**, then **Remove 1 app?** with **Remove, keep data** or **Remove and delete data**. At the restart step, **Remove more apps first** and **Restart later**. Apps are removed when you confirm, not when you choose them.
+
 ## [2.1.1] - 2026-12-28
 
 See the [release notes](https://github.com/deba608/debloat-kit/releases/tag/v2.1.1).
