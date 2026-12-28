@@ -31,9 +31,14 @@ jobs:
           from io import BytesIO
           from zipfile import ZipFile
           with ZipFile("android/app/build/outputs/apk/debug/app-debug.apk") as apk:
+              assets = [name for name in apk.namelist() if name.startswith("assets/chaquopy/")]
+              print("\n".join(assets))
               with ZipFile(BytesIO(apk.read("assets/chaquopy/app.imy"))) as package:
-                  for name in ("debloat/data/android_packages.json", "debloat/ui/static/index.html"):
-                      assert name in package.namelist(), name
+                  names = package.namelist()
+                  print("\n".join(name for name in names if "data/" in name or "static/" in name))
+                  for name in ("debloat/data/android_packages.json", "debloat/data/uad_lists.json",
+                               "debloat/ui/static/index.html"):
+                      assert name in names, name
               for abi in ("arm64-v8a", "armeabi-v7a"):
                   assert any(name.startswith(f"lib/{abi}/libpython") for name in apk.namelist()), abi
           PY
