@@ -9,6 +9,8 @@ hide:
 
 Choose the Android APK for an Android 11 or newer phone. Start Shizuku with Wireless debugging, install the APK and grant Debloat Kit permission. [Phone setup instructions](android.md#phone-app)
 
+Shizuku will not pair, start or allow? On OPPO, realme and OnePlus, turn on **Disable permission monitoring**. On Xiaomi, Redmi and POCO, turn on **USB debugging (Security settings)**. Both are in Developer options. Then restart Shizuku. [All Shizuku fixes](android.md#if-shizuku-will-not-start-or-allow)
+
 ## Check and open on Windows
 
 ### 1. Check the download

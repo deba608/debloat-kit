@@ -27,6 +27,46 @@ Debloat Kit opens on a setup screen until Shizuku is ready. Nothing on the phone
 
 Then the app opens the same four areas as the computer app: **This phone**, **Apps**, **History** and **Block ads**.
 
+### If Shizuku will not start or allow
+
+Set these once. Each problem shows on a Shizuku screen, not in Debloat Kit.
+
+**Before pairing**
+
+Open Shizuku's **App info**, then set **Battery** to **No restrictions**. Also allow its notifications. Some phones cut off a hidden app's network, which stops pairing. The pairing code is typed into Shizuku's notification.
+
+**Pairing: tap the words, not the switch**
+
+In **Developer options**, tap the words **Wireless debugging** to open its page. Only turning on the switch is not enough. Then tap **Pair device with pairing code**. Type the 6-digit code into Shizuku's notification. The code expires quickly. If it fails, ask for a new one.
+
+**Start fails with `SSLProtocolException` or `CERTIFICATE_UNKNOWN`**
+
+The phone no longer trusts the old pairing. To pair again:
+
+1. In **Wireless debugging**, under **Paired devices**, forget the Shizuku entry.
+2. Turn Wireless debugging off and on again.
+3. In Shizuku, tap **Pair** and enter a new code.
+4. Tap **Start**.
+
+**"The permission of adb is limited" when you tap Allow**
+
+The phone maker limits what ADB may do. Turn on the setting for your phone in **Developer options**:
+
+| Phone | Setting to turn on |
+|---|---|
+| OPPO, realme, OnePlus (ColorOS) | **Disable permission monitoring** |
+| Xiaomi, Redmi, POCO (MIUI, HyperOS) | **USB debugging (Security settings)** and **Install via USB**. These may ask you to sign in to a Mi account and insert a SIM card. |
+
+Then, in Shizuku, tap **Stop** and **Start** again: the new rights apply only after a restart. Then open Debloat Kit and tap **Allow**. Shizuku's [guide for these phones](https://shizuku.rikka.app/guide/setup/) has more.
+
+**"Start Shizuku without root"**
+
+Shizuku was started with root. Debloat Kit uses only the rights a computer gets over USB debugging, so it needs Shizuku started with **Wireless debugging**. In Shizuku, stop it and start it again with **Start via Wireless debugging**.
+
+**After every phone restart**
+
+Shizuku stops when the phone restarts. Open Shizuku and tap **Start**, with no new pairing needed. Then open Debloat Kit.
+
 ### Remove apps
 
 <figure class="dk-shot dk-shot--phone" markdown>
