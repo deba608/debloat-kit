@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.0.3] - 2026-12-28
+
 ### Added
 
 - macOS app for Apple silicon (`DebloatKit-vX.Y.Z-macos-arm64`) in each release, built and self-tested on a GitHub macOS runner. It works with Android phones.
@@ -260,7 +262,8 @@ First public release. One command-line tool and one workflow for **Android phone
 - Matching is by package/app ID, so a catalog app installed by the user (for example Spotify or Netflix) can appear in a plan; review plans and use `--exclude`.
 - Debloat Kit is not on PyPI; install it from the repository.
 
-[Unreleased]: https://github.com/deba608/debloat-kit/compare/v2.0.2...HEAD
+[Unreleased]: https://github.com/deba608/debloat-kit/compare/v2.0.3...HEAD
+[2.0.3]: https://github.com/deba608/debloat-kit/compare/v2.0.2...v2.0.3
 [2.0.2]: https://github.com/deba608/debloat-kit/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/deba608/debloat-kit/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/deba608/debloat-kit/compare/v1.9.0...v2.0.0
