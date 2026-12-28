@@ -151,6 +151,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      actions: write  # start the Website workflow; pushes made with this token start none
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -168,3 +169,9 @@ jobs:
           LATEST: ${{ needs.prepare.outputs.latest }}
           TAG: ${{ needs.prepare.outputs.tag }}
         run: bash tools/publish.sh publish
+      - name: Deploy the website with the new download links
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+          echo "Started the Website workflow for ${{ needs.prepare.outputs.tag }}." >> "$GITHUB_STEP_SUMMARY"
