@@ -15,7 +15,7 @@
 - Android 11 and newer only: `minSdk 30`. ABIs `arm64-v8a` and `armeabi-v7a`.
 - Application ID `io.github.deba608.debloatkit`, app name "Debloat Kit".
 - `versionName` = `version` in `pyproject.toml`.
-- No third-party Python packages. Chaquopy Python version pinned (3.12 unless the builder finds a reason).
+- No third-party Python packages. Chaquopy Python version pinned (3.11, the newest Chaquopy runtime supporting armeabi-v7a).
 - The app makes no network calls of its own. The `INTERNET` permission exists only so the WebView can reach `127.0.0.1`; cleartext is allowed for `127.0.0.1` only; any other URL opens in the phone's browser.
 - Desktop behavior does not change. Every existing test keeps passing: `python -m unittest discover -s tests -t .`
 - Commit straight to `main`, one commit per task, by path. Never stage the user's unrelated changes (`debloat/ui/api.py` and `tests/test_ui_api.py` may already be modified: commit only the hunks this plan adds, or ask the user first). No AI attribution in commits.
@@ -118,7 +118,7 @@
   - Constants: `PHONE_RESTART` (restart prompt text), `RESTARTING = "Restarting the phone. After it starts, start Shizuku and open Debloat Kit to finish the check."`, `PHONE_DONE = "When you are finished, you can stop Shizuku."`, `PHONE_LATER = "Changes stay. The check waits: restart the phone when you can, then open Debloat Kit."`, `REBOOT_FAILED = "The phone did not restart. Restart it yourself, then open Debloat Kit to finish the check."`
 
 Phone behavior (desktop unchanged):
-- Right after `actions.apply(...)` succeeds, before the `restart` prompt is yielded: `pending.save(...)` with every round since the last restart.
+- Checkpoint successful actions during apply and preserve outstanding undo data after partial recovery. Before the `restart` prompt is yielded: `pending.save(...)` with every round since the last restart.
 - `restart` prompt text: `PHONE_RESTART` ("Restart your phone now to finish? Debloat Kit closes during the restart. After it, start Shizuku and open Debloat Kit."), same choices `restart`, `more`, `stop`; no folder or rollback-file text.
 - `restart`: `adb.reboot()`, then return `RESTARTING`. On `AdbError`, return `REBOOT_FAILED` (pending kept).
 - `more`: as desktop; pending is saved again after the next apply with all rounds.
@@ -193,8 +193,8 @@ Phone behavior (desktop unchanged):
   - `IShellService.exec(String command, long timeoutMs): ShellResult` (parcelable `exitCode`, `stdout`, `stderr`); `ShellService` runs `/system/bin/sh -c command` in the Shizuku UserService process, kills it on timeout.
   - `ShizukuBridge` (Kotlin class passed to Python): `exec(command: String, timeoutMs: Long): ShellResult`, `ready(): Boolean`. Binds the UserService through `Shizuku.bindUserService`; throws `IllegalStateException` when Shizuku is not running or permission is missing.
   - `SetupActivity` (launcher): states "Shizuku not installed" (buttons to Shizuku's GitHub releases and F-Droid pages, opened in the browser), "Shizuku not running" (three steps to start it with Wireless debugging), "Allow Debloat Kit" (permission request). Rechecks in `onResume` and on Shizuku binder listeners. Goes to `MainActivity` when ready.
-  - `MainActivity`: starts Chaquopy, calls `debloat.phone.start` once per process on a background thread, loads the URL in a WebView. `shouldOverrideUrlLoading`: hosts other than `127.0.0.1` open with `Intent.ACTION_VIEW`. Returns to `SetupActivity` when the Shizuku binder dies.
-  - Chaquopy source: `../debloat` copied into the Python source set by a Gradle `Sync` task, excluding `windows/`, `__pycache__/` and `ui/static/*.svg` only if unused.
+  - `MainActivity`: starts Chaquopy, calls `debloat.phone.start` on a background thread when attaching a WebView. Reuse the process-wide server and issue a fresh single-use login URL on reattach, loads the URL in a WebView. `shouldOverrideUrlLoading`: keep only the server's exact origin inside the WebView. Open user-selected external HTTPS links in the browser and block other schemes and remote subresources. Returns to `SetupActivity` when the Shizuku binder dies.
+  - Chaquopy source: `../debloat` copied into the Python source set by a Gradle `Sync` task, excluding `__pycache__/` and bytecode. Include Windows modules imported by the shared API, catalog JSON and all static assets.
   - `versionName` read from `../pyproject.toml`; `versionCode` = major*10000 + minor*100 + patch.
 - `android.yml`: on push and pull request touching `android/**`, `debloat/**`; JDK 17; `./gradlew assembleDebug`; upload the debug APK as an artifact (14 days).
 
