@@ -12,6 +12,8 @@ ANDROID_PROFILES = {**PROFILES, "minimal": PROFILES["safe"]}
 
 # Hard safety net. These are never removed even if a catalog entry or --only asks for it.
 PROTECTED_EXACT = {
+    "io.github.deba608.debloatkit",
+    "moe.shizuku.privileged.api",
     "com.android.systemui",
     "com.android.settings",
     "com.android.phone",

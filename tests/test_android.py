@@ -42,6 +42,12 @@ def proc(stdout="", returncode=0, stderr=""):
 
 
 class AdbParsingTests(unittest.TestCase):
+    def test_phone_app_and_shizuku_are_protected(self):
+        packages = {"io.github.deba608.debloatkit", "moe.shizuku.privileged.api"}
+        self.assertTrue(all(is_protected(package) for package in packages))
+        plan = build_plan([make_entry(p) for p in packages], packages, only=packages)
+        self.assertEqual([row.planned for row in plan], [False, False])
+
     def test_parse_devices(self):
         output = (
             "* daemon not running; starting now at tcp:5037\n"
