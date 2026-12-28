@@ -97,7 +97,7 @@ def numbered(rows):
 def prepare(adb, device, folder, args=None, round_no=1):
     adb.version()
     info = survey(adb, device, folder, round_no)
-    data = load_uad(folder)
+    data = load_uad(folder, offline=phone(adb))
     rows = classify(info, data)
     entries = {e.package: e for e in load_catalog()}
     if args:

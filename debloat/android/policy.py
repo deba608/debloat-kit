@@ -51,13 +51,26 @@ GO_APPS = {
 }
 
 
-def load_uad(folder):
+def _bundled() -> bytes:
+    """The pinned list shipped inside the app, if this build carries one (the Android app does)."""
+    try:
+        return (files("debloat") / "data" / "uad_lists.json").read_bytes()
+    except OSError:
+        return b""
+
+
+def load_uad(folder, offline=False):
+    """The pinned UAD-ng list: bundled copy, then the session copy, then a download unless offline."""
     path = folder / "uad_lists.json"
     def pinned(raw):
         return hashlib.sha256(raw).hexdigest() == UAD_SHA256
     try:
-        raw = path.read_bytes() if path.exists() else b""
+        raw = _bundled()
         if not pinned(raw):
+            raw = path.read_bytes() if path.exists() else b""
+        if not pinned(raw):
+            if offline:
+                return {}
             with urlopen(URL, timeout=12) as response:
                 raw = response.read(12_000_000)
             if not pinned(raw):
