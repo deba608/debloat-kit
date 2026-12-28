@@ -161,7 +161,7 @@ Phone behavior (desktop unchanged):
     - `/api/android` start: if `pending.load()` returns data, run `guided.resume(adb, device, saved)` instead of a new `workflow`.
     - Error text: "Stopped. {exc}" (no folder path).
   - `debloat.phone.start(bridge, home: str) -> str`: sets `os.environ["DEBLOAT_HOME"] = home`, builds `Api(threading.Event(), make_adb=lambda: LocalAdb(bridge), phone=True)`, starts `make_server` on a daemon thread with no idle exit, returns `http://127.0.0.1:<port>/#<launch token>`.
-  - `/api/history` in phone mode adds `"note": "Clearing Debloat Kit's storage in Android Settings deletes this history. Removed apps stay restorable only from here."`; the page shows it above the list.
+  - `/api/history` in phone mode adds `"note": "Clearing Debloat Kit's storage in Android Settings deletes this history. Restore works only while this history exists."`; the page shows it above the list.
   - Page: when `/api/devices` says `phone: true`, select the one phone automatically, hide the ADB setup guide, the Windows device and the Quit button, and label the device "This phone".
 
 - [ ] **Step 1: Write failing tests:**
