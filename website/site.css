@@ -185,6 +185,11 @@ html { scrollbar-color: var(--dk-line) transparent; accent-color: var(--dk-accen
 .dk-closing .dk-get { align-items: flex-start; margin-top: 1.4rem; }
 .dk-closing .dk-get__options { justify-content: flex-start; }
 .md-typeset .dk-closing .dk-meta { margin-top: .9rem; }
+/* The visitor's own system comes first (website/site.js marks it). Four choices sit two by two. */
+.dk-get__options > [data-current], .md-typeset .dk-platforms > [data-current] { order: -1; }
+@media (min-width: 30em) {
+  .dk-get__options:has(> .dk-get__option:nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(15rem, 1fr)); }
+}
 @media (max-width: 30em) {
   .dk-get, .dk-get__options { align-self: stretch; }
   .dk-get__options { flex-direction: column; }
@@ -224,6 +229,7 @@ html { scrollbar-color: var(--dk-line) transparent; accent-color: var(--dk-accen
 .md-typeset .dk-download-release { margin: 1.1rem 0 0; font-size: .74rem; color: var(--dk-secondary); }
 @media (min-width: 45em) {
   .md-typeset .dk-platforms { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .md-typeset .dk-platforms:has(> .dk-platform:nth-of-type(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .dk-shot {
