@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/deba608/debloat-kit/releases/tag/v2.0.0"><img src="https://img.shields.io/badge/version-2.0.0-blue" alt="version 2.0.0"></a>
+  <a href="https://github.com/deba608/debloat-kit/releases/tag/v2.0.1"><img src="https://img.shields.io/badge/version-2.0.1-blue" alt="version 2.0.1"></a>
   <a href="https://github.com/deba608/debloat-kit/actions/workflows/tests.yml"><img src="https://github.com/deba608/debloat-kit/actions/workflows/tests.yml/badge.svg?branch=main" alt="Tests"></a>
   <img src="https://img.shields.io/badge/platform-Android%20%C2%B7%20Windows-lightgrey" alt="platform: Android and Windows">
   <img src="https://img.shields.io/badge/root-not%20required-brightgreen" alt="root not required">
@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/deba608/debloat-kit/releases/tag/v2.0.0"><b>Download for Windows</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/deba608/debloat-kit/releases/tag/v2.0.1"><b>Download for Windows</b></a> &nbsp;·&nbsp;
   <a href="#get-started">Get started</a> &nbsp;·&nbsp;
   <a href="#block-ads">Block ads</a> &nbsp;·&nbsp;
   <a href="#command-line">Command line</a> &nbsp;·&nbsp;
@@ -71,10 +71,10 @@
 
 ### Windows: download and run
 
-1. Download **DebloatKit-v2.0.0.exe** and its checksum from the [latest release](https://github.com/deba608/debloat-kit/releases/tag/v2.0.0).
+1. Download **DebloatKit-v2.0.1.exe** and its checksum from the [latest release](https://github.com/deba608/debloat-kit/releases/tag/v2.0.1).
 2. Check the checksum in PowerShell. The output must match the `.sha256` file:
    ```powershell
-   (Get-FileHash .\DebloatKit-v2.0.0.exe -Algorithm SHA256).Hash.ToLower()
+   (Get-FileHash .\DebloatKit-v2.0.1.exe -Algorithm SHA256).Hash.ToLower()
    ```
 3. Double-click the file. Python is included. A page opens in your browser: choose **Use this PC**, or connect an Android phone.
 
