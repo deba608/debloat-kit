@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-28
+
 ### Added
 
 - Android phone app for Android 11 and newer. Use Shizuku to review and remove apps, restore them from History, and manage Private DNS on the phone.
@@ -285,7 +287,8 @@ First public release. One command-line tool and one workflow for **Android phone
 - Matching is by package/app ID, so a catalog app installed by the user (for example Spotify or Netflix) can appear in a plan; review plans and use `--exclude`.
 - Debloat Kit is not on PyPI; install it from the repository.
 
-[Unreleased]: https://github.com/deba608/debloat-kit/compare/v2.0.4...HEAD
+[Unreleased]: https://github.com/deba608/debloat-kit/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/deba608/debloat-kit/compare/v2.0.4...v2.1.0
 [2.0.4]: https://github.com/deba608/debloat-kit/compare/v2.0.3...v2.0.4
 [2.0.3]: https://github.com/deba608/debloat-kit/compare/v2.0.2...v2.0.3
 [2.0.2]: https://github.com/deba608/debloat-kit/compare/v2.0.1...v2.0.2
