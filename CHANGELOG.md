@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.0.4] - 2026-12-28
+
 ### Added
 
 - Devices page: when no phone is ready, **Connect your Android phone** guides you through installing ADB, turning on USB debugging and allowing the computer, with each step ticked off as it happens. The page checks every few seconds, so a phone that is plugged in or allowed shows up without a click.
@@ -273,7 +275,8 @@ First public release. One command-line tool and one workflow for **Android phone
 - Matching is by package/app ID, so a catalog app installed by the user (for example Spotify or Netflix) can appear in a plan; review plans and use `--exclude`.
 - Debloat Kit is not on PyPI; install it from the repository.
 
-[Unreleased]: https://github.com/deba608/debloat-kit/compare/v2.0.3...HEAD
+[Unreleased]: https://github.com/deba608/debloat-kit/compare/v2.0.4...HEAD
+[2.0.4]: https://github.com/deba608/debloat-kit/compare/v2.0.3...v2.0.4
 [2.0.3]: https://github.com/deba608/debloat-kit/compare/v2.0.2...v2.0.3
 [2.0.2]: https://github.com/deba608/debloat-kit/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/deba608/debloat-kit/compare/v2.0.0...v2.0.1
