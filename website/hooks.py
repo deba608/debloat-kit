@@ -18,9 +18,9 @@ ROOT = Path(__file__).resolve().parent.parent
 REPO = "https://github.com/deba608/debloat-kit"
 ASSETS = ("logo.svg", "logo-dark.svg", "logo-mark.svg", "social-preview.png",
           "screenshot-apps.png", "screenshot-block-ads.png")
-SITE_FILES = ("site.css",)
+SITE_FILES = ("site.css", "site.js")
 DESCRIPTIONS = {
-    "download.md": "Download Debloat Kit for Windows or Linux, check the SHA-256 checksum, and open it safely.",
+    "download.md": "Download Debloat Kit for Windows 10 and 11 or 64-bit Linux: one free file, nothing to install. Check the SHA-256 checksum and open it safely.",
     "android.md": "Debloat an Android phone without root: set up ADB, remove preinstalled apps per user, block ads with Private DNS, and restore anything.",
     "windows.md": "Remove Windows 10 and 11 bloatware and turn off built-in ads and suggestions, with a backup and undo. No admin rights needed.",
     "guide.md": "How Debloat Kit works: ratings, profiles, previews, backups and the safety rules it never breaks.",
@@ -44,6 +44,7 @@ def on_config(config):
     # GitHub Pages caches files for 10 minutes; a content hash in the URL makes browsers fetch new versions.
     config.extra["v"] = asset_version()
     config.extra_css = [f"assets/site.css?v={config.extra['v']}"]
+    config.extra_javascript = [f"assets/site.js?v={config.extra['v']}"]
     return config
 
 

@@ -156,6 +156,80 @@ html { scrollbar-color: var(--dk-line) transparent; accent-color: var(--dk-accen
 .dk-meta a, .dk-link { color: var(--dk-accent); text-decoration: none; }
 .dk-meta a:hover, .dk-link:hover { text-decoration: underline; text-underline-offset: .18em; }
 
+/* Download choice. website/site.js makes the visitor's own system the primary option. */
+.dk-get { display: flex; flex-direction: column; align-items: center; gap: .8rem; margin-top: 1.8rem; }
+.dk-get__options { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; }
+.dk-get__options .dk-get__option {
+  display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: .8rem;
+  min-width: 15rem; padding: .7rem 1.4rem .7rem 1rem; border-radius: var(--dk-radius);
+  background: var(--dk-button); color: var(--dk-ink); box-shadow: var(--dk-shadow-button);
+  text-align: left; text-decoration: none;
+  transition: background-color .2s cubic-bezier(.16, 1, .3, 1), box-shadow .3s cubic-bezier(.16, 1, .3, 1), transform .3s cubic-bezier(.16, 1, .3, 1);
+}
+.dk-get__options .dk-get__option:hover { color: var(--dk-ink); background: color-mix(in srgb, var(--dk-button) 92%, var(--dk-ink)); }
+.dk-get__options .dk-get__option--primary,
+.dk-get__options .dk-get__option--primary:hover { color: #fff; }
+.dk-get__options .dk-get__option--primary { background: var(--dk-accent); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .12), 0 1px 2px rgba(0, 80, 200, .25); }
+.dk-get__options .dk-get__option--primary:hover { background: var(--dk-accent-hover); }
+@media (hover: hover) {
+  .dk-get__options .dk-get__option--primary:hover { transform: translateY(-1px); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .12), 0 6px 16px -4px rgba(0, 110, 255, .45); }
+}
+.dk-get__options .dk-get__option:active { transform: translateY(.5px); }
+.dk-get__icon svg, .dk-platform__icon svg { display: block; fill: currentColor; }
+.dk-get__icon svg { width: 1.45rem; height: 1.45rem; }
+.dk-get__name { display: block; font: 600 .86rem/1.25 var(--dk-text); letter-spacing: -.005em; }
+.dk-get__detail { display: block; margin-top: .1rem; font-size: .7rem; line-height: 1.3; color: var(--dk-secondary); }
+.dk-get__option--primary .dk-get__detail { color: rgba(255, 255, 255, .85); }
+.dk-get__note { margin: 0; max-width: 30rem; font-size: .74rem; color: var(--dk-secondary); text-align: center; text-wrap: pretty; }
+.dk-get__note[hidden] { display: none; }
+.dk-closing .dk-get { align-items: flex-start; margin-top: 1.4rem; }
+.dk-closing .dk-get__options { justify-content: flex-start; }
+.md-typeset .dk-closing .dk-meta { margin-top: .9rem; }
+@media (max-width: 30em) {
+  .dk-get, .dk-get__options { align-self: stretch; }
+  .dk-get__options { flex-direction: column; }
+  .dk-get__options .dk-get__option { min-width: 0; }
+}
+
+/* Download page: one card per system */
+.md-typeset .dk-download-lead { margin: -.2rem 0 1.6rem; max-width: 36rem; font-size: .95rem; line-height: 1.5; color: var(--dk-secondary); }
+.md-typeset .dk-platforms { display: grid; gap: 1rem; align-items: stretch; margin: 0; }
+.md-typeset .dk-platform {
+  display: flex; flex-direction: column; gap: .9rem; padding: 1.2rem 1.2rem 1rem;
+  border-radius: 14px; background: var(--dk-surface); box-shadow: var(--dk-shadow);
+  transition: box-shadow .3s cubic-bezier(.16, 1, .3, 1);
+}
+.md-typeset .dk-platform[data-current] { box-shadow: 0 0 0 2px var(--dk-accent), 0 10px 30px -14px color-mix(in srgb, var(--dk-accent) 55%, transparent); }
+.dk-platform__head { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: .85rem; }
+.dk-platform__title { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
+.dk-platform__icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 11px; background: var(--dk-fill); color: var(--dk-ink); }
+.dk-platform__icon svg { width: 1.45rem; height: 1.45rem; }
+.md-typeset .dk-platform h2 { margin: .05rem 0 0; font-size: 1.15rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+.md-typeset .dk-platform__needs { margin: .15rem 0 0; font-size: .72rem; line-height: 1.4; color: var(--dk-secondary); }
+.dk-platform__yours {
+  display: none; padding: .2rem .55rem; border-radius: 999px; white-space: nowrap;
+  background: color-mix(in srgb, var(--dk-accent) 13%, transparent); color: var(--dk-accent);
+  font: 600 .64rem/1.2 var(--dk-text);
+}
+.dk-platform[data-current] .dk-platform__yours { display: inline-block; }
+[dir] .md-typeset .dk-platform__does { margin: 0; padding: 0; list-style: none; font-size: .78rem; line-height: 1.45; }
+[dir] .md-typeset .dk-platform__does li { margin: 0 0 .35rem; padding-left: 1rem; position: relative; }
+.md-typeset .dk-platform__does li::before {
+  content: ""; position: absolute; left: .1rem; top: .58em; width: .32rem; height: .32rem; border-radius: 50%;
+  background: var(--dk-green);
+}
+[dir] .md-typeset .dk-platform__does li:last-child { margin-bottom: 0; }
+.md-typeset .dk-platform[data-os="linux"] .dk-platform__does li:last-child::before { background: var(--dk-line); }
+.md-typeset .dk-platform .dk-button { width: 100%; min-height: 2.5rem; margin-top: auto; font-size: .82rem; }
+.md-typeset .dk-platform__links { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: 0; font-size: .74rem; }
+.md-typeset .dk-platform__links a { text-decoration: none; }
+.md-typeset .dk-platform__links a:hover { text-decoration: underline; }
+.md-typeset .dk-platforms .dk-get__note { grid-column: 1 / -1; max-width: none; text-align: left; }
+.md-typeset .dk-download-release { margin: 1.1rem 0 0; font-size: .74rem; color: var(--dk-secondary); }
+@media (min-width: 45em) {
+  .md-typeset .dk-platforms { grid-template-columns: 1fr 1fr; }
+}
+
 .dk-shot {
   margin: 0; border-radius: var(--dk-radius); overflow: hidden;
   background: var(--dk-surface); box-shadow: var(--dk-shadow-raised);
@@ -229,11 +303,11 @@ html { scrollbar-color: var(--dk-line) transparent; accent-color: var(--dk-accen
 
 @media (prefers-reduced-motion: no-preference) {
   /* One sequence: copy settles in, the bloat gets crossed out, the app rises into place. */
-  .dk-hero h1, .dk-hero .dk-lead, .dk-hero .dk-actions, .dk-hero .dk-meta {
+  .dk-hero h1, .dk-hero .dk-lead, .dk-hero .dk-get, .dk-hero .dk-meta {
     animation: dk-settle .9s cubic-bezier(.16, 1, .3, 1) both;
   }
   .dk-hero .dk-lead { animation-delay: .08s; }
-  .dk-hero .dk-actions { animation-delay: .16s; }
+  .dk-hero .dk-get { animation-delay: .16s; }
   .dk-hero .dk-meta { animation-delay: .22s; }
   .dk-bloat span { animation: dk-strike .55s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(.45s + var(--i) * 55ms); }
   .dk-shot--hero { animation: dk-rise 1.1s cubic-bezier(.16, 1, .3, 1) .35s both; }

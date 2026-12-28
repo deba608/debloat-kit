@@ -1,6 +1,6 @@
 ---
 title: Remove bloatware and built-in ads from Android and Windows
-description: Debloat Kit removes preinstalled apps and turns off built-in ads on Android phones and Windows PCs. Preview every change, keep a backup, undo anything. Free, no root needed.
+description: Free bloatware remover for Android phones and Windows PCs. Remove preinstalled apps and turn off built-in ads, with a preview, a backup and undo. Download for Windows or Linux, no root needed.
 template: home.html
 hide:
   - navigation
