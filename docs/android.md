@@ -1,3 +1,7 @@
+---
+title: "Debloat an Android phone without root: ADB guide"
+---
+
 # Android Guide - from zero to debloated
 
 This guide takes you from a stock Android phone with no tools installed to a reviewed selection of apps to remove. It uses **ADB** (Android Debug Bridge) and **Debloat Kit**, with **no root**, **no bootloader unlock**, and **no changes to the system partition**.

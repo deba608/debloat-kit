@@ -1,6 +1,10 @@
+---
+title: "Build the Windows and Linux apps and check releases"
+---
+
 # Building the app
 
-The Windows and Linux builds open the local browser interface. The Windows build opens the local browser interface for this PC and Android phones. Python is included. ADB, PowerShell and winget are external tools. The [v2.0.2 Windows x64 executable](https://github.com/deba608/debloat-kit/releases/tag/v2.0.2) is **unsigned**. Removal and restore have been tested with simulated devices. The Android removal and restore test passed on an OPPO CPH2363. The user confirmed post-restart phone checks and Windows VM checks. See the [validation record](validation-android-workflow.md) for evidence and remaining candidate verification.
+The Windows and Linux builds open the local browser interface: on Windows for this PC and Android phones, on Linux for Android phones. Python is included. ADB, PowerShell and winget are external tools. The [v2.0.2 Windows x64 executable](https://github.com/deba608/debloat-kit/releases/tag/v2.0.2) is **unsigned**. Removal and restore have been tested with simulated devices. The Android removal and restore test passed on an OPPO CPH2363. The user confirmed post-restart phone checks and Windows VM checks. See the [validation record](validation-android-workflow.md) for evidence and remaining candidate verification.
 
 ## Verify and open
 

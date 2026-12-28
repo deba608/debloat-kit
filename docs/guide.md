@@ -1,3 +1,7 @@
+---
+title: "How Debloat Kit works: ratings, previews and undo"
+---
+
 # Debloat Kit - Guide Hub
 
 This is the starting point for all Debloat Kit documentation. Pick your platform guide, or read on for the concepts that both platforms share.
