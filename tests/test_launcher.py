@@ -14,3 +14,11 @@ class LauncherTests(unittest.TestCase):
         with patch("webbrowser.open", return_value=False), patch.object(launcher, "show_error") as error:
             self.assertEqual(launcher.main([]), 1)
             self.assertIn("browser", error.call_args.args[0])
+
+    def test_bundle_library_path_is_not_passed_on(self):
+        environ = {"LD_LIBRARY_PATH": "/tmp/_MEI1", "LD_LIBRARY_PATH_ORIG": "/opt/lib"}
+        launcher.restore_library_path(environ)
+        self.assertEqual(environ, {"LD_LIBRARY_PATH": "/opt/lib"})
+        environ = {"LD_LIBRARY_PATH": "/tmp/_MEI1"}
+        launcher.restore_library_path(environ)
+        self.assertEqual(environ, {})

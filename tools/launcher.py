@@ -1,6 +1,7 @@
 """Entry point for the packaged app on Windows and Linux, and its offline bundle check."""
 
 import json
+import os
 import sys
 import webbrowser
 from http.client import HTTPConnection
@@ -53,7 +54,23 @@ def check_bundle(url: str) -> bool:
         client.close()
 
 
+def restore_library_path(environ=os.environ) -> None:
+    """Give the browser and adb the user's LD_LIBRARY_PATH, not the bundle's.
+
+    The Linux bootloader points LD_LIBRARY_PATH at the bundled libraries. This
+    process has already loaded them, but programs it starts would load them too
+    and can crash. The bootloader keeps the user's value in LD_LIBRARY_PATH_ORIG.
+    """
+    original = environ.pop("LD_LIBRARY_PATH_ORIG", None)
+    if original is None:
+        environ.pop("LD_LIBRARY_PATH", None)
+    else:
+        environ["LD_LIBRARY_PATH"] = original
+
+
 def main(args: list[str]) -> int:
+    if getattr(sys, "frozen", False) and sys.platform.startswith("linux"):
+        restore_library_path()
     testing = args == ["--self-test"]
     try:
         return run_ui(opener=check_bundle if testing else open_page)
