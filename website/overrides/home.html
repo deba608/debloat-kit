@@ -1,0 +1,152 @@
+{% extends "main.html" %}
+
+{% set v = config.extra.version %}
+{% set exe = "DebloatKit-v" ~ v ~ ".exe" %}
+{% set download = config.extra.repo ~ "/releases/download/v" ~ v ~ "/" ~ exe %}
+
+{% block extrahead %}
+  {{ super() }}
+  <meta property="og:type" content="website">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Debloat Kit",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Windows 10, Windows 11, Android",
+    "softwareVersion": "{{ v }}",
+    "description": "{{ config.site_description }}",
+    "url": "{{ config.site_url }}",
+    "downloadUrl": "{{ download }}",
+    "license": "https://opensource.org/licenses/MIT",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "Will this break my phone or PC?", "acceptedAnswer": {"@type": "Answer", "text": "Only catalog apps rated safe (or advanced, if you ask) can be removed, and core system packages are refused even when named. Removal is per user, so nothing is deleted from the system partition and everything can be restored."}},
+      {"@type": "Question", "name": "Do I need root or administrator rights?", "acceptedAnswer": {"@type": "Answer", "text": "No. Android uses ADB over USB or Wireless debugging. Windows Store apps and ad settings change only your user account."}},
+      {"@type": "Question", "name": "How do I get an app back?", "acceptedAnswer": {"@type": "Answer", "text": "Open History and choose Restore, or run debloat android restore --all or debloat windows restore --all."}},
+      {"@type": "Question", "name": "Why does Windows SmartScreen warn about the download?", "acceptedAnswer": {"@type": "Answer", "text": "The executable is not code-signed yet. Check its SHA-256 against the checksum file from the same release, then choose More info and Run anyway."}},
+      {"@type": "Question", "name": "Does it block YouTube ads?", "acceptedAnswer": {"@type": "Answer", "text": "No. DNS blocking only stops ads from separate ad servers. YouTube serves ads from the same servers as its videos."}}
+    ]
+  }
+  </script>
+{% endblock %}
+
+{% block tabs %}
+  {{ super() }}
+
+  <section class="dk-hero">
+    <div class="dk-wrap dk-hero__grid">
+      <div class="dk-hero__copy">
+        <h1>Remove bloatware and built-in ads. Undo&nbsp;anything.</h1>
+        <p class="dk-lead">Debloat Kit clears preinstalled apps and turns off built-in ads on Android phones and Windows PCs. You see every change before it happens, a backup is saved first, and no root is needed.</p>
+        <div class="dk-actions">
+          <a class="dk-button dk-button--primary" href="{{ download }}">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>
+            Download for Windows
+          </a>
+          <a class="dk-button" href="{{ 'android/' | url }}">Set up an Android phone</a>
+        </div>
+        <p class="dk-meta">Version {{ v }} &middot; Windows 10 and 11 &middot; Free and open source &middot; <a href="{{ 'download/' | url }}">Check the download</a></p>
+      </div>
+      <figure class="dk-window">
+        <div class="dk-window__bar" aria-hidden="true"><i></i><i></i><i></i></div>
+        <img src="{{ 'assets/screenshot-apps.png' | url }}" width="1280" height="820" alt="Debloat Kit's Apps page: preinstalled Windows apps grouped as Safe to remove, each with a checkbox and whether it can be restored">
+      </figure>
+    </div>
+  </section>
+{% endblock %}
+
+{% block content %}
+  <section class="dk-section">
+    <h2>Three steps, and nothing changes until the last one</h2>
+    <ol class="dk-steps">
+      <li>
+        <h3>Open Debloat Kit and choose a device</h3>
+        <p>This PC, or an Android phone connected by USB or Wi-Fi. If the phone needs ADB, the page can download it for you.</p>
+      </li>
+      <li>
+        <h3>Tick what to remove</h3>
+        <p>Apps are grouped as <strong>Safe to remove</strong> or <strong>Advanced</strong>, each with a plain reason. Core system apps are never offered.</p>
+      </li>
+      <li>
+        <h3>Review, then remove</h3>
+        <p>You see the full list and how each app comes back. A backup is saved before the first change.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="dk-section dk-split">
+    <div class="dk-split__copy">
+      <h2>Turn off ads built into the system</h2>
+      <p><strong>Windows:</strong> switch off 15 built-in ad and suggestion settings, one by one: Start and Settings suggestions, lock-screen promotions, tips, File Explorer promotions and the advertising ID. Your account only, no admin needed.</p>
+      <p><strong>Android 9+:</strong> point Private DNS at an ad-blocking server to block known ad domains in most apps and browsers. Your own DNS server is kept unless you choose to replace it.</p>
+      <p class="dk-note">DNS blocking cannot stop ads served from the same servers as the content, such as YouTube ads.</p>
+      <a class="dk-link" href="{{ 'windows/#ad-blocking' | url }}">How ad blocking works</a>
+    </div>
+    <figure class="dk-window">
+      <div class="dk-window__bar" aria-hidden="true"><i></i><i></i><i></i></div>
+      <img src="{{ 'assets/screenshot-block-ads.png' | url }}" width="1280" height="820" alt="Block ads page for Windows: settings grouped under Start and Settings, each with a checkbox, and an Apply 14 changes button">
+    </figure>
+  </section>
+
+  <section class="dk-section">
+    <h2>Careful by design</h2>
+    <dl class="dk-promises">
+      <div>
+        <dt>Everything can be undone</dt>
+        <dd>Removed apps come back from <strong>History</strong>, ad settings from <strong>Block ads</strong>. Android apps return from the system partition; Windows Store apps reinstall through winget.</dd>
+      </div>
+      <div>
+        <dt>Only reviewed apps</dt>
+        <dd>70 Android packages and 61 Windows apps, each with a rating and a reason. Protected system packages are refused even if you name them.</dd>
+      </div>
+      <div>
+        <dt>Nothing deep or hidden</dt>
+        <dd>No root, no system partition changes, no disabled services, Defender or Windows Update. Removal applies to your user account.</dd>
+      </div>
+      <div>
+        <dt>Runs on your PC only</dt>
+        <dd>The page is served on <code>127.0.0.1</code> and only this PC can reach it. No account, no tracking.</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="dk-section dk-faq">
+    <h2>Questions</h2>
+    <details>
+      <summary>Will this break my phone or PC?</summary>
+      <p>Only catalog apps rated <em>safe</em> (or <em>advanced</em>, if you ask) can be removed, and core system packages are refused even when named. Removal is per user, so nothing is deleted from the system partition and everything can be restored. Still, read the list and remove a few things at a time.</p>
+    </details>
+    <details>
+      <summary>Do I need root or administrator rights?</summary>
+      <p>No. Android uses ADB over USB or Wireless debugging. Windows Store apps and ad settings change only your user account. Classic Windows programs are uninstalled through winget and may show their own UAC prompt.</p>
+    </details>
+    <details>
+      <summary>How do I get an app back?</summary>
+      <p>Open <strong>History</strong> and choose <strong>Restore</strong>, or run <code>debloat android restore --all</code> or <code>debloat windows restore --all</code>.</p>
+    </details>
+    <details>
+      <summary>Why does Windows SmartScreen warn about the download?</summary>
+      <p>The executable is not code-signed yet. <a href="{{ 'download/' | url }}">Check its checksum</a>, then choose <strong>More info</strong> and <strong>Run anyway</strong>.</p>
+    </details>
+    <details>
+      <summary>Does it block YouTube ads?</summary>
+      <p>No. DNS blocking only stops ads from separate ad servers, and YouTube serves ads from the same servers as its videos.</p>
+    </details>
+  </section>
+
+  <section class="dk-section dk-closing">
+    <h2>Start with the safe list</h2>
+    <p>Download, choose your device, and review what Debloat Kit suggests. You can bring anything back later.</p>
+    <div class="dk-actions">
+      <a class="dk-button dk-button--primary" href="{{ download }}">Download for Windows</a>
+      <a class="dk-button" href="{{ config.extra.repo }}">View on GitHub</a>
+    </div>
+  </section>
+{% endblock %}

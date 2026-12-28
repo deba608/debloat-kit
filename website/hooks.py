@@ -1,0 +1,82 @@
+"""MkDocs hooks for the Debloat Kit website.
+
+- Puts the version from debloat/__init__.py into the templates, so download links follow releases.
+- Serves the logos and screenshots from assets/ without copying them into docs/.
+- Rewrites links that point outside docs/ (README, CONTRIBUTING, source files) to GitHub.
+- Gives each guide a search description and writes robots.txt.
+"""
+
+import posixpath
+import re
+from pathlib import Path
+
+from mkdocs.structure.files import File
+
+ROOT = Path(__file__).resolve().parent.parent
+REPO = "https://github.com/deba608/debloat-kit"
+ASSETS = ("logo.svg", "logo-dark.svg", "logo-mark.svg", "social-preview.png",
+          "screenshot-apps.png", "screenshot-block-ads.png")
+SITE_FILES = ("site.css",)
+DESCRIPTIONS = {
+    "download.md": "Download Debloat Kit for Windows, check the SHA-256 checksum, and get past the SmartScreen warning safely.",
+    "android.md": "Debloat an Android phone without root: set up ADB, remove preinstalled apps per user, block ads with Private DNS, and restore anything.",
+    "windows.md": "Remove Windows 10 and 11 bloatware and turn off built-in ads and suggestions, with a backup and undo. No admin rights needed.",
+    "guide.md": "How Debloat Kit works: ratings, profiles, previews, backups and the safety rules it never breaks.",
+    "packaging.md": "Build the Debloat Kit Windows executable from source and verify release checksums.",
+    "changelog.md": "What changed in each Debloat Kit release.",
+}
+ROOT_RELATIVE = ("changelog.md",)
+EXCLUDED = ("docs/superpowers/", "docs/validation-android-workflow.md")
+LINK = re.compile(r"\]\((?!https?:|mailto:|#)([^)\s]+)\)")
+
+
+def version():
+    text = (ROOT / "debloat" / "__init__.py").read_text(encoding="utf-8")
+    return re.search(r'__version__\s*=\s*"([^"]+)"', text).group(1)
+
+
+def on_config(config):
+    config.extra["version"] = version()
+    config.extra["repo"] = REPO
+    return config
+
+
+def on_files(files, config):
+    for name in ASSETS:
+        files.append(File.generated(config, f"assets/{name}", abs_src_path=str(ROOT / "assets" / name)))
+    for name in SITE_FILES:
+        files.append(File.generated(config, f"assets/{name}", abs_src_path=str(ROOT / "website" / name)))
+    return files
+
+
+def on_page_markdown(markdown, page, config, files):
+    if page.file.src_uri in DESCRIPTIONS:
+        page.meta.setdefault("description", DESCRIPTIONS[page.file.src_uri])
+    if page.file.src_uri == "changelog.md":
+        markdown = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    # CHANGELOG.md is included from the repo root, so its links are relative to the root.
+    base = "" if page.file.src_uri in ROOT_RELATIVE else posixpath.join("docs", posixpath.dirname(page.file.src_uri))
+
+    def outside(match):
+        target = match.group(1)
+        path, _, anchor = target.partition("#")
+        if not path:
+            return match.group(0)
+        resolved = posixpath.normpath(posixpath.join(base, path))
+        if resolved.startswith("docs/") and not resolved.startswith(EXCLUDED):
+            if not base:
+                here = posixpath.dirname(page.file.src_uri)
+                local = posixpath.relpath(resolved[len("docs/"):], here or ".")
+                return f"]({local}{'#' + anchor if anchor else ''})"
+            return match.group(0)
+        url = f"{REPO}/{'tree' if path.endswith('/') else 'blob'}/main/{resolved.rstrip('/')}"
+        return f"]({url}{'#' + anchor if anchor else ''})"
+
+    markdown = markdown.replace("{{ version }}", config.extra["version"])
+    return LINK.sub(outside, markdown)
+
+
+def on_post_build(config):
+    site = Path(config["site_dir"])
+    (site / "robots.txt").write_text(
+        f"User-agent: *\nAllow: /\n\nSitemap: {config['site_url']}sitemap.xml\n", encoding="utf-8")

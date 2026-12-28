@@ -130,5 +130,10 @@ class ReadmeTests(unittest.TestCase):
         )
 
 
+    def test_website_counts_match_catalogs(self):
+        home = (Path(__file__).parent.parent / "website" / "overrides" / "home.html").read_text(encoding="utf-8")
+        self.assertIn(f"{len(load_android())} Android packages and {len(load_windows())} Windows apps", home)
+
+
 if __name__ == "__main__":
     unittest.main()

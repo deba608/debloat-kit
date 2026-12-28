@@ -1,0 +1,58 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Stack
+
+The app's browser page is vanilla HTML, CSS and JavaScript served by Python. The public website is built with MkDocs and the Material theme (static site generator, chosen by the user), published to GitHub Pages by GitHub Actions.
+
+## Users
+
+Everyday people with an Android phone or a Windows PC full of preinstalled apps and built-in ads, who are not comfortable with the command line. Power users who know ADB and PowerShell are a second audience and use the CLI.
+
+## Product Purpose
+
+Debloat Kit removes preinstalled bloatware and turns off built-in ads on Android phones and Windows PCs, without root or admin rights. It shows every change before it happens, saves a backup first, and can undo anything later.
+
+## Positioning
+
+Catalog-driven and reversible: only reviewed apps with a rating and a reason can be removed, core system packages are refused even when named, and every removal and ad setting can be restored. One tool and one browser page cover both a phone and the PC.
+
+## Operating Context
+
+The Windows executable opens a local browser page (Devices, Apps, History, Block ads). Android phones connect over USB or Wireless debugging through ADB. The same actions exist as `debloat` commands with plan, apply and restore.
+
+## Capabilities and Constraints
+
+- Android: per-user removal with `pm uninstall -k --user 0`, restore with `install-existing`; ad blocking through Private DNS (Android 9+).
+- Windows: Store apps through `Remove-AppxPackage`, classic apps through winget; 15 per-user ad and suggestion settings under HKCU.
+- Never: root, system partition changes, services, Defender, Windows Update, machine-wide registry or policy changes.
+- The Windows executable is not code-signed; SmartScreen may warn.
+- Not on PyPI yet.
+
+## Brand Commitments
+
+- Name: Debloat Kit. Logo files in `assets/` (`logo.svg`, `logo-dark.svg`, `logo-mark.svg`, `social-preview.png`).
+- The website uses the same theme as the app: the macOS-style tokens in `debloat/ui/static/app.css` (canvas `#f5f5f7`, ink `#1d1d1f`, accent `#007aff`, green `#34c759`, system font, 10px radius, soft hairline shadows), light and dark.
+- Voice: plain, calm, exact; says what changes and how to undo it. No hype, no "optimizer" promises.
+
+## Evidence on Hand
+
+- Screenshots: `assets/screenshot-apps.png`, `assets/screenshot-block-ads.png` (fake demo devices).
+- Catalog counts in `debloat/data/*.json`; releases and checksums on GitHub.
+- No testimonials, user counts, press or benchmarks exist. Do not invent them.
+
+## Product Principles
+
+1. Nothing changes until the person confirms what will change.
+2. Everything can be undone.
+3. Only known, reviewed apps are touched.
+4. Say plainly what Debloat Kit cannot do.
+
+## Accessibility & Inclusion
+
+Plain language for non-technical readers; light and dark themes following the system setting; keyboard-usable controls.

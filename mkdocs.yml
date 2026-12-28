@@ -1,0 +1,96 @@
+# Website: https://deba608.github.io/debloat-kit/
+# Build locally:  python -m pip install -r website/requirements.txt && python -m mkdocs serve
+site_name: Debloat Kit
+site_url: https://deba608.github.io/debloat-kit/
+site_description: Remove preinstalled bloatware and turn off built-in ads on Android phones and Windows PCs. Preview every change, keep a backup, undo anything. No root needed.
+site_author: deba608
+repo_url: https://github.com/deba608/debloat-kit
+repo_name: deba608/debloat-kit
+edit_uri: edit/main/docs/
+copyright: Debloat Kit is free and open source under the MIT License. Not affiliated with Google, Microsoft, Samsung or Xiaomi.
+
+docs_dir: docs
+site_dir: build/site
+exclude_docs: |
+  superpowers/
+  validation-android-workflow.md
+
+nav:
+  - Home: index.md
+  - Download: download.md
+  - Android guide: android.md
+  - Windows guide: windows.md
+  - How it works: guide.md
+  - Building the app: packaging.md
+  - Changelog: changelog.md
+
+theme:
+  name: material
+  custom_dir: website/overrides
+  language: en
+  font: false
+  logo: assets/logo-mark.svg
+  favicon: assets/logo-mark.svg
+  icon:
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: Use light theme
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/weather-sunny
+        name: Use dark theme
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/weather-night
+        name: Follow system theme
+  features:
+    - navigation.tabs
+    - navigation.top
+    - navigation.footer
+    - navigation.instant
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - toc.follow
+
+extra_css:
+  - assets/site.css
+
+hooks:
+  - website/hooks.py
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.details
+
+plugins:
+  - search
+
+extra:
+  generator: false
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/deba608/debloat-kit
+      name: Debloat Kit on GitHub
+
+validation:
+  nav:
+    omitted_files: warn
+  links:
+    not_found: warn
+    anchors: warn
