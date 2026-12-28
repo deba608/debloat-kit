@@ -139,6 +139,27 @@ class GuidedPhoneTests(unittest.TestCase):
         self.assertEqual(self.phone.commands.count("svc power reboot"), 2)
         self.assertEqual(pending.load()["restored"], ["com.glance.internet"])
 
+    def test_failure_after_boot_still_asks_the_check(self):
+        run = self.start_round()
+        self.finish(run, "restart")
+        with patch("debloat.android.actions.Actions.after_boot",
+                   side_effect=guided.AdbError("Unexpected standby bucket")):
+            run = self.resume()
+            self.assertIn(guided.PHONE_DONE, self.finish(run, "ok"))
+        self.assertIsNone(pending.load())
+
+    def test_unusable_saved_check_is_set_aside(self):
+        run = self.start_round()
+        self.finish(run, "stop")
+        saved = pending.load()
+        del saved["info"]["sdk"]
+        run = guided.resume(self.adb, self.device, saved)
+        with self.assertRaises(StopIteration) as end:
+            next(run)
+        self.assertIn("could not be read", str(end.exception.value))
+        self.assertIsNone(pending.load())
+        self.assertTrue(pending.pending_path().with_name("pending.bad.json").exists())
+
     def test_phone_prompts_have_no_pc_text(self):
         run = self.start_round()
         self.finish(run, "restart")

@@ -63,8 +63,15 @@ object ShizukuBridge {
         false
     }
 
+    /** The service runs as the shell user only when Shizuku was started with Wireless debugging or ADB, not root. */
+    fun shellMode(): Boolean = try {
+        Shizuku.getUid() == android.os.Process.SHELL_UID
+    } catch (_: Throwable) {
+        false
+    }
+
     @JvmStatic
-    fun ready(): Boolean = permitted()
+    fun ready(): Boolean = permitted() && shellMode()
 
     @JvmStatic
     fun exec(command: String, timeoutMs: Long): ShellResult = connect().exec(command, timeoutMs)

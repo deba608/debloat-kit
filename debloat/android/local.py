@@ -37,6 +37,9 @@ class LocalAdb(Adb):
         except TimeoutError as exc:
             raise AdbError("Shizuku command timed out") from exc
         except Exception as exc:
+            # The shell service reports its own timeout as an exception through Binder.
+            if "timed out" in str(exc):
+                raise AdbError("Shizuku command timed out") from exc
             raise AdbError(_STOPPED) from exc
         if proc.returncode == 124:
             raise AdbError("Shizuku command timed out")
@@ -48,7 +51,12 @@ class LocalAdb(Adb):
         return [Device(SERIAL, "device")] if self.available else []
 
     def reboot(self):
-        self.shell(SERIAL, "svc power reboot")
+        try:
+            self.shell(SERIAL, "svc power reboot")
+        except AdbError as exc:
+            # Shutting down ends the Shizuku service before it can answer: that is the restart starting.
+            if str(exc) != _STOPPED:
+                raise
 
     def pair(self, address, code):
         raise AdbError("Not available on the phone app")

@@ -61,6 +61,7 @@ PHONE_LATER = "Changes stay. The check waits: restart the phone when you can, th
 REBOOT_FAILED = "The phone did not restart. Restart it yourself, then open Debloat Kit to finish the check."
 PHONE_RESTORED = "Restored. Restart your phone to finish."
 PHONE_INCOMPLETE = "Check not finished. Open Debloat Kit again to finish it."
+PHONE_UNREADABLE = "The saved check could not be read. Review History for recorded removals."
 
 
 def phone(adb) -> bool:
@@ -539,7 +540,11 @@ def _after_restart(adb, device, actions, info, folder, a4, o1, o2, report_round,
 
 def resume(adb, device, saved):
     """Finish a phone round after the restart, from the check saved before it."""
-    actions = Actions.resume(adb, device, saved)
+    try:
+        actions = Actions.resume(adb, device, saved)
+    except (KeyError, TypeError, ValueError, AttributeError):
+        checkpoint.set_aside()
+        return PHONE_UNREADABLE
     actions.on_success, actions.on_failure, actions.on_restore = history(device, [])
     options = saved["options"]
     folder = actions.folder
@@ -547,14 +552,19 @@ def resume(adb, device, saved):
     def save(restored):
         checkpoint.save(actions, saved["report_round"], options, restored)
 
-    actions.after_boot()
+    notes = []
+    try:
+        actions.after_boot()
+    except AdbError as exc:
+        # Never let a post-restart step stand between the person and the check or undo.
+        notes.append(f"After the restart: {exc}")
     stop, summary = yield from _after_restart(
         adb, device, actions, actions.info, folder, options.get("a4", []), options["o1"], options["o2"],
         saved["report_round"], True, save, saved.get("restored"),
     )
     if stop is not None:
-        return stop
-    return summary + "\n\n" + PHONE_DONE
+        return "\n\n".join([*notes, stop])
+    return "\n\n".join([*notes, summary, PHONE_DONE])
 
 
 def workflow(adb, device, folder, args=None):

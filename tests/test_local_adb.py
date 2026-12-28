@@ -24,6 +24,15 @@ class LocalAdbTests(unittest.TestCase):
                 self.adb.run(*argv)
         self.bridge.exec.assert_not_called()
 
+    def test_service_timeout_is_a_timeout_not_a_stop(self):
+        self.bridge.exec.side_effect = RuntimeError("java.lang.IllegalStateException: Shell command timed out.")
+        with self.assertRaisesRegex(AdbError, "timed out"):
+            self.adb.shell("local", "pm", "uninstall", "--user", "0", "com.example")
+
+    def test_reboot_that_ends_the_service_counts_as_restarting(self):
+        self.bridge.exec.side_effect = RuntimeError("android.os.DeadObjectException")
+        self.adb.reboot()
+
     def test_devices_is_this_phone(self):
         self.assertEqual(self.adb.devices(), [Device("local", "device")])
         self.assertEqual(self.adb.run("devices").stdout, "List of devices attached\nlocal\tdevice\n")

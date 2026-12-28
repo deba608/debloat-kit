@@ -111,5 +111,12 @@ def load():
         return None
 
 
+def set_aside():
+    """Keep an unusable check for inspection, so it never blocks the app again."""
+    path = pending_path()
+    if path.exists():
+        path.replace(path.with_name("pending.bad.json"))
+
+
 def clear():
     pending_path().unlink(missing_ok=True)

@@ -85,6 +85,14 @@ class SetupActivity : Activity() {
                     "review and confirm each change.",
                 "Allow" to { Shizuku.requestPermission(PERMISSION_REQUEST) },
             )
+            !ShizukuBridge.shellMode() -> show(
+                "Start Shizuku without root",
+                "Shizuku is running with root. Debloat Kit uses only the rights a computer gets over " +
+                    "USB debugging, so it needs Shizuku started that way.\n\n" +
+                    "Open Shizuku, stop it, and start it again with \"Start via Wireless debugging\".",
+                "Open Shizuku" to { openShizuku() },
+                "Check again" to { refresh() },
+            )
             else -> {
                 startActivity(Intent(this, MainActivity::class.java))
                 finish()
