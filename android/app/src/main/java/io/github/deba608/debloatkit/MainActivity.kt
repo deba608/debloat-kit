@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
+import android.widget.TextView
 import android.webkit.WebViewClient
 import com.chaquo.python.Python
 import com.chaquo.python.android.AndroidPlatform
@@ -39,12 +40,28 @@ class MainActivity : Activity() {
         val home = filesDir.absolutePath
         thread(name = "debloat-start") {
             // One server per process. Each attach gets a fresh single-use login.
-            val url = Python.getInstance().getModule("debloat.phone")
-                .callAttr("start", ShizukuBridge, home).toString()
+            val url = try {
+                Python.getInstance().getModule("debloat.phone").callAttr("start", ShizukuBridge, home).toString()
+            } catch (error: Throwable) {
+                // Show why instead of crashing; nothing on the phone has changed.
+                runOnUiThread { if (!isDestroyed) showStartError(error) }
+                return@thread
+            }
             val address = Uri.parse(url)
             origin = "${address.scheme}://${address.authority}"
             runOnUiThread { if (!isDestroyed) web.loadUrl(url) }
         }
+    }
+
+    private fun showStartError(error: Throwable) {
+        val pad = (24 * resources.displayMetrics.density).toInt()
+        setContentView(TextView(this).apply {
+            setPadding(pad, pad, pad, pad)
+            textSize = 16f
+            text = "Debloat Kit could not start. Nothing on the phone has changed.\n\n" +
+                "Close the app and open it again. If this keeps happening, report it on GitHub with this message:\n\n" +
+                (error.message ?: error.javaClass.simpleName)
+        })
     }
 
     override fun onResume() {

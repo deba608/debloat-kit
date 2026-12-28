@@ -11,6 +11,7 @@ _STOPPED = "Shizuku stopped. Start it again and open Debloat Kit."
 
 
 class LocalAdb(Adb):
+    on_phone = True
     def __init__(self, bridge, timeout: int = 30):
         super().__init__("adb", timeout)
         self.bridge = bridge

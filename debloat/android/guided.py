@@ -61,6 +61,10 @@ PHONE_LATER = "Changes stay. The check waits: restart the phone when you can, th
 REBOOT_FAILED = "The phone did not restart. Restart it yourself, then open Debloat Kit to finish the check."
 PHONE_RESTORED = "Restored. Restart your phone to finish."
 PHONE_INCOMPLETE = "Check not finished. Open Debloat Kit again to finish it."
+PHONE_NOT_RESTARTED = (
+    "The phone has not restarted since the changes. Restart it now, then confirm calls, messages and "
+    "notifications still work. Or check without restarting."
+)
 PHONE_UNREADABLE = "The saved check could not be read. Review History for recorded removals."
 
 
@@ -75,6 +79,14 @@ def _reboot(adb) -> str:
     except AdbError:
         return REBOOT_FAILED
     return RESTARTING
+
+
+def _boot_id(adb, device) -> str:
+    """Changes on every phone start; empty when it cannot be read."""
+    try:
+        return adb.shell(device.serial, "cat /proc/sys/kernel/random/boot_id").stdout.strip()
+    except AdbError:
+        return ""
 
 
 def session_folder():
@@ -552,6 +564,11 @@ def resume(adb, device, saved):
     def save(restored):
         checkpoint.save(actions, saved["report_round"], options, restored)
 
+    boot = _boot_id(adb, device)
+    if boot and boot == saved["info"].get("boot_id"):
+        answer = yield prompt("restart", PHONE_NOT_RESTARTED, ["restart", "check"])
+        if answer == "restart":
+            return _reboot(adb)
     notes = []
     try:
         actions.after_boot()
@@ -668,7 +685,9 @@ def workflow(adb, device, folder, args=None):
                 # Save before and after each change, so a closed app still finds the check and undo data.
                 info["phone_attempts"] = [dict(package=r["package"], group=r["group"], action=r["action"])
                                           for r in selected]
+                info["boot_id"] = _boot_id(adb, device)
                 save()
+                actions.on_undo = save
                 recorded = actions.on_success
 
                 def on_success(*row, recorded=recorded, save=save):

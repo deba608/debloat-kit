@@ -36,6 +36,12 @@ class Actions:
         self.on_success = None
         self.on_failure = None
         self.on_restore = None
+        self.on_undo = None  # called as soon as undo data exists, before the app is recorded
+        self.lost = (
+            "Status unknown. Check the app on the phone, then review History."
+            if getattr(adb, "on_phone", False)
+            else "Phone disconnected or status unknown. Check the phone."
+        )
         self.confirm = None
         self._undo = []
         self._buckets = set()
@@ -52,6 +58,10 @@ class Actions:
         actions._undo = [(package, list(commands)) for package, commands in saved["undo"]]
         actions._buckets = set(saved["buckets"])
         return actions
+
+    def _undo_saved(self):
+        if self.on_undo:
+            self.on_undo()
 
     def log(self, package, group, action, result):
         with self.csv.open("a", encoding="utf8", newline="") as stream:
@@ -180,6 +190,7 @@ class Actions:
         if answer != expected and (action == "uninstall" or answer != f"Package {p} {expected}"):
             raise Refusal(answer or "No confirmation")
         self._undo.insert(0, (p, undo))
+        self._undo_saved()
         if action == "hide" and p in self._packages(p):
             raise Refusal("Still installed after hide")
 
@@ -252,6 +263,7 @@ class Actions:
         if undo:
             self._save(undo)
             self._undo.insert(0, (p, undo))
+            self._undo_saved()
         if revoke:
             try:
                 self._silent(f"pm revoke {p} {_PERMISSION}")
@@ -350,6 +362,7 @@ class Actions:
                             else [f"cmd package install-existing --user 0 {p}"]
                         )
                         self._undo.insert(0, (p, undo))
+                        self._undo_saved()
                         self.log(p, group, action, "Success")
                         self.successes.append(row)
                         self.on_success(row)
@@ -363,7 +376,7 @@ class Actions:
                         self.on_failure(row, error)
                         if interrupted:
                             raise KeyboardInterrupt
-                        raise AdbError("Phone disconnected or status unknown. Check the phone.") from None
+                        raise AdbError(self.lost) from None
                 if self.on_failure:
                     self.on_failure(row, str(exc) or "Interrupted")
                 if interrupted or (isinstance(exc, AdbError) and "timed out" not in str(exc)):

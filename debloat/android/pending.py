@@ -33,7 +33,9 @@ def _decode(value):
 
 
 def save(actions, report_round, options, restored=None):
-    data = dict(version=1, folder=str(actions.folder), info=actions.info, successes=actions.successes,
+    # The UAD-ng list is only needed while applying, and it is large: never write it on every change.
+    info = {key: value for key, value in actions.info.items() if key != "uad"}
+    data = dict(version=1, folder=str(actions.folder), info=info, successes=actions.successes,
                 undo=actions._undo, buckets=actions._buckets, report_round=report_round,
                 options=options, restored=sorted(restored or ()))
     state._write_json(pending_path(), _encode(data))

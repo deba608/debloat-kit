@@ -6,6 +6,7 @@ import os
 import secrets
 import sys
 import threading
+import time
 from dataclasses import asdict
 
 from ..android import setup
@@ -204,7 +205,7 @@ class Api:
             return dict(devices=[row], wireless=[], system="android", phone=True,
                         pending=saved is not None, page=self._guide_page,
                         warning="The saved check could not be read. Review History for recorded removals."
-                        if pending.pending_path().with_name("pending.bad.json").exists() else "")
+                        if self._recent_bad_check(pending) else "")
         host = self._make_host()
         info = host.host_info()
         name = info.get("machine") or "windows-pc"
@@ -240,6 +241,15 @@ class Api:
         # All shared engine commands act on user 0, including History and Private DNS.
         if adb.shell("local", "am get-current-user").stdout.strip() != "0":
             raise ApiError(400, "Open Debloat Kit as the phone's owner to continue.")
+
+    @staticmethod
+    def _recent_bad_check(pending):
+        """Warn about an unreadable check for a day, then stop: History keeps the record."""
+        bad = pending.pending_path().with_name("pending.bad.json")
+        try:
+            return time.time() - bad.stat().st_mtime < 86400
+        except OSError:
+            return False
 
     def _local_device(self, adb):
         for device in adb.devices():

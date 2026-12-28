@@ -21,9 +21,12 @@ class Phone(FakeAdb):
         super().__init__(installed=APPS)
         self.commands = []
         self.reboot_exit = reboot_exit
+        self.boot = "boot-1"
 
     def shell(self, serial, cmd, check=False):
         self.commands.append(cmd)
+        if cmd == "cat /proc/sys/kernel/random/boot_id":
+            return CompletedProcess([], 0, self.boot, "")
         if cmd.startswith("cmd package install-existing"):
             package = cmd.split()[-1]
             self.installed.add(package)
@@ -41,6 +44,8 @@ class Bridge:
     def exec(self, command, timeout_ms):
         if command == "svc power reboot":
             self.phone.commands.append(command)
+            if not self.phone.reboot_exit:
+                self.phone.boot = "boot-2"
             return SimpleNamespace(exitCode=self.phone.reboot_exit, stdout="", stderr="")
         result = self.phone.shell("local", command)
         return SimpleNamespace(exitCode=result.returncode, stdout=result.stdout, stderr=result.stderr)
@@ -159,6 +164,40 @@ class GuidedPhoneTests(unittest.TestCase):
         self.assertIn("could not be read", str(end.exception.value))
         self.assertIsNone(pending.load())
         self.assertTrue(pending.pending_path().with_name("pending.bad.json").exists())
+
+    def test_saved_check_leaves_out_the_uad_list(self):
+        self.start_round()
+        self.assertNotIn("uad", pending.load()["info"])
+
+    def test_undo_saved_before_the_app_is_recorded(self):
+        def killed(*row):
+            raise KeyboardInterrupt
+        with patch("debloat.android.guided.history", return_value=(killed, lambda *a: None, lambda *a: None)):
+            with self.assertRaises(KeyboardInterrupt):
+                self.start_round()
+        self.assertIn("com.glance.internet", [package for package, _ in pending.load()["undo"]])
+
+    def test_check_without_restart_offers_restart_first(self):
+        run = self.start_round()
+        self.finish(run, "stop")
+        run = guided.resume(self.adb, self.device, pending.load())
+        page = self.send(run)
+        self.assertEqual((page["kind"], page["choices"]), ("restart", ["restart", "check"]))
+        self.assertEqual(self.send(run, "check")["kind"], "health")
+
+    def test_restart_from_resume_reboots(self):
+        run = self.start_round()
+        self.finish(run, "stop")
+        run = guided.resume(self.adb, self.device, pending.load())
+        self.send(run)
+        self.assertEqual(self.finish(run, "restart"), guided.RESTARTING)
+        self.assertEqual(self.phone.commands.count("svc power reboot"), 1)
+        self.assertIsNotNone(pending.load())
+
+    def test_phone_status_unknown_text_has_no_cable(self):
+        from debloat.android.actions import Actions
+        actions = Actions(self.adb, self.device, Path(self.home), dict(sdk=34))
+        self.assertNotIn("disconnected", actions.lost.lower())
 
     def test_phone_prompts_have_no_pc_text(self):
         run = self.start_round()

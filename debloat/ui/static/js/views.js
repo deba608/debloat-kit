@@ -704,7 +704,7 @@ export function android({ page, phone }, actions) {
     restart: "Restart your phone", health: "Check your phone", manual: "Finish in Settings",
     report: "Your Android report", done: "Session ended" };
   const labels = { retry: "Retry once", apply: "Apply", "delete data": "Delete data and apply", cancel: "Cancel",
-    restart: "Restart now", more: "Review more apps first", stop: "Stop here", ok: "Everything works", "undo tier": "Undo latest group", undo: "Undo this round", done: "Done", yes: "Review more apps", no: "Finish" };
+    restart: "Restart now", check: "Check without restarting", more: "Review more apps first", stop: "Stop here", ok: "Everything works", "undo tier": "Undo latest group", undo: "Undo this round", done: "Done", yes: "Review more apps", no: "Finish" };
   const view = [intro(titles[page.kind])];
   const bar = [];
   const prose = (text) => h("div", {}, guideText(text));

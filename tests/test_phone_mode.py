@@ -5,6 +5,7 @@ import json
 import os
 import tempfile
 import threading
+import time
 import unittest
 from types import SimpleNamespace
 from urllib.parse import urlsplit
@@ -60,6 +61,16 @@ class PhoneModeTests(unittest.TestCase):
         self.assertEqual((device["device_id"], device["label"]), ("local", "This phone"))
         self.assertIn("Pixel 8", device["detail"])
         self.assertIn("Android 16", device["detail"])
+
+    def test_unreadable_check_warning_fades_after_a_day(self):
+        from debloat.android import pending
+        bad = pending.pending_path().with_name("pending.bad.json")
+        bad.parent.mkdir(parents=True, exist_ok=True)
+        bad.write_text("{}", encoding="utf8")
+        self.assertIn("could not be read", self.api().handle("/api/devices", {})[1]["warning"])
+        old = time.time() - 2 * 86400
+        os.utime(bad, (old, old))
+        self.assertEqual(self.api().handle("/api/devices", {})[1]["warning"], "")
 
     def test_adb_setup_routes_refused_in_phone_mode(self):
         api = self.api()

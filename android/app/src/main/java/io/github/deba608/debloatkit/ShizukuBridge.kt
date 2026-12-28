@@ -18,18 +18,23 @@ object ShizukuBridge {
 
     private val lock = Object()
     private var service: IShellService? = null
+    private var binding = false  // a bind is pending; lock.wait releases the lock, so other threads must not bind again
     private var args: Shizuku.UserServiceArgs? = null
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName, binder: IBinder?) {
             synchronized(lock) {
                 service = if (binder != null && binder.pingBinder()) IShellService.Stub.asInterface(binder) else null
+                binding = false
                 lock.notifyAll()
             }
         }
 
         override fun onServiceDisconnected(name: ComponentName) {
-            synchronized(lock) { service = null }
+            synchronized(lock) {
+                service = null
+                binding = false
+            }
         }
     }
 
@@ -81,11 +86,22 @@ object ShizukuBridge {
             service?.let { if (it.asBinder().pingBinder()) return it }
             service = null
             check(permitted()) { "Shizuku is not running or Debloat Kit is not allowed to use it." }
-            Shizuku.bindUserService(checkNotNull(args) { "ShizukuBridge.init was not called." }, connection)
+            if (!binding) {
+                binding = true
+                try {
+                    Shizuku.bindUserService(checkNotNull(args) { "ShizukuBridge.init was not called." }, connection)
+                } catch (error: Throwable) {
+                    binding = false
+                    throw error
+                }
+            }
             val deadline = System.currentTimeMillis() + CONNECT_TIMEOUT_MS
             while (service == null) {
                 val left = deadline - System.currentTimeMillis()
-                check(left > 0) { "Shizuku did not start the shell service." }
+                if (left <= 0) {
+                    binding = false
+                    error("Shizuku did not start the shell service.")
+                }
                 lock.wait(left)
             }
             return service!!
