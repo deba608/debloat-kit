@@ -52,6 +52,8 @@ chaquopy {
 }
 
 tasks.named("preBuild") { dependsOn(pythonSources) }
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("PythonSources") }
+    .configureEach { dependsOn(pythonSources) }
 
 dependencies {
     implementation("dev.rikka.shizuku:api:13.1.5")
