@@ -35,7 +35,8 @@ jobs:
               print("\n".join(assets))
               with ZipFile(BytesIO(apk.read("assets/chaquopy/app.imy"))) as package:
                   names = package.namelist()
-                  print("\n".join(name for name in names if "data/" in name or "static/" in name))
+                  print(len(names), "entries in app.imy")
+                  print("\n".join(names[:60]))
                   for name in ("debloat/data/android_packages.json", "debloat/data/uad_lists.json",
                                "debloat/ui/static/index.html"):
                       assert name in names, name
