@@ -17,7 +17,8 @@ from mkdocs.structure.files import File
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "https://github.com/deba608/debloat-kit"
 ASSETS = ("logo.svg", "logo-dark.svg", "logo-mark.svg", "social-preview.png",
-          "screenshot-apps.png", "screenshot-block-ads.png")
+          "screenshot-apps.png", "screenshot-block-ads.png", "screenshot-phone-apps.png",
+          "screenshot-phone-restart.png")
 SITE_FILES = ("site.css", "site.js")
 DESCRIPTIONS = {
     "download.md": "Download Debloat Kit for Windows 10 and 11, macOS on Apple silicon or 64-bit Linux: one free file, nothing to install. Check the SHA-256 checksum and open it safely.",

@@ -10,13 +10,58 @@ If you only read one section, read [Safety rules](#safety-rules) and [The five c
 
 ## Phone app
 
-On Android 11 or newer, Debloat Kit can run on the phone through Shizuku. Use the phone's main owner profile.
+On Android 11 or newer, Debloat Kit can run on the phone itself, with no computer and no root. It uses [Shizuku](https://shizuku.rikka.app/) for the same rights a computer gets over USB debugging, and the same catalog, safety rules and undo as the computer app. Use the phone's main owner profile.
 
-1. Install Shizuku and follow its Wireless debugging pairing instructions. Open Shizuku and check that the service is running. [Shizuku setup guide](https://shizuku.rikka.app/guide/setup/)
-2. Open the Debloat Kit release on the phone and select the file ending in `-android.apk`. If Android asks, allow your browser or file manager to install unknown apps. You can switch that permission off after installation. [GitHub releases](https://github.com/deba608/debloat-kit/releases)
-3. Open Debloat Kit and grant its Shizuku permission. In **Apps**, review the selected packages before applying. Debloat Kit protects itself and Shizuku from removal.
-4. When you choose to restart, start Shizuku again after the phone boots and reopen Debloat Kit. Test calls, messages and any apps you rely on before answering the health question. If something is wrong, choose undo.
-5. Use **History** to restore a removed package. Clearing Debloat Kit's storage or uninstalling the APK deletes its history and pending check. Restore anything you need first. Private DNS has its own undo in **Block ads**.
+### Install
+
+1. Install Shizuku from [Google Play](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api) or [GitHub](https://github.com/RikkaApps/Shizuku/releases).
+2. Open the [Debloat Kit release](https://github.com/deba608/debloat-kit/releases) on the phone and choose the file ending in `-android.apk`. If Android asks, allow your browser or file manager to install unknown apps. You can turn that permission off again afterwards.
+
+### First start
+
+Debloat Kit opens on a setup screen until Shizuku is ready. Nothing on the phone changes here. The screen shows one of three steps:
+
+- **Install Shizuku first**, with links to Google Play and GitHub.
+- **Start Shizuku**: connect to Wi-Fi, turn on Developer options and **Wireless debugging**, then in Shizuku tap **Pair** and **Start**. [Shizuku setup guide](https://shizuku.rikka.app/guide/setup/)
+- **Allow Debloat Kit**: Shizuku asks whether Debloat Kit may use it.
+
+Then the app opens the same four areas as the computer app: **This phone**, **Apps**, **History** and **Block ads**.
+
+### Remove apps
+
+<figure class="dk-shot dk-shot--phone" markdown>
+![The Apps review in the Android app: tips, a search box, filters and a Review 1 change button](assets/screenshot-phone-apps.png){ width="390" }
+</figure>
+
+1. Choose **Review apps**. Only lock-screen feeds, ads and stores start selected. Every app shows a rating and a reason, and core system apps, Debloat Kit and Shizuku are never offered.
+2. Choose **Review 1 change** (the button counts your selection), check the list, then **Apply and keep data**. **Delete data and apply** also deletes app data and cache, which undo cannot bring back.
+3. Debloat Kit asks before it restarts the phone:
+
+<figure class="dk-shot dk-shot--phone" markdown>
+![The restart question in the Android app, with Restart now, Review more apps first and Stop here buttons](assets/screenshot-phone-restart.png){ width="390" }
+</figure>
+
+- **Restart now** saves the check, then restarts the phone. Debloat Kit closes during the restart.
+- **Review more apps first** removes another group before one restart covers them all.
+- **Stop here** keeps the changes and saves the check for later.
+
+### After the restart
+
+Start Shizuku again (it stops at every restart) and open Debloat Kit. It asks **Check your phone** before anything else. Test calls, messages, the camera and any apps you rely on, then choose:
+
+- **Everything works** to finish the round.
+- **Undo this round** to put back every app removed since the last restart. Then restart the phone yourself.
+- **Undo latest group** to restore only the last group. Debloat Kit restarts the phone again and asks the check once more.
+
+Some phone makers put sponsored tiles in their app store settings. Debloat Kit cannot tap through those screens on the phone, so it tells you where to switch them off.
+
+### History and Block ads
+
+**History** lists what was removed, with **Restore**. Debloat Kit asks before it restores anything. Clearing Debloat Kit's storage or uninstalling the app deletes its history and any waiting check, so restore what you need first.
+
+**Block ads** sets Private DNS, after a confirmation, and can put your earlier setting back.
+
+When you are finished, you can stop Shizuku.
 
 ## Android in the browser
 
@@ -36,25 +81,26 @@ Keep the phone connected. If interrupted, reconnect the same phone and check **H
 
 **Contents**
 
-1. [Android in the browser](#android-in-the-browser)
-2. [What this does (and how undo works)](#what-this-does-and-how-undo-works)
-3. [Safety rules](#safety-rules)
-4. [What you need](#what-you-need)
-5. [Step 1 - Install ADB (Platform-Tools)](#step-1---install-adb-platform-tools)
-6. [Step 2 - Enable Developer options and USB debugging](#step-2---enable-developer-options-and-usb-debugging)
-7. [Step 3 - Connect the phone and authorize it](#step-3---connect-the-phone-and-authorize-it)
-8. [Step 4 - Install Debloat Kit](#step-4---install-debloat-kit)
-9. [The five commands in order](#the-five-commands-in-order)
-10. [Profiles, `--only`, and `--exclude`](#profiles---only-and---exclude)
-11. [Wireless debugging (Android 11+)](#wireless-debugging-android-11)
-12. [Restoring apps](#restoring-apps)
-13. [Doing it manually (without Debloat Kit)](#doing-it-manually-without-debloat-kit)
-14. [No PC? Shizuku + Canta](#no-pc-shizuku--canta)
-15. [What to keep: OEM and carrier notes](#what-to-keep-oem-and-carrier-notes)
-16. [Troubleshooting](#troubleshooting)
-17. [FAQ](#faq)
-18. [Manual package reference](#manual-package-reference)
-19. [Ad blocking](#ad-blocking)
+1. [Phone app](#phone-app)
+2. [Android in the browser](#android-in-the-browser)
+3. [What this does (and how undo works)](#what-this-does-and-how-undo-works)
+4. [Safety rules](#safety-rules)
+5. [What you need](#what-you-need)
+6. [Step 1 - Install ADB (Platform-Tools)](#step-1---install-adb-platform-tools)
+7. [Step 2 - Enable Developer options and USB debugging](#step-2---enable-developer-options-and-usb-debugging)
+8. [Step 3 - Connect the phone and authorize it](#step-3---connect-the-phone-and-authorize-it)
+9. [Step 4 - Install Debloat Kit](#step-4---install-debloat-kit)
+10. [The five commands in order](#the-five-commands-in-order)
+11. [Profiles, `--only`, and `--exclude`](#profiles---only-and---exclude)
+12. [Wireless debugging (Android 11+)](#wireless-debugging-android-11)
+13. [Restoring apps](#restoring-apps)
+14. [Doing it manually (without Debloat Kit)](#doing-it-manually-without-debloat-kit)
+15. [No PC? Other Shizuku apps](#no-pc-other-shizuku-apps)
+16. [What to keep: OEM and carrier notes](#what-to-keep-oem-and-carrier-notes)
+17. [Troubleshooting](#troubleshooting)
+18. [FAQ](#faq)
+19. [Manual package reference](#manual-package-reference)
+20. [Ad blocking](#ad-blocking)
 
 ---
 
@@ -462,14 +508,9 @@ Safety notes for manual commands:
 
 ---
 
-## No PC? Shizuku + Canta
+## No PC? Other Shizuku apps
 
-Debloat Kit itself needs a computer with ADB. If you do not have one, the closest on-device equivalent is:
-
-- **Shizuku** - runs ADB-level commands on the phone using Wireless debugging (Android 11+), no PC required.
-- **Canta** - a companion app that uses Shizuku to remove apps for user 0, with its own catalog and restore option.
-
-These are separate projects, not part of Debloat Kit, and they have their own compatibility notes (Shizuku needs to be restarted after a reboot). The removal mechanism is the same user-0 uninstall, so the same safety rules apply: remove only what you understand, and use the app's own restore option or a factory reset if something breaks.
+Without a computer, use the [Debloat Kit phone app](#phone-app). **Canta** is a separate project that also removes apps for user 0 through Shizuku, with its own catalog and restore option. Shizuku stops at every restart in both cases. The removal mechanism is the same user-0 uninstall, so the same safety rules apply: remove only what you understand, and use the app's own restore option or a factory reset if something breaks.
 
 ---
 

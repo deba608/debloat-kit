@@ -67,7 +67,7 @@
     <ol class="dk-steps">
       <li>
         <h3>Open Debloat Kit and choose a device</h3>
-        <p>This PC, or an Android phone connected by USB or Wi-Fi. If the phone needs ADB, the page can download it for you.</p>
+        <p>This PC, or an Android phone connected by USB or Wi-Fi. If the phone needs ADB, the page can download it for you.{% if config.extra.android_apk %} On Android 11 or newer, the phone app needs no computer.{% endif %}</p>
       </li>
       <li>
         <h3>Tick what to remove</h3>
@@ -93,6 +93,20 @@
     </figure>
   </section>
 
+  {% if config.extra.android_apk %}
+  <section class="dk-section dk-split">
+    <div class="dk-split__copy">
+      <h2>No computer? Use the phone app</h2>
+      <p>On Android 11 or newer, Debloat Kit runs on the phone itself through <strong>Shizuku</strong>, with the same catalog, safety rules and undo. No root.</p>
+      <p>Review the apps, apply, then choose when the phone restarts. After the restart, Debloat Kit asks whether everything works and can put the apps back.</p>
+      <a class="dk-link" href="{{ 'android/#phone-app' | url }}">Set up the phone app</a>
+    </div>
+    <figure class="dk-shot dk-shot--phone">
+      <img src="{{ 'assets/screenshot-phone-restart.png' | url }}?v={{ config.extra.v }}" width="780" height="1688" loading="lazy" alt="Debloat Kit on an Android phone asking to restart, with Restart now, Review more apps first and Stop here buttons">
+    </figure>
+  </section>
+  {% endif %}
+
   <section class="dk-section">
     <h2>Careful by design</h2>
     <dl class="dk-promises">
@@ -109,8 +123,8 @@
         <dd>No root, no system partition changes, no disabled services, Defender or Windows Update. Removal applies to your user account.</dd>
       </div>
       <div>
-        <dt>Runs on your PC only</dt>
-        <dd>The page is served on <code>127.0.0.1</code> and only this PC can reach it. No account, no tracking.</dd>
+        <dt>Runs on your device only</dt>
+        <dd>The page is served on <code>127.0.0.1</code> and only this device can reach it. No account, no tracking.</dd>
       </div>
     </dl>
   </section>

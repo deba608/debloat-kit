@@ -232,6 +232,8 @@ html { scrollbar-color: var(--dk-line) transparent; accent-color: var(--dk-accen
 }
 .dk-shot img { display: block; width: 100%; height: auto; }
 .dk-shot--hero { width: min(100%, 46rem); margin-top: 2.6rem; }
+.dk-shot--phone { width: min(100%, 19.5rem); justify-self: center; }
+.md-typeset .dk-shot--phone { width: min(100%, 19.5rem); margin: 1rem 0; }
 
 
 /* Real catalog names, crossed out: the bloat Debloat Kit removes */

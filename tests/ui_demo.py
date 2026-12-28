@@ -14,6 +14,7 @@ from debloat.ui.api import Api
 from debloat.windows.catalog import load_catalog
 from debloat.windows.system import Win32App
 from debloat.android.adb import Device
+from debloat.android.local import LocalAdb
 from tests.fakes import FakeHost, FakeAdb, SAFE_THREE
 
 APPX = (
@@ -62,11 +63,29 @@ def demo_phone(mode):
     return phone
 
 
+class DemoBridge:
+    """Stands in for the Kotlin Shizuku bridge: the phone app's page against the fake phone."""
+
+    def __init__(self, phone):
+        self.phone = phone
+
+    def ready(self):
+        return True
+
+    def exec(self, command, timeout_ms):
+        from types import SimpleNamespace
+        if command == "am get-current-user":
+            return SimpleNamespace(exitCode=0, stdout="0", stderr="")
+        result = self.phone.shell("local", command)
+        return SimpleNamespace(exitCode=result.returncode, stdout=result.stdout, stderr=result.stderr)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--no-winget", action="store_true")
     parser.add_argument("--no-powershell", action="store_true")
     parser.add_argument("--empty", action="store_true")
+    parser.add_argument("--phone-app", action="store_true", help="show the page as the Android app shows it")
     parser.add_argument("--phone", choices=("ready", "missing", "empty", "unauthorized", "offline", "two", "disconnect"),
                         default="ready")
     args = parser.parse_args()
@@ -86,7 +105,11 @@ def main():
     with tempfile.TemporaryDirectory() as home:
         os.environ["DEBLOAT_HOME"] = home
         quit_event = threading.Event()
-        run_ui(open_browser=False, api=Api(quit_event, make_host=lambda: host, make_adb=lambda: phone, installer=fake_install), quit_event=quit_event)
+        if args.phone_app:
+            api = Api(quit_event, make_host=lambda: host, make_adb=lambda: LocalAdb(DemoBridge(phone)), phone=True)
+        else:
+            api = Api(quit_event, make_host=lambda: host, make_adb=lambda: phone, installer=fake_install)
+        run_ui(open_browser=False, api=api, quit_event=quit_event)
 
 
 if __name__ == "__main__":
