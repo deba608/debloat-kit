@@ -536,7 +536,7 @@ def table(before, after, log, folder):
     return "\n".join(lines)
 
 
-def report(adb, device, folder, info, round_no=1):
+def report(adb, device, folder, info, round_no=1, on_phone=False):
     from datetime import date
 
     read = reader(adb, device)
@@ -623,10 +623,17 @@ def report(adb, device, folder, info, round_no=1):
             "For pop-ups check Special app access > Display over other apps. For blocked background controls open Apps > Battery > Restricted.",
             "Remove leftover sponsored shortcuts from Home without opening them. Real installed games appear in the package list.",
             "Try Settings > Accessibility > Remove animations. System updates can bring apps back.",
-            f"Session files in {folder} · " + ", ".join(sorted(p.name for p in folder.iterdir())),
-            rollback_help(round_no),
-            "Reinstall downloaded apps from Play Store. Rollback cannot recover deleted data.",
-            "When finished turn off USB debugging and Developer options.",
+            *(
+                ["Restore removed apps from History. Reinstall downloaded apps from Play Store. "
+                 "Restoring cannot recover deleted data."]
+                if on_phone
+                else [
+                    f"Session files in {folder} · " + ", ".join(sorted(p.name for p in folder.iterdir())),
+                    rollback_help(round_no),
+                    "Reinstall downloaded apps from Play Store. Rollback cannot recover deleted data.",
+                    "When finished turn off USB debugging and Developer options.",
+                ]
+            ),
         ]
     )
     text = "\n\n".join(lines)

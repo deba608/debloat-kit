@@ -6,11 +6,15 @@ import re
 import tempfile
 from collections import Counter
 
+from types import SimpleNamespace
+
 from .. import state
 from ..engine.lock import RunLock
+from . import pending as checkpoint
 from .actions import Actions
 from .adb import AdbError
 from .catalog import load_catalog
+from .local import LocalAdb
 from .policy import REMOVE, RULES, classify, dependencies, load_uad
 from .records import record_id
 from .screens import screens
@@ -47,6 +51,29 @@ HEALTH_CHECKS = [
     "Banking apps open (some need debugging off)",
 ]
 DONE = "When you are finished, turn off USB debugging and Developer options."
+PHONE_DONE = "When you are finished, you can stop Shizuku."
+PHONE_RESTART = (
+    "Restart your phone now to finish? Debloat Kit closes during the restart. "
+    "After it, start Shizuku and open Debloat Kit."
+)
+RESTARTING = "Restarting the phone. After it starts, start Shizuku and open Debloat Kit to finish the check."
+PHONE_LATER = "Changes stay. The check waits: restart the phone when you can, then open Debloat Kit."
+REBOOT_FAILED = "The phone did not restart. Restart it yourself, then open Debloat Kit to finish the check."
+PHONE_RESTORED = "Restored. Restart your phone to finish."
+PHONE_INCOMPLETE = "Check not finished. Open Debloat Kit again to finish it."
+
+
+def phone(adb) -> bool:
+    """True when Debloat Kit runs on the phone it changes, through Shizuku."""
+    return isinstance(adb, LocalAdb)
+
+
+def _reboot(adb) -> str:
+    try:
+        adb.reboot()
+    except AdbError:
+        return REBOOT_FAILED
+    return RESTARTING
 
 
 def session_folder():
@@ -179,11 +206,11 @@ def review_header(info, data, rows):
     )
 
 
-def review_text(info, data, rows, folder):
+def review_text(info, data, rows, folder, on_phone=False):
     lines = [
         info["summary"],
         "Charge above 50% and back up important data first.",
-        f"Full package details in {folder / 'review.md'}",
+        *([] if on_phone else [f"Full package details in {folder / 'review.md'}"]),
         "† Undo cannot restore this app. Reinstall it from Play Store.",
         "Only A is selected by go. Removing an app can sign you out. Data is kept by default.",
     ]
@@ -391,9 +418,12 @@ def history(device, selected):
     return success, failure, restored
 
 
-def health_check(actions, folder):
-    """A failed health check never implicitly authorizes more removals."""
-    restored = []
+def health_check(actions, folder, on_phone=False, save=None, restored=None):
+    """A failed health check never implicitly authorizes more removals.
+
+    On the phone a restart ends this process, so undoing a tier saves the check and restarts;
+    the next start of the app resumes here with the restored tier."""
+    restored = list(restored or [])
     while True:
         choices = ["ok", "undo", "stop"]
         extra = ""
@@ -411,27 +441,38 @@ def health_check(actions, folder):
             tier=dict(name=last, packages=sorted(tiers[last])) if tiers else None,
         )
         if answer == "ok":
+            if on_phone:
+                checkpoint.clear()
             if restored:
                 half = sorted(restored)[: (len(restored) + 1) // 2]
                 return (
                     "Keep the restored apps for now. To isolate the cause, review half in a fresh session "
-                    "and repeat the checks. First half · " + ", ".join(half) + f". Files in {folder}."
+                    "and repeat the checks. First half · " + ", ".join(half)
+                    + ("." if on_phone else f". Files in {folder}.")
                 )
             return ""
         if answer == "undo":
             actions.recover()
+            if on_phone:
+                checkpoint.clear()
+                return PHONE_RESTORED
             actions.restart()
             return f"Check the phone again. Reinstall downloaded apps manually. See {folder}."
         if answer != "undo tier" or not tiers:
-            return f"Checks incomplete. See {folder} for rollback."
-        restored = tiers[last]
+            return PHONE_INCOMPLETE if on_phone else f"Checks incomplete. See {folder} for rollback."
+        restored = sorted(tiers[last])
         actions.recover(restored)
+        if on_phone:
+            save(restored)
+            return _reboot(actions.adb)
         actions.restart()
 
 
-def unchecked(pending, folder):
+def unchecked(pending, folder, on_phone=False):
     if not pending:
         return ""
+    if on_phone:
+        return PHONE_LATER
     rounds = len(pending)
     return (
         f"Stopped. {rounds} earlier round{'s' if rounds > 1 else ''} stayed applied without a restart or check. "
@@ -439,13 +480,92 @@ def unchecked(pending, folder):
     )
 
 
+def _combined(actions, info, rounds):
+    """Every round since the last restart, as one set of changes to check and undo together."""
+    merged = dict(info)
+    successes, undo, buckets, attempts = [], [], set(), []
+    for item in [*rounds, dict(actions=actions, info=info)]:
+        successes += item["actions"].successes
+        undo += item["actions"]._undo
+        buckets |= item["actions"]._buckets
+        attempts += item["info"].get("phone_attempts", [])
+        merged["delete_data"] = merged.get("delete_data") or item["info"].get("delete_data")
+    if rounds:
+        merged["log_start"] = rounds[0]["info"]["log_start"]
+    merged["phone_attempts"] = attempts
+    return SimpleNamespace(folder=actions.folder, info=merged, successes=successes, _undo=undo, _buckets=buckets)
+
+
+def _after_restart(adb, device, actions, info, folder, a4, o1, o2, report_round, on_phone=False, save=None,
+                   restored=None):
+    """Health check, store settings, optimization and report after the restart.
+
+    Returns (message, None) to stop, or (None, summary) to go on."""
+    recovery = yield from health_check(actions, folder, on_phone, save, restored)
+    if recovery:
+        return recovery, None
+    manual = screens(adb, device, actions, set(a4), tap=not on_phone)
+    if manual:
+        answer = yield prompt("manual", "\n".join(manual), ["done", "stop"])
+        if answer != "done":
+            return (PHONE_INCOMPLETE if on_phone else f"Checks incomplete. See {folder}."), None
+    if o1 or o2:
+        job = actions.optimization(o1, o2)
+        response = None
+        while True:
+            try:
+                question = job.send(response)
+            except StopIteration:
+                break
+            response = (yield prompt("optimize", question, ["yes", "no"])) == "yes"
+    try:
+        summary = report(adb, device, folder, info, report_round, on_phone)
+    except AdbError:
+        if not info.get("reenabled"):
+            raise
+        retry = yield prompt(
+            "retry",
+            "These apps turned on again: "
+            + ", ".join(sorted(info["reenabled"]))
+            + ". Check Settings > Apps. Retry disabling them once without restarting?",
+            ["retry", "stop"],
+        )
+        if retry != "retry":
+            return (PHONE_INCOMPLETE if on_phone else f"Verification incomplete. Review {folder}."), None
+        actions.retry([r for r in actions.successes if r["package"] in info["reenabled"]])
+        summary = report(adb, device, folder, info, report_round, on_phone)
+    return None, summary
+
+
+def resume(adb, device, saved):
+    """Finish a phone round after the restart, from the check saved before it."""
+    actions = Actions.resume(adb, device, saved)
+    actions.on_success, actions.on_failure, actions.on_restore = history(device, [])
+    options = saved["options"]
+    folder = actions.folder
+
+    def save(restored):
+        checkpoint.save(actions, saved["report_round"], options, restored)
+
+    actions.after_boot()
+    stop, summary = yield from _after_restart(
+        adb, device, actions, actions.info, folder, options.get("a4", []), options["o1"], options["o2"],
+        saved["report_round"], True, save, saved.get("restored"),
+    )
+    if stop is not None:
+        return stop
+    return summary + "\n\n" + PHONE_DONE
+
+
 def workflow(adb, device, folder, args=None):
+    on_phone = phone(adb)
+    done_text = PHONE_DONE if on_phone else DONE
     failures = False
     round_no = 1
     pending = []  # rounds applied without a restart; one restart and check covers them all
     while True:
         info, data, rows = prepare(adb, device, folder, args, round_no)
-        review = review_text(info, data, rows, folder)
+        review = review_text(info, data, rows, folder, on_phone)
         issue = ""
         while True:
             reply = yield dict(
@@ -458,7 +578,7 @@ def workflow(adb, device, folder, args=None):
                 sdk=info["sdk"],
             )
             if reply.lower().strip() in {"cancel", "no", ""}:
-                return unchecked(pending, folder) or "Aborted. Nothing else changed. " + DONE
+                return unchecked(pending, folder, on_phone) or "Aborted. Nothing else changed. " + done_text
             try:
                 selected, fallback, o1, o2 = choose(reply, rows, info)
             except ValueError as exc:
@@ -507,7 +627,8 @@ def workflow(adb, device, folder, args=None):
             answer = yield dict(prompt(
                 "confirm",
                 "\n".join(
-                    [issue, *details, warning, "One restart follows changes. Keep the phone connected."]
+                    [issue, *details, warning,
+                     "One restart follows changes." if on_phone else "One restart follows changes. Keep the phone connected."]
                 ),
                 options,
             ),
@@ -518,7 +639,7 @@ def workflow(adb, device, folder, args=None):
                 downloaded=any(r["downloaded"] and r["action"] == "uninstall" for r in selected),
             )
             if answer.strip().lower() not in options[:-1]:
-                return unchecked(pending, folder) or "Aborted. Nothing else changed. " + DONE
+                return unchecked(pending, folder, on_phone) or "Aborted. Nothing else changed. " + done_text
             info["delete_data"] = answer.lower().strip() == "delete data"
             break
         with RunLock():
@@ -527,6 +648,24 @@ def workflow(adb, device, folder, args=None):
             info["uad"] = data
             actions = Actions(adb, device, folder, info)
             actions.on_success, actions.on_failure, actions.on_restore = history(device, selected)
+            options = dict(o1=o1, o2=list(o2 or []), a4=sorted(r["package"] for r in selected if r["group"] == "A4"))
+            report_round = pending[0]["round_no"] if pending else round_no
+
+            def save(restored=None, actions=actions, info=info, options=options, report_round=report_round):
+                checkpoint.save(_combined(actions, info, pending), report_round, options, restored)
+
+            if on_phone:
+                # Save before and after each change, so a closed app still finds the check and undo data.
+                info["phone_attempts"] = [dict(package=r["package"], group=r["group"], action=r["action"])
+                                          for r in selected]
+                save()
+                recorded = actions.on_success
+
+                def on_success(*row, recorded=recorded, save=save):
+                    recorded(*row)
+                    save()
+
+                actions.on_success = on_success
             refused = actions.apply(selected)
             if refused and not fallback:
                 errors = [
@@ -557,22 +696,32 @@ def workflow(adb, device, folder, args=None):
             if fallback == "restrict":
                 refused = [dict(r, action="background") for r in refused if r.get("can_background")]
             if refused and fallback != "leave":
+                if on_phone:
+                    info["phone_attempts"] += [dict(package=r["package"], group=r["group"], action=r["action"])
+                                               for r in refused]
+                    save()
                 last = actions.apply(refused)
                 if fallback == "disable":
                     actions.apply([r for r in last if r["action"] == "background"])
             waiting = len(pending)
-            answer = yield dict(prompt(
-                "restart",
-                f"Changes logged in {folder}. Restart once now, or enter more to review more apps first "
-                "and restart once at the end. "
-                + (f"This restart also covers {waiting} earlier round{'s' if waiting > 1 else ''}. " if waiting else "")
-                + rollback_help(round_no),
-                ["restart", "more", "stop"],
-            ), folder=str(folder), rollback=rollback_help(round_no), waiting=waiting)
+            covers = f"This restart also covers {waiting} earlier round{'s' if waiting > 1 else ''}. " if waiting else ""
+            if on_phone:
+                save()
+                answer = yield dict(prompt("restart", PHONE_RESTART + (" " + covers if covers else ""),
+                                           ["restart", "more", "stop"]), waiting=waiting)
+            else:
+                answer = yield dict(prompt(
+                    "restart",
+                    f"Changes logged in {folder}. Restart once now, or enter more to review more apps first "
+                    "and restart once at the end. " + covers + rollback_help(round_no),
+                    ["restart", "more", "stop"],
+                ), folder=str(folder), rollback=rollback_help(round_no), waiting=waiting)
             if answer == "more":
                 pending.append(dict(actions=actions, info=info, round_no=round_no))
                 round_no += 1
                 continue
+            if on_phone:
+                return _reboot(adb) if answer == "restart" else PHONE_LATER
             if answer != "restart":
                 return f"Verification pending. Rollback files in {folder}."
             report_round = round_no
@@ -587,39 +736,11 @@ def workflow(adb, device, folder, args=None):
                 report_round = pending[0]["round_no"]
                 pending.clear()
             actions.restart()
-            recovery = yield from health_check(actions, folder)
-            if recovery:
-                return recovery
-            manual = screens(adb, device, actions, {r["package"] for r in selected if r["group"] == "A4"})
-            if manual:
-                answer = yield prompt("manual", "\n".join(manual), ["done", "stop"])
-                if answer != "done":
-                    return f"Checks incomplete. See {folder}."
-            if o1 or o2:
-                job = actions.optimization(o1, o2)
-                response = None
-                while True:
-                    try:
-                        question = job.send(response)
-                    except StopIteration:
-                        break
-                    response = (yield prompt("optimize", question, ["yes", "no"])) == "yes"
-            try:
-                summary = report(adb, device, folder, info, report_round)
-            except AdbError:
-                if not info.get("reenabled"):
-                    raise
-                retry = yield prompt(
-                    "retry",
-                    "These apps turned on again: "
-                    + ", ".join(sorted(info["reenabled"]))
-                    + ". Check Settings > Apps. Retry disabling them once without restarting?",
-                    ["retry", "stop"],
-                )
-                if retry != "retry":
-                    return f"Verification incomplete. Review {folder}."
-                actions.retry([r for r in actions.successes if r["package"] in info["reenabled"]])
-                summary = report(adb, device, folder, info, report_round)
+            stop, summary = yield from _after_restart(
+                adb, device, actions, info, folder, options["a4"], o1, o2, report_round,
+            )
+            if stop is not None:
+                return stop
         failures = bool(
             failures or any(r["result"] not in {"Success", "Already off"} for r in log_rows(folder))
         )
@@ -641,5 +762,5 @@ def workflow(adb, device, folder, args=None):
             folder=str(folder),
         )
         if answer != "yes":
-            return ("Some changes failed. See removal_log.csv. " if failures else "") + DONE
+            return ("Some changes failed. See removal_log.csv. " if failures else "") + done_text
         round_no += 1

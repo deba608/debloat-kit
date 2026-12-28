@@ -184,7 +184,7 @@ class Store:
                 break
 
 
-def screens(adb, device, actions, approved: set[str]) -> list[str]:
+def screens(adb, device, actions, approved: set[str], tap: bool = True) -> list[str]:
     brand = " ".join(actions.info.get(key, "") for key in ("brand", "manufacturer")).lower()
     if re.search("vivo|iqoo", brand):
         packages = [_VIVO]
@@ -201,6 +201,9 @@ def screens(adb, device, actions, approved: set[str]) -> list[str]:
     for pkg in packages:
         if pkg not in approved:
             continue
+        if not tap:
+            # On the phone, tapping would land on Debloat Kit itself. Say what to switch off instead.
+            return [f"{path}. Turn off {' and '.join(labels)}. Remove any sponsored Apps or Games tiles."]
         store = Store(adb, device, actions, pkg)
         try:
             installed = store.run(f"pm list packages --user 0 {pkg}")
