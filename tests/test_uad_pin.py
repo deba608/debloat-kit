@@ -63,6 +63,14 @@ class PinUpdaterTests(unittest.TestCase):
         self.assertEqual(gh.call_args_list[3].args[:3], ("issue", "edit", "37"))
         self.assertIn(report["commit"], gh.call_args_list[0].args[-1])
 
+    def test_local_keep_wins_even_if_upstream_recommends_removal(self):
+        name = "com.vivo.upslide"
+        data = {name: json.loads(GOOD)["com.example"]}
+        change, = updater.changes({}, data)
+        self.assertTrue(change["conflict"])
+        rows = policy.classify(dict(sdk=35, installed={name}), data)
+        self.assertEqual([r["action"] for r in rows], ["keep"])
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)

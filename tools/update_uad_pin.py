@@ -24,6 +24,7 @@ from debloat.android.policy import KNOWN
 REPO = "Universal-Debloater-Alliance/universal-android-debloater-next-generation"
 LIST = "resources/assets/uad_lists.json"
 POLICY = Path(__file__).resolve().parents[1] / "debloat" / "android" / "policy.py"
+LEVELS = ("Recommended", "Advanced", "Expert", "Unsafe")
 
 
 def _get(url: str, limit: int) -> bytes:
@@ -48,8 +49,8 @@ def parse_list(raw: bytes) -> dict:
     for name, item in data.items():
         if not name.strip() or not isinstance(item, dict):
             raise ValueError("Invalid UAD-ng package entry")
-        if not isinstance(item.get("description"), str) or not isinstance(item.get("removal"), str):
-            raise ValueError(f"UAD-ng entry {name} lacks description or removal")
+        if not isinstance(item.get("description"), str) or item.get("removal") not in LEVELS:
+            raise ValueError(f"Invalid description or rating for {name}")
         for key in ("neededBy", "dependencies"):
             if not isinstance(item.get(key), list) or not all(isinstance(x, str) for x in item[key]):
                 raise ValueError(f"UAD-ng entry {name} has a bad {key}")
@@ -75,7 +76,6 @@ def rewrite(source: str, commit: str, digest: str, day: str) -> str:
 
 def changes(old, new):
     local = {entry.package.lower(): entry.rating for entry in load_catalog()}
-    levels = ("Recommended", "Advanced", "Expert", "Unsafe")
     for name in sorted(old.keys() | new.keys()):
         before, after = old.get(name, {}), new.get(name, {})
         if before == after:
@@ -87,11 +87,11 @@ def changes(old, new):
         previous, current = before.get("removal"), after.get("removal")
         if previous != current:
             row["rating"] = [previous, current]
-        if current and current not in levels:
-            raise ValueError(f"Unrecognized rating for {name}")
-        if previous in levels and current and levels.index(current) < levels.index(previous):
+        if previous and current and LEVELS.index(current) < LEVELS.index(previous):
             row["relaxed"] = True
-        if current and current != "Unsafe" and (row["protected"] or local.get(key) in ("unsafe", "never")):
+        if current and ((current != "Unsafe" and (row["protected"] or local.get(key) in ("unsafe", "never")))
+                        or (current == "Recommended" and local.get(key) == "advanced")
+                        or (current in ("Expert", "Unsafe") and local.get(key) in ("safe", "advanced"))):
             row["conflict"] = True
         for field in ("dependencies", "neededBy"):
             a, b = set(before.get(field, [])), set(after.get(field, []))

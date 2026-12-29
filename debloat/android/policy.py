@@ -14,7 +14,7 @@ from .planner import is_protected
 RULES = json.loads((files("debloat") / "data" / "android_rules.json").read_text(encoding="utf8"))
 KNOWN = {k: {p.lower() for p in v} for k, v in RULES.items()}
 # Pinned so a review gives the same ratings until the pin is moved on purpose.
-# To update: python tools/update_uad_pin.py (checks the list and writes both values).
+# Review with python tools/update_uad_pin.py --check before applying --reviewed FULL_COMMIT.
 UAD_COMMIT = "3ad76093ac019a39a71a0bb36c34fcd348031762"  # 2026-12-23
 UAD_SHA256 = "bf4afd3107a6fe3c8dcce4835b563dcc9a7257b962cb0c9a8b75aad1749a3015"
 URL = (

@@ -9,7 +9,7 @@ from tools.update_uad_pin import REPO
 
 
 def gh(*args, body=None):
-    return subprocess.run(["gh", *args], input=body, capture_output=False, stdout=subprocess.PIPE,
+    return subprocess.run(["gh", *args], input=body, stdout=subprocess.PIPE,
                           encoding="utf-8", check=True).stdout
 
 
@@ -34,7 +34,8 @@ def publish(report):
         "Review local protections, rating changes and dependencies before updating. "
         "Run `python tools/update_uad_pin.py --check --json` for the full current comparison.",
     ]
-    for row in sorted(rows, key=lambda r: not (r.get("relaxed") or r.get("conflict"))):
+    priority = sorted(rows, key=lambda r: not (r.get("relaxed") or r.get("conflict")))
+    for row in priority[:100]:
         # Only render package identifiers, never arbitrary upstream text.
         name = row["package"]
         if not re.fullmatch(r"[A-Za-z0-9_.-]{1,200}", name):
@@ -46,9 +47,8 @@ def publish(report):
         if "rating" in row:
             flags.append(" → ".join(x or "absent" for x in row["rating"]))
         lines.append(f"- `{name}` {row['change']} " + ", ".join(flags))
-        if len(lines) == 104 and len(rows) > 100:
-            lines.append("Showing the first 100 changes. See the complete JSON comparison.")
-            break
+    if len(rows) > 100:
+        lines.append("Showing the first 100 changes. See the complete JSON comparison.")
     body = "\n".join(lines)
     if existing.strip():
         gh("issue", "edit", existing.splitlines()[0], "--body-file", "-", body=body)
