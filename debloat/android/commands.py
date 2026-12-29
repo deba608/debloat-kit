@@ -9,6 +9,7 @@ from .. import __version__, selection
 from .. import state as state_store
 from ..catalog import RATING_ORDER
 from ..engine import AndroidBackend, Event, run_restore
+from ..engine.history import came_back
 from ..errors import DebloatError
 from ..hints import apply_command
 from .adb import Adb, AdbError, Device
@@ -211,10 +212,12 @@ def cmd_scan(args) -> int:
         )
     rows.sort(key=lambda row: (RATING_ORDER.get(row["rating"], 99), row["package"]))
 
+    back = _came_back(adb, device, installed)
     if args.json:
         print(
             json.dumps(
-                {"platform": "android", "device": device.to_dict(), "count": len(rows), "packages": rows},
+                {"platform": "android", "device": device.to_dict(), "count": len(rows), "packages": rows,
+                 "came_back": back},
                 indent=2,
             )
         )
@@ -235,8 +238,28 @@ def cmd_scan(args) -> int:
     print(f"{'RATING':<10} {'PACKAGE':<42} NAME")
     for row in rows:
         print(f"{row['rating']:<10} {row['package']:<42} {row['name'] or '-'}")
+    _print_came_back(back)
     print("\nRun 'debloat android plan --profile safe' to preview removals. Nothing has been changed.")
     return 0
+
+
+def _came_back(adb, device: Device, installed) -> list[dict]:
+    """Packages Debloat Kit removed from this phone that are installed again, as {package, removed_at}."""
+    names = {package.lower(): package for package in installed}
+    back = came_back(AndroidBackend(adb, device).target, set(names))
+    return [{"package": names[key], "removed_at": back[key]} for key in sorted(back)]
+
+
+def _print_came_back(rows: list[dict]) -> None:
+    if not rows:
+        return
+    count = len(rows)
+    print(f"\n{count} app{'s' if count != 1 else ''} came back after Debloat Kit removed "
+          f"{'them' if count != 1 else 'it'}:")
+    for row in rows:
+        when = f" (removed {row['removed_at'][:10]})" if row["removed_at"] else ""
+        print(f"  - {row['package']}{when}")
+    print("System updates and app stores can reinstall apps. Review them before removing them again.")
 
 
 def _start(args):
@@ -251,6 +274,7 @@ def _start(args):
 def cmd_plan(args) -> int:
     adb, device, folder = _start(args)
     info, data, rows = prepare(adb, device, folder, args)
+    back = _came_back(adb, device, info["installed"])
     if getattr(args, "save", None):
         planned = list(dict.fromkeys(r["package"] for r in rows if r["group"] != "Keep" and r["action"] in REMOVE))
         selection.write(args.save, "android", planned)
@@ -264,6 +288,7 @@ def cmd_plan(args) -> int:
                     device=device.to_dict(),
                     profile=args.profile,
                     categories=sorted(set(args.category or ())),
+                    came_back=back,
                     planned=[r for r in rows if r["code"].startswith("A")],
                     skipped=[r for r in rows if not r["code"].startswith("A")],
                 ),
@@ -272,6 +297,7 @@ def cmd_plan(args) -> int:
         )
     else:
         print(review_text(info, data, rows, folder))
+        _print_came_back(back)
         print("Read-only preview. Nothing has been changed.")
         print("Start a fresh review with " + apply_command("android", args))
     return 0

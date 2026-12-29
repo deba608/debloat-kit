@@ -450,6 +450,10 @@ debloat android plan --profile safe --json
 
 Multiple phones connected? Add `--device <serial>` to `scan`, `plan`, `apply`, and `restore` (the serial is shown by `debloat android doctor` or `adb devices`).
 
+### Apps that came back
+
+System updates and app stores can reinstall packages. When a package Debloat Kit removed is installed again, `scan` and `plan` list it under "came back" with the date it was removed (`--json` adds a `came_back` list). Review it before removing it again.
+
 ### Save and load your choices
 
 ```bash

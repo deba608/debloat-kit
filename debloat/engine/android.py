@@ -7,6 +7,7 @@ from ..android.adb import Adb, AdbError, Device
 from ..android.catalog import AndroidPackage, load_catalog
 from ..android.planner import build_plan, undo_status
 from ..android.records import aliases, record_id
+from .history import mark_back
 from .model import AppItem, Target, require_selection
 
 
@@ -53,7 +54,7 @@ class AndroidBackend:
         return [self._item(entry) for entry in entries]
 
     def items(self) -> list[AppItem]:
-        return self._describe([candidate.entry for candidate in self._plan(self._read_inventory())])
+        return mark_back(self.target, self._describe([candidate.entry for candidate in self._plan(self._read_inventory())]))
 
     def review(self, ids: list[str]) -> list[AppItem]:
         require_selection(ids, ids)

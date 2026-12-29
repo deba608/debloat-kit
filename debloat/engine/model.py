@@ -44,6 +44,8 @@ class AppItem:
     selectable: bool
     preselected: bool
     locked_reason: str
+    back: bool = False  # Debloat Kit removed it and it is installed again
+    removed_at: str = ""  # when, if back and the record has a date
 
 
 class Backend(Protocol):

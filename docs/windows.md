@@ -330,6 +330,16 @@ debloat windows plan --profile safe --json
 - `--exclude` always wins over `--only` and the profile.
 - The `plan` and `apply` filters are identical, so copy the flags you previewed.
 
+## Apps that came back
+
+Windows feature updates and some OEM tools reinstall apps. When an app that
+Debloat Kit removed is installed again, `scan` and `plan` list it under
+"came back" with the date it was removed (`--json` adds a `came_back` list).
+The **Apps** page shows a note and leaves those apps unticked, because you
+may have reinstalled them on purpose; **Tick these** selects them. Removing
+one again is a normal run and adds a new entry to History. Apps you restored
+with `restore` never count as came back.
+
 ## Save and load your choices
 
 Save the apps or ad settings you chose to a file, then load it on another PC or after a reinstall.

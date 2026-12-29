@@ -9,6 +9,7 @@ from .. import state as state_store
 from .. import selection, undo
 from ..catalog import RATING_ORDER
 from ..engine import Event, RunInterrupted, WindowsBackend, run_apply, run_restore
+from ..engine.history import came_back
 from ..errors import DebloatError
 from ..hints import apply_command
 from .catalog import WindowsApp, load_catalog
@@ -150,6 +151,25 @@ def _scan_row(entry: WindowsApp | None, kind: str, actual_id: str, version: str)
     }
 
 
+def _came_back(host: WindowsHost, ids) -> list[dict]:
+    """Installed catalog apps that Debloat Kit removed before, as {id, removed_at}."""
+    names = {app_id.lower(): app_id for app_id in ids}
+    back = came_back(WindowsBackend(host).target, set(names))
+    return [{"id": names[key], "removed_at": back[key]} for key in sorted(back)]
+
+
+def print_came_back(rows: list[dict]) -> None:
+    if not rows:
+        return
+    count = len(rows)
+    print(f"\n{count} app{'s' if count != 1 else ''} came back after Debloat Kit removed "
+          f"{'them' if count != 1 else 'it'}:")
+    for row in rows:
+        when = f" (removed {row['removed_at'][:10]})" if row["removed_at"] else ""
+        print(f"  - {row['id']}{when}")
+    print("Windows updates and other programs can reinstall apps. Review them before removing them again.")
+
+
 def cmd_scan(args) -> int:
     host = _host_for_command()
     entries = load_catalog()
@@ -183,10 +203,11 @@ def cmd_scan(args) -> int:
 
     rows.sort(key=lambda row: (RATING_ORDER.get(row["rating"], 99), row["kind"], row["id"].lower()))
 
+    back = _came_back(host, [row["id"] for row in rows])
     if args.json:
         print(
             json.dumps(
-                {"platform": "windows", "device": info, "count": len(rows), "apps": rows},
+                {"platform": "windows", "device": info, "count": len(rows), "apps": rows, "came_back": back},
                 indent=2,
             )
         )
@@ -204,6 +225,7 @@ def cmd_scan(args) -> int:
     print(f"{'KIND':<6} {'RATING':<10} {'ID':<44} NAME")
     for row in rows:
         print(f"{row['kind']:<6} {row['rating']:<10} {row['id']:<44} {row['name'] or '-'}")
+    print_came_back(back)
     print("\nRun 'debloat windows plan --profile safe' to preview removals. Nothing has been changed.")
     return 0
 
@@ -312,6 +334,7 @@ def cmd_plan(args) -> int:
     _entries, _catalog, candidates = _load_plan_data(host, args)
     planned = [candidate for candidate in candidates if candidate.planned]
     skipped = [candidate for candidate in candidates if not candidate.planned]
+    back = _came_back(host, [candidate.entry.id for candidate in candidates])
 
     if args.json:
         if getattr(args, "save", None):
@@ -323,6 +346,7 @@ def cmd_plan(args) -> int:
                     "device": info,
                     "profile": args.profile,
                     **({"categories": sorted(set(args.category))} if args.category else {}),
+                    "came_back": back,
                     "planned": [_candidate_dict(item, host) for item in planned],
                     "skipped": [_candidate_dict(item, host) for item in skipped],
                 },
@@ -334,6 +358,7 @@ def cmd_plan(args) -> int:
     print(f"Computer: {info.get('machine', 'this PC')} ({info.get('os', 'Windows')})")
     print(f"Profile: {args.profile}")
     _print_plan(host, planned, candidates)
+    print_came_back(back)
     if getattr(args, "save", None):
         selection.write(args.save, "windows", [item.entry.id for item in planned])
         print(f"\nSaved {len(planned)} app(s) to {args.save}. Load them with --from-file.")

@@ -8,6 +8,7 @@ from ..windows.catalog import WindowsApp, load_catalog
 from ..windows.planner import build_plan, find_installed, match_win32_app, undo_status
 from ..windows.system import WindowsHost, WinHostError
 from ..windows.records import aliases, record_id
+from .history import mark_back
 from .model import AppItem, Target, require_selection
 
 
@@ -55,7 +56,7 @@ class WindowsBackend:
 
     def items(self) -> list[AppItem]:
         installed = self._read_inventory()
-        return self._describe([entry for entry in self._entries if entry.id in installed])
+        return mark_back(self.target, self._describe([entry for entry in self._entries if entry.id in installed]))
 
     def review(self, ids: list[str]) -> list[AppItem]:
         require_selection(ids, ids)

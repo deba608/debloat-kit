@@ -11,6 +11,7 @@ exit 0
   },
   "profile": "advanced",
   "categories": [],
+  "came_back": [],
   "planned": [
     {
       "package": "com.facebook.appmanager",

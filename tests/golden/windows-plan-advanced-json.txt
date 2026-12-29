@@ -10,6 +10,7 @@ exit 0
     "user": "tester"
   },
   "profile": "advanced",
+  "came_back": [],
   "planned": [
     {
       "kind": "appx",

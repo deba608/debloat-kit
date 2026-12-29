@@ -425,6 +425,7 @@ export function apps(state, actions) {
       h("span", { class: "side" }, undoText(app, target)),
       h("span", { class: "about" }, app.kind === "win32" ? `Classic desktop app. ${app.reason}` : app.reason),
       app.data_warning ? h("span", { class: "about warn" }, app.data_warning) : "",
+      app.back ? h("span", { class: "about warn" }, `Came back after Debloat Kit removed it${app.removed_at ? ` on ${app.removed_at.slice(0, 10)}` : ""}.`) : "",
     );
     const paint = () => {
       node.classList.toggle("gone", box.checked);
@@ -464,6 +465,26 @@ export function apps(state, actions) {
       ),
     );
   }
+
+  // Apps that came back start unticked: someone may have reinstalled them on purpose.
+  const back = rows.filter(({ app, box }) => box && app.back);
+  const tickBack = button("Tick these", () => {
+    for (const { app, box, paint } of back) {
+      selected.add(app.id);
+      box.checked = true;
+      paint();
+    }
+    update();
+  });
+  const backNote = back.length
+    ? note(
+        `${back.length} ${back.length === 1 ? "app" : "apps"} came back`,
+        `Debloat Kit removed ${back.length === 1 ? "this app" : "these apps"} before: ${back.map(({ app }) => app.name).join(", ")}. ` +
+          "Windows updates and other programs can reinstall apps, and so can you. They start unticked.",
+        false,
+        tickBack,
+      )
+    : "";
 
   const nothing = h("p", { class: "empty", hidden: true });
   const count = h("p", { class: "count", role: "status" });
@@ -507,6 +528,7 @@ export function apps(state, actions) {
     nothing.textContent = `No installed app matches "${state.query.trim()}".`;
     count.replaceChildren(`${selected.size} selected`, hidden ? h("span", {}, ` (${hidden} hidden by search)`) : "");
     review.disabled = clear.disabled = selected.size === 0;
+    tickBack.disabled = back.every(({ app }) => selected.has(app.id));
     actions.remember();
   }
   update();
@@ -525,6 +547,7 @@ export function apps(state, actions) {
       intro("Choose apps to remove", "Nothing is removed until you confirm on the next screen."),
       errorNote(state),
       noticeNote(state),
+      backNote,
       target.problem ? note(target.problem, target.fix, false, button("Check again", actions.start)) : "",
       search,
       groups,

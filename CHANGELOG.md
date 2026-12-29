@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Apps that came back. When an app Debloat Kit removed is installed again, for example after a Windows feature update, `scan` and `plan` list it with its removal date. The Windows **Apps** page shows a note, leaves those apps unticked and offers **Tick these**.
 - Windows ad settings can be limited to a range of Windows builds. A setting outside its range, or on a PC whose build cannot be read, is listed but never written, and restore still works after an upgrade. No setting has a limit yet; limits are added only after checking real Windows builds.
 - Save and load your choices. `plan --save FILE` and `--from-file FILE` work for Windows and Android apps, and `windows ads plan --save` / `windows ads apply --from-file` for Windows ad settings. The **Apps** and **Block ads** pages for Windows have **Save choices** and **Load choices**. Loading only ticks choices; unknown IDs refuse the file, and apps that are not installed or protected are skipped.
 - Windows **Block ads** notices settings that Windows turned back on after Debloat Kit turned them off, often after an update. The page and `debloat windows ads plan` list them, and Apply turns them off again while keeping the saved original for undo.

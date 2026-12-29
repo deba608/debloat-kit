@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from .. import state as state_store
-from .model import Target
+from .model import AppItem, Target
 from .runner import record_key
 
 
@@ -85,3 +85,35 @@ def list_history(target: Target, installed: set[str] | None = None) -> list[Hist
             run.removed[position] = {**row, "restorable": gone and key not in offered, "installed": present}
             offered.append(key)
     return runs
+
+
+def came_back(target: Target, installed: set[str] | None) -> dict[str, str]:
+    """Apps this device still has recorded as removed that are installed again.
+
+    ``installed`` holds lowercase IDs; None (inventory unknown) finds nothing.
+    Maps each lowercase ID to its latest removal time ("" when not recorded).
+    Restored apps leave the state file, so they never count.
+    """
+    if not installed:
+        return {}
+    try:
+        state = state_store.load_state()
+    except state_store.StateError:
+        return {}
+    bucket = state_store.get_bucket(state, target.platform, target.device_id) or {}
+    rows = bucket.get("removed", [])
+    found: dict[str, str] = {}
+    for row in rows if isinstance(rows, list) else []:
+        app_id = row.get("package") or row.get("id") if isinstance(row, dict) else None
+        if not isinstance(app_id, str) or app_id.lower() not in installed:
+            continue
+        when = str(row.get("removed_at") or "")
+        found[app_id.lower()] = max(when, found.get(app_id.lower(), ""))
+    return found
+
+
+def mark_back(target: Target, items: list[AppItem]) -> list[AppItem]:
+    """Flag apps that came back. They start unticked: someone may have reinstalled them on purpose."""
+    back = came_back(target, {item.id.lower() for item in items})
+    return [replace(item, back=True, removed_at=back[item.id.lower()], preselected=False)
+            if item.id.lower() in back else item for item in items]
