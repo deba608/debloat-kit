@@ -39,7 +39,9 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(workflow.count("actions/attest-build-provenance@"), 1)
         self.assertIn("actions/attest-build-provenance@", publish_job)
         self.assertIn("id-token: write", publish_job)
-        self.assertEqual(workflow.count("id-token: write"), 1)
+        self.assertEqual(workflow.count("id-token: write"), 2)  # publish, and the opt-in PyPI job
+        preview_job = workflow[workflow.index("  preview:"):workflow.index("  publish:")]
+        self.assertNotIn("id-token", preview_job)
         self.assertRegex(workflow, r"attest-build-provenance@[0-9a-f]{40} ")
         for name in ("}}.exe", "}}-linux-x86_64", "}}-macos-arm64", "}}-android.apk"):
             self.assertIn(name + "\n", publish_job)
@@ -71,6 +73,17 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(git("status", "--porcelain", "--", "README.md"), "M README.md")  # index untouched
             git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qam", "release")
             self.assertEqual(prepared, git("rev-parse", "HEAD^{tree}"))
+
+    def test_pypi_job_is_opt_in_and_uses_trusted_publishing(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        job = workflow[workflow.index("  pypi:"):]
+        self.assertIn("needs: [prepare, publish]", job)
+        self.assertIn("if: vars.PYPI_PUBLISH == 'true'", job)
+        self.assertIn("ref: ${{ needs.prepare.outputs.tag }}", job)
+        self.assertRegex(job, r"pypa/gh-action-pypi-publish@[0-9a-f]{40} ")
+        self.assertNotIn("secrets.", job)
+        self.assertIn("tools/channel_manifests.py", workflow[workflow.index("  publish:"):workflow.index("  pypi:")])
 
     def test_bumps_reset_lower_components(self):
         for part, expected in [("major", "2.0.0"), ("minor", "1.10.0"), ("patch", "1.9.11")]:

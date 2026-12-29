@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Release runs now produce winget and Scoop manifests for submission, and the release workflow has a PyPI job that stays off until a maintainer enables trusted publishing. The Android guide explains getting updates through Obtainium.
 - Release files get GitHub build attestations, so anyone can check that a download was built by this project's release workflow (`gh attestation verify`, see the download guide). Publishing now stops if any build used different sources than the release tag.
 - Apps that came back. When an app Debloat Kit removed is installed again, for example after a Windows feature update, `scan` and `plan` list it with its removal date. The Windows **Apps** page shows a note, leaves those apps unticked and offers **Tick these**.
 - Windows ad settings can be limited to a range of Windows builds. A setting outside its range, or on a PC whose build cannot be read, is listed but never written, and restore still works after an upgrade. No setting has a limit yet; limits are added only after checking real Windows builds.

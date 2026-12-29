@@ -36,6 +36,27 @@ If main advances before publication, start a fresh run. If the tag was pushed bu
 
 Real-device testing and code signing remain separate from these automated checks.
 
+## Other install channels
+
+None of these is live yet. The release workflow prepares what each needs; a maintainer submits it by hand.
+
+### winget and Scoop
+
+Each published release has a **Manifests-vX.Y.Z** artifact on its workflow run, made by `tools/channel_manifests.py`. To make it for an older release, run `python tools/channel_manifests.py vX.Y.Z --sha256 <hash from the .exe.sha256 file> --date YYYY-MM-DD`; files go to `dist/manifests`.
+
+- **winget:** check the folder with `winget validate --manifest <folder>`, test it with `winget install --manifest <folder>`, then open a pull request that adds `manifests/d/deba608/DebloatKit/<version>/` to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs). The package ID is `deba608.DebloatKit` and the command is `debloatkit`.
+- **Scoop:** create a public repository named `scoop-bucket` and add `debloat-kit.json` at its root. `checkver` and `autoupdate` follow later GitHub releases, so `scoop` tools such as Excavator can update it. Users then run `scoop bucket add debloat-kit https://github.com/deba608/scoop-bucket` and `scoop install debloat-kit`.
+
+### PyPI
+
+The `pypi` job in the release workflow is off. To turn it on:
+
+1. On PyPI, add a pending trusted publisher for the project `debloat-kit`: owner `deba608`, repository `debloat-kit`, workflow `release.yml`, environment `pypi`. The name was free on 2026-12-29.
+2. In the repository settings, create the environment `pypi` (add yourself as a required reviewer if you want to approve each upload).
+3. Set the repository variable `PYPI_PUBLISH` to `true`.
+
+The next release then builds the package from its tag and uploads it with a short-lived token; no PyPI token is stored. Afterwards change "Not on PyPI yet" in `README.md` and `PRODUCT.md`.
+
 ## Build from source
 
 ### Windows
