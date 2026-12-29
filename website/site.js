@@ -36,3 +36,15 @@ if (window.document$) {
 } else {
   document.addEventListener("DOMContentLoaded", dkMatchDownloads);
 }
+
+// Clicking a suggested search term fills the query and runs Material's search.
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-dk-search-term]");
+  if (!button) return;
+  const input = button.closest(".md-search")?.querySelector(".md-search__input");
+  if (!input) return;
+  input.value = button.dataset.dkSearchTerm;
+  input.focus();
+  input.dispatchEvent(new Event("keyup", { bubbles: true }));
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+});

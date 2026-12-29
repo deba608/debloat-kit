@@ -84,9 +84,113 @@ html { scrollbar-color: var(--dk-line) transparent; accent-color: var(--dk-accen
 .md-tabs__link--active, .md-tabs__link:hover { color: var(--dk-ink); }
 .md-header__button.md-logo img { height: 1.5rem; }
 .md-header__topic:first-child { font-weight: 600; }
+/* Repository facts in the header: center each icon against its label so tag, stars and forks share one line. */
+.md-source__facts {
+  align-items: center;
+  gap: .3rem .7rem;
+  margin-top: .18rem;
+  line-height: 1;
+}
+.md-source__fact {
+  display: inline-flex;
+  align-items: center;
+  gap: .24rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.md-source__fact::before {
+  display: block;
+  flex-shrink: 0;
+  width: .6rem;
+  height: .6rem;
+  margin: 0;
+  vertical-align: middle;
+}
 .md-search__form { background: var(--dk-fill); border-radius: var(--dk-radius-sm); }
 .md-search__form:hover { background: color-mix(in srgb, var(--dk-fill) 100%, var(--dk-line)); }
 .md-search__input::placeholder, .md-search__icon { color: var(--dk-secondary); }
+
+/* Blur the page behind the search dialog and the mobile menu.
+   The search overlay is inside the header, whose own backdrop-filter stops a nested one from
+   sampling the page, so this layer sits between the page and the header instead. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background: color-mix(in srgb, var(--dk-canvas) 24%, transparent);
+  -webkit-backdrop-filter: blur(4px) saturate(120%);
+  backdrop-filter: blur(4px) saturate(120%);
+  transition: opacity .25s cubic-bezier(.4, 0, .2, 1);
+}
+body:has(#__search:checked)::before { opacity: 1; }
+.md-overlay {
+  -webkit-backdrop-filter: blur(4px) saturate(120%);
+  backdrop-filter: blur(4px) saturate(120%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  body::before, .md-overlay { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* Search dialog: suggestions while the query is empty, results once you type. */
+.md-search__inner:has(.md-search__input:placeholder-shown) .md-search-result { display: none; }
+.md-search__inner:has(.md-search__input:not(:placeholder-shown)) .dk-search-suggest { display: none; }
+.dk-search-suggest { padding: .4rem .45rem .65rem; }
+.dk-search-suggest__label {
+  margin: .55rem .5rem .35rem;
+  font: 600 .58rem/1.2 var(--dk-text);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--dk-secondary);
+}
+.dk-search-suggest__list { display: grid; gap: .1rem; margin: 0; padding: 0; list-style: none; }
+.md-search .dk-search-suggest__page {
+  display: flex;
+  flex-direction: column;
+  gap: .1rem;
+  padding: .45rem .55rem;
+  border-radius: var(--dk-radius-sm);
+  color: var(--dk-ink);
+  text-decoration: none;
+  transition: background-color .15s ease;
+}
+.md-search .dk-search-suggest__page:hover,
+.md-search .dk-search-suggest__page:focus-visible { background: var(--dk-fill); color: var(--dk-ink); }
+.dk-search-suggest__title { font: 600 .72rem/1.3 var(--dk-text); letter-spacing: -.005em; }
+.dk-search-suggest__desc { font: 400 .64rem/1.4 var(--dk-text); color: var(--dk-secondary); }
+.dk-search-suggest__terms { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 .5rem; }
+.dk-search-suggest__term {
+  padding: .3rem .65rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--dk-fill);
+  color: var(--dk-ink);
+  font: 500 .64rem/1.25 var(--dk-text);
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+.dk-search-suggest__term:hover { background: color-mix(in srgb, var(--dk-accent) 14%, transparent); color: var(--dk-accent); }
+
+/* Desktop search: a frosted-glass panel over the softly blurred page. */
+@media screen and (min-width: 60em) {
+  [data-md-toggle="search"]:checked ~ .md-header .md-search__overlay {
+    background-color: rgba(0, 0, 0, .26);
+  }
+  [data-md-toggle="search"]:checked ~ .md-header .md-search__form {
+    background-color: color-mix(in srgb, var(--dk-surface) 78%, transparent);
+    border-radius: var(--dk-radius) var(--dk-radius) 0 0;
+    box-shadow: 0 0 0 .5px var(--dk-line), 0 18px 48px -12px rgba(0, 0, 0, .18);
+  }
+  [data-md-toggle="search"]:checked ~ .md-header .md-search__output {
+    border-radius: 0 0 var(--dk-radius) var(--dk-radius);
+    box-shadow: 0 0 0 .5px var(--dk-line), 0 18px 48px -12px rgba(0, 0, 0, .18);
+  }
+  [data-md-toggle="search"]:checked ~ .md-header .md-search__scrollwrap {
+    background-color: color-mix(in srgb, var(--dk-surface) 78%, transparent);
+  }
+}
 
 /* Reading pages */
 .md-typeset { font-size: .82rem; line-height: 1.6; }
