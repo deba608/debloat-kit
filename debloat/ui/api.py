@@ -52,7 +52,7 @@ def _exclusive(handler):
 
 def _ads_summary(results) -> str:
     """'Turned off 2 settings and turned 1 back on.' for a Windows Block ads apply."""
-    off = sum(row.status == "changed" for row in results)
+    off = sum(row.status in ("changed", "reapplied") for row in results)
     back = sum(row.status == "restored" for row in results)
 
     def noun(n):

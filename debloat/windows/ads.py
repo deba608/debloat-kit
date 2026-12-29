@@ -69,19 +69,29 @@ def _selection(ids, known) -> set | None:
     return set(ids)
 
 
-def _recorded_ids(host) -> set:
+def _records(host) -> dict:
     info = host.host_info()
     bucket = state_store.get_bucket(state_store.load_state(), "windows", record_id(info)) or {}
-    return {item["id"] for item in bucket.get("ads", {}).get("previous", [])}
+    return {item["id"]: item for item in bucket.get("ads", {}).get("previous", [])}
+
+
+def _status(item: AdSetting, current, record) -> str:
+    """'reverted' means a setting Debloat Kit turned off is back to its saved original value,
+    which is what Windows updates do. Any other value counts as an outside change."""
+    if current == item.off:
+        return "already_off"
+    if record is not None and current == record["data"]:
+        return "reverted"
+    return "will_change"
 
 
 def plan(host) -> list[SettingRow]:
     settings = load_settings()
     values = host.read_dwords([(item.key, item.name) for item in settings])
-    ours = _recorded_ids(host)
+    records = _records(host)
     return [SettingRow(item, values[item.key, item.name],
-                       "already_off" if values[item.key, item.name] == item.off else "will_change",
-                       ours=item.id in ours)
+                       _status(item, values[item.key, item.name], records.get(item.id)),
+                       ours=item.id in records)
             for item in settings]
 
 
@@ -110,8 +120,23 @@ def apply(host, ids=None) -> list[SettingRow]:
             item = row.setting
             existing = records.get(item.id)
             if existing is not None:
-                if (existing["key"], existing["name"], existing["off"]) != (item.key, item.name, item.off) or row.current != existing["off"]:
+                same = (existing["key"], existing["name"], existing["off"]) == (item.key, item.name, item.off)
+                if same and row.current == existing["off"]:
+                    continue
+                if not same or row.status != "reverted":
                     row.status, row.message = "left", "An outstanding backup exists; restore it before changing this value."
+                    continue
+                if selected is not None and item.id not in selected:
+                    continue
+                # Windows put the original value back. Turn it off again; the saved original stays for undo.
+                try:
+                    host.set_dword(item.key, item.name, item.off)
+                    if host.read_dwords([(item.key, item.name)])[item.key, item.name] != item.off:
+                        raise WinHostError("Windows did not accept the change; backup retained.")
+                    row.status = "reapplied"
+                    row.message = "Windows had turned this back on. Turned off again."
+                except WinHostError as exc:
+                    row.status, row.message = "failed", str(exc)
                 continue
             if row.status == "already_off":
                 continue
@@ -153,6 +178,7 @@ def restore(host, ids=None) -> list[SettingRow]:
             ref = (item.key, item.name)
             try:
                 row.current = host.read_dwords([ref])[ref]
+                already = row.current == record["data"] != record["off"]
                 if row.current not in (record["data"], record["off"]):
                     row.status, row.message = "left", f"Changed externally to {row.current!r}; backup retained."
                     continue
@@ -167,7 +193,10 @@ def restore(host, ids=None) -> list[SettingRow]:
                 row.message = str(exc)
                 continue
             row.status = "restored"
-            row.message = f"Restored original value {record['data']!r}." if record["data"] is not None else "Restored original absence (value deleted)."
+            if already:
+                row.message = "Windows had already put the original value back. Backup cleared."
+            else:
+                row.message = f"Restored original value {record['data']!r}." if record["data"] is not None else "Restored original absence (value deleted)."
             previous.remove(record)
             if not previous:
                 del bucket["ads"]

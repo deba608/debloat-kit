@@ -56,7 +56,7 @@ export function ads(state, actions) {
   } else {
     const windows = windowsAds(data, actions);
     view.push(...windows.view);
-    const outcomes = (data.results || []).filter((row) => !["kept", "already_off", "will_change"].includes(row.status));
+    const outcomes = (data.results || []).filter((row) => !["kept", "already_off", "will_change", "reverted"].includes(row.status));
     if (outcomes.length) view.push(lastOperation(outcomes));
     return { view, bar: windows.bar };
   }
@@ -79,10 +79,15 @@ const AD_GROUPS = [
  * Windows ad settings, one checkbox each. A ticked box means "off": ticking a
  * setting that shows ads turns it off, and unticking one Debloat Kit turned off
  * puts its original value back. Settings that were off before have no box.
+ * A setting Windows turned back on (status "reverted") starts ticked: ticked
+ * turns it off again, unticked leaves it showing.
  */
 function windowsAds(data, actions) {
   const boxes = []; // [box, row, side]
-  const sideText = (row, on) => row.ours ? (on ? "Stays off" : "Will turn back on") : (on ? "Will turn off" : "Keeps showing");
+  const reverted = (row) => row.status === "reverted";
+  const sideText = (row, on) => reverted(row) ? (on ? "Will turn off again" : "Keeps showing")
+    : row.ours ? (on ? "Stays off" : "Will turn back on") : (on ? "Will turn off" : "Keeps showing");
+  const willChange = (row, on) => reverted(row) ? on : on !== row.ours;
   const settingRow = (row) => {
     if (row.status === "already_off" && !row.ours) return line("", "", row.label, "", "Off already");
     if (row.status === "will_change" && row.ours) return line("", "", row.label, "", "Left as is", "Changed outside Debloat Kit. Change it in Windows Settings.");
@@ -90,7 +95,7 @@ function windowsAds(data, actions) {
     const box = h("input", { type: "checkbox", checked: row.ours || !data.recorded, "aria-label": row.label });
     const side = h("span", { class: "side" });
     const node = h("label", { class: "row" }, box, h("span", { class: "name" }, row.label),
-      h("span", { class: "about" }, row.ours ? "Off by Debloat Kit" : "Showing"), side);
+      h("span", { class: "about" }, reverted(row) ? "Turned back on" : row.ours ? "Off by Debloat Kit" : "Showing"), side);
     box.addEventListener("change", update);
     boxes.push([box, row, side, node]);
     return h("li", {}, node);
@@ -108,6 +113,9 @@ function windowsAds(data, actions) {
   };
 
   const view = [];
+  const back = data.rows.filter(reverted).length;
+  if (back) view.push(note(`${plural(back, "setting")} turned back on`,
+    "Debloat Kit turned these off, and Windows turned them back on, often after an update. Apply turns them off again."));
   for (const [key, heading] of AD_GROUPS) {
     const rows = data.rows.filter((row) => row.group === key);
     if (!rows.length) continue;
@@ -120,8 +128,8 @@ function windowsAds(data, actions) {
 
   const count = h("p", { class: "count", role: "status" });
   const go = button("Apply changes", () => {
-    const ids = boxes.filter(([box, row]) => box.checked && !row.ours).map(([, row]) => row.id);
-    const undo = boxes.filter(([box, row]) => !box.checked && row.ours).map(([, row]) => row.id);
+    const ids = boxes.filter(([box, row]) => box.checked && (!row.ours || reverted(row))).map(([, row]) => row.id);
+    const undo = boxes.filter(([box, row]) => !box.checked && row.ours && !reverted(row)).map(([, row]) => row.id);
     actions.applyAds({ ids, undo });
   }, "main");
 
@@ -129,7 +137,7 @@ function windowsAds(data, actions) {
     let changes = 0;
     for (const [box, row, side, node] of boxes) {
       side.textContent = sideText(row, box.checked);
-      const changing = box.checked !== row.ours;
+      const changing = willChange(row, box.checked);
       node.classList.toggle("picked", changing);
       if (changing) changes += 1;
     }

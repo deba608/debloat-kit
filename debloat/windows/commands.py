@@ -27,7 +27,7 @@ KIND_LABEL = {"appx": "Store", "win32": "Win32"}
 
 def _ads_text(rows):
     for row in rows:
-        change = f"{row.current!r} -> {row.setting.off}" if row.status in ("will_change", "changed", "already_off") else repr(row.current)
+        change = f"{row.current!r} -> {row.setting.off}" if row.status in ("will_change", "changed", "already_off", "reverted", "reapplied") else repr(row.current)
         print(f"{row.setting.label}: {change} [{row.status}] {row.message}")
     print(ads.NOTE)
 
@@ -38,6 +38,11 @@ def cmd_ads_plan(args) -> int:
         print(json.dumps({"platform": "windows", "rows": ads.rows_json(rows), "note": ads.NOTE}, indent=2))
     else:
         _ads_text(rows)
+        reverted = sum(row.status == "reverted" for row in rows)
+        if reverted:
+            was = "setting was" if reverted == 1 else "settings were"
+            print(f"{reverted} {was} turned back on after Debloat Kit turned them off, often by a Windows update. "
+                  "Run 'debloat windows ads apply' to turn them off again.")
         print("Read-only preview. Nothing has been changed.")
     return 0
 

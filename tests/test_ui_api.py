@@ -81,6 +81,18 @@ class AdsTests(ApiTestCase):
         self.assertFalse(reply["recorded"])
         self.assertEqual(self.host.registry, {})
 
+    def test_ads_windows_setting_turned_back_on_is_reapplied(self):
+        from debloat.windows import ads as windows_ads
+        first = windows_ads.load_settings()[0]
+        self.ok("/api/ads/apply", **PC)
+        del self.host.registry[first.key, first.name]
+        reply = self.ok("/api/ads", **PC)
+        self.assertEqual([row["id"] for row in reply["rows"] if row["status"] == "reverted"], [first.id])
+        reply = self.ok("/api/ads/apply", **PC, ids=[first.id])
+        self.assertEqual({row["id"]: row["status"] for row in reply["results"]}[first.id], "reapplied")
+        self.assertEqual(reply["message"], "Turned off 1 setting.")
+        self.assertEqual(self.host.registry[first.key, first.name], first.off)
+
     def test_ads_windows_selected_apply_and_undo_in_one_call(self):
         from debloat.windows import ads as windows_ads
         ids = [item.id for item in windows_ads.load_settings()]

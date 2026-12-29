@@ -230,7 +230,7 @@ Clearing Debloat Kit's storage or uninstalling it deletes its history and any wa
 | **How you choose** | Tick each setting; untick one later to put its original value back | One switch, in the browser page or the phone app; your own DNS server is kept unless you choose to replace it |
 | **Good to know** | Some changes appear after you sign out or restart File Explorer. Some Windows versions ignore a few settings. | Blocks known ad domains in most apps and browsers. If the DNS server can't be reached, the phone may lose internet until you choose **Undo** or set Private DNS back to **Automatic**. |
 
-Neither can block ads that come from the same servers as the content, such as YouTube ads, or ads in apps and browsers that use their own DNS or a VPN. Original values are saved before every change, and if you change a setting yourself afterwards, restore leaves your change alone and tells you. Details: [Android](docs/android.md#ad-blocking) · [Windows](docs/windows.md#ad-blocking).
+Neither can block ads that come from the same servers as the content, such as YouTube ads, or ads in apps and browsers that use their own DNS or a VPN. Original values are saved before every change, and if you change a setting yourself afterwards, restore leaves your change alone and tells you. If a Windows update turns a setting back on, **Block ads** and `debloat windows ads plan` show it, and Apply turns it off again. Details: [Android](docs/android.md#ad-blocking) · [Windows](docs/windows.md#ad-blocking).
 
 ---
 

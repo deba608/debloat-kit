@@ -67,6 +67,62 @@ class WindowsAdsTests(unittest.TestCase):
         self.assertEqual(self.host.registry, {self.ref: 9})
         self.assertEqual(len(self.record()["previous"]), 1)
 
+    def test_setting_turned_back_on_is_reported_and_reapplied(self):
+        self.host.registry[self.ref] = 1
+        ads.apply(self.host)
+        saved = self.record()
+        self.host.registry[self.ref] = 1  # a Windows update puts the original value back
+        rows = ads.plan(self.host)
+        self.assertEqual(rows[0].status, "reverted")
+        self.assertTrue(rows[0].ours)
+        self.assertTrue(all(row.status == "already_off" for row in rows[1:]))
+        rows = ads.apply(self.host)
+        self.assertEqual(rows[0].status, "reapplied")
+        self.assertEqual(self.host.registry[self.ref], 0)
+        self.assertEqual(self.record(), saved)  # the original value stays saved for undo
+        self.assertTrue(all(row.status == "restored" for row in ads.restore(self.host)))
+        self.assertEqual(self.host.registry[self.ref], 1)
+
+    def test_deleted_value_counts_as_turned_back_on(self):
+        ads.apply(self.host)
+        del self.host.registry[self.ref]  # original was absent, and Windows removed the value again
+        self.assertEqual(ads.plan(self.host)[0].status, "reverted")
+        self.assertEqual(ads.apply(self.host)[0].status, "reapplied")
+        self.assertEqual(self.host.registry[self.ref], 0)
+
+    def test_reverted_setting_not_selected_is_kept(self):
+        ads.apply(self.host)
+        del self.host.registry[self.ref]
+        self.assertEqual(ads.apply(self.host, ids=[])[0].status, "reverted")
+        self.assertNotIn(self.ref, self.host.registry)
+
+    def test_restore_of_reverted_setting_only_clears_backup(self):
+        ads.apply(self.host, ids=[self.first.id])
+        del self.host.registry[self.ref]
+        row = ads.restore(self.host, ids=[self.first.id])[0]
+        self.assertEqual(row.status, "restored")
+        self.assertIn("already", row.message)
+        self.assertEqual(self.host.registry, {})
+        self.assertIsNone(self.record())
+
+    def test_reapply_failure_keeps_backup(self):
+        ads.apply(self.host)
+        saved = self.record()
+        del self.host.registry[self.ref]
+        with patch.object(self.host, "set_dword", side_effect=WinHostError("denied")):
+            row = ads.apply(self.host)[0]
+        self.assertEqual((row.status, row.message), ("failed", "denied"))
+        self.assertEqual(self.record(), saved)
+
+    def test_cli_plan_counts_settings_turned_back_on(self):
+        ads.apply(self.host)
+        del self.host.registry[self.ref]
+        with patch.object(commands, "get_host", return_value=self.host):
+            code, out, err = run_cli(["windows", "ads", "plan"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("1 setting was turned back on", out)
+        self.assertIn("debloat windows ads apply", out)
+
     def test_host_failure_continues_and_journal_allows_retry(self):
         real_set = self.host.set_dword
         def fail(key, name, value):

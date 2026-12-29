@@ -755,6 +755,12 @@ values and absence are recorded before writing; restore removes values created b
 the kit and restores previous DWORDs. Empty keys may remain. Values already off
 are left alone. Sign out or restart File Explorer for some changes to take effect.
 
+Windows updates sometimes turn these settings back on. When a setting the kit
+turned off is back at its saved original value, `ads plan` and the **Block ads**
+page show it as turned back on (`reverted`). `ads apply` turns it off again
+(`reapplied`) and keeps the saved original for undo; `--only` limits which ones.
+A value changed to anything else counts as your own change and is left alone.
+
 Restore preserves later user changes, reports failed or conflicting rows, and
 retains those recovery records. Retry restore after an interrupted operation.
 All commands support `--json`; JSON apply requires `--yes`.
