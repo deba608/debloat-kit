@@ -19,6 +19,59 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn('--pattern "$apk" --pattern "$apk.sha256"', publish)
         self.assertIn('"dist/$apk" "dist/$apk.sha256"', publish)
 
+    def test_every_build_records_its_source_tree_and_publish_checks_them(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        publish = (root / "tools/publish.sh").read_text(encoding="utf-8")
+        self.assertEqual(workflow.count("bash tools/source_tree.sh"), 3)  # verify matrix, macOS, Android
+        for build in ("windows", "linux", "macos", "android"):
+            self.assertIn(build, workflow[workflow.index("source-tree-"):])
+        self.assertIn("for build in windows linux macos android; do", publish)
+        self.assertIn('fail "The $build build used different sources than the release commit"', publish)
+        # The Android tree is recorded before Gradle generates anything.
+        android = workflow[workflow.index("  android:"):workflow.index("  preview:")]
+        self.assertLess(android.index("source_tree.sh"), android.index("gradlew"))
+
+    def test_only_publish_attests_and_publication_verifies_attestations(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        publish_job = workflow[workflow.index("  publish:"):]
+        self.assertEqual(workflow.count("actions/attest-build-provenance@"), 1)
+        self.assertIn("actions/attest-build-provenance@", publish_job)
+        self.assertIn("id-token: write", publish_job)
+        self.assertEqual(workflow.count("id-token: write"), 1)
+        self.assertRegex(workflow, r"attest-build-provenance@[0-9a-f]{40} ")
+        for name in ("}}.exe", "}}-linux-x86_64", "}}-macos-arm64", "}}-android.apk"):
+            self.assertIn(name + "\n", publish_job)
+        script = (root / "tools/publish.sh").read_text(encoding="utf-8")
+        self.assertIn('--signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"', script)
+        self.assertLess(script.index("gh attestation verify"), script.index("--draft=false"))
+
+    def test_source_tree_matches_the_commit_of_the_same_files(self):
+        import os
+        import subprocess
+        bash = shutil.which("bash")
+        if not bash or "system32" in bash.lower():
+            self.skipTest("needs Git Bash or a Unix shell")
+        root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as folder:
+            clone = Path(folder) / "repo"
+            git = lambda *args: subprocess.run(["git", "-C", str(clone), *args], check=True,
+                                               capture_output=True, text=True).stdout.strip()
+            subprocess.run(["git", "clone", "-q", "--local", "--no-hardlinks", str(root), str(clone)], check=True)
+            script = str(root / "tools" / "source_tree.sh")
+            env = {**os.environ, "RUNNER_TEMP": folder}
+            record = lambda name: (subprocess.run([bash, script, f"dist/{name}.txt"], cwd=clone, env=env, check=True,
+                                                  capture_output=True), (clone / "dist" / f"{name}.txt").read_text().strip())[1]
+            self.assertEqual(record("clean"), git("rev-parse", "HEAD^{tree}"))
+            readme = clone / "README.md"
+            readme.write_text(readme.read_text(encoding="utf-8") + "\nprepared\n", encoding="utf-8")
+            prepared = record("prepared")
+            self.assertNotEqual(prepared, git("rev-parse", "HEAD^{tree}"))
+            self.assertEqual(git("status", "--porcelain", "--", "README.md"), "M README.md")  # index untouched
+            git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qam", "release")
+            self.assertEqual(prepared, git("rev-parse", "HEAD^{tree}"))
+
     def test_bumps_reset_lower_components(self):
         for part, expected in [("major", "2.0.0"), ("minor", "1.10.0"), ("patch", "1.9.11")]:
             self.assertEqual(bump_version("1.9.10", part), expected)

@@ -14,6 +14,24 @@ git add README.md CHANGELOG.md debloat/__init__.py pyproject.toml docs/packaging
 git diff --cached --check
 git commit -m "chore: release $TAG"
 
+# Every build must have used exactly the files this release commit (and its tag) holds.
+tree=$(git rev-parse HEAD^{tree})
+for build in windows linux macos android; do
+  file="dist/source-tree-$build-$TAG.txt"
+  [[ -f "$file" ]] || fail "Missing source tree record from the $build build"
+  [[ "$(tr -d '\r\n' < "$file")" == "$tree" ]] || fail "The $build build used different sources than the release commit"
+done
+uad=$(sed -n 's/^UAD_SHA256 = "\([0-9a-f]*\)"$/\1/p' debloat/android/policy.py)
+[[ -n "$uad" ]] || fail "Could not read the UAD-ng pin"
+{
+  echo "### Build inputs"
+  echo
+  echo "- Triggering commit: \`$GITHUB_SHA\`"
+  echo "- Release commit: \`$(git rev-parse HEAD)\` (tree \`$tree\`, same for all four builds)"
+  echo "- UAD-ng list SHA-256: \`$uad\`"
+  echo
+} >> "$GITHUB_STEP_SUMMARY"
+
 exe="DebloatKit-$TAG.exe"
 linux="DebloatKit-$TAG-linux-x86_64"
 mac="DebloatKit-$TAG-macos-arm64"
@@ -130,6 +148,12 @@ verify_downloads() {
     --pattern "$linux" --pattern "$linux.sha256" --pattern "$mac" --pattern "$mac.sha256" --pattern "$apk" --pattern "$apk.sha256"
   for file in "$exe" "$exe.sha256" "$linux" "$linux.sha256" "$mac" "$mac.sha256" "$apk" "$apk.sha256"; do
     cmp "dist/$file" "$folder/$file"
+  done
+  # Each app must carry an attestation from this repository's release workflow.
+  for file in "$exe" "$linux" "$mac" "$apk"; do
+    gh attestation verify "$folder/$file" --repo "$GITHUB_REPOSITORY" \
+      --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" >/dev/null ||
+      fail "Attestation check failed for $file"
   done
 }
 

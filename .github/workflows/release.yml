@@ -81,6 +81,10 @@ jobs:
           LATEST: ${{ needs.prepare.outputs.latest }}
         run: python tools/release.py "$env:BUMP" "$env:DAY" "$env:LATEST"
         shell: pwsh
+      - name: Record prepared source tree
+        if: matrix.python == '3.14'
+        shell: bash
+        run: bash tools/source_tree.sh "dist/source-tree-${{ matrix.os == 'windows-latest' && 'windows' || 'linux' }}-${{ needs.prepare.outputs.tag }}.txt"
       - name: Unit tests
         if: matrix.python != '3.14'
         run: python -m unittest discover -s tests -t .
@@ -103,6 +107,7 @@ jobs:
           path: |
             dist/DebloatKit-${{ needs.prepare.outputs.tag }}.exe
             dist/DebloatKit-${{ needs.prepare.outputs.tag }}.exe.sha256
+            dist/source-tree-windows-${{ needs.prepare.outputs.tag }}.txt
           if-no-files-found: error
           overwrite: true
           retention-days: 14
@@ -118,6 +123,7 @@ jobs:
           path: |
             dist/DebloatKit-${{ needs.prepare.outputs.tag }}-linux-x86_64
             dist/DebloatKit-${{ needs.prepare.outputs.tag }}-linux-x86_64.sha256
+            dist/source-tree-linux-${{ needs.prepare.outputs.tag }}.txt
           if-no-files-found: error
           overwrite: true
           retention-days: 14
@@ -139,6 +145,9 @@ jobs:
           DAY: ${{ needs.prepare.outputs.day }}
           LATEST: ${{ needs.prepare.outputs.latest }}
         run: python tools/release.py "$BUMP" "$DAY" "$LATEST"
+      - name: Record prepared source tree
+        shell: bash
+        run: bash tools/source_tree.sh "dist/source-tree-macos-${{ needs.prepare.outputs.tag }}.txt"
       - name: Unit tests, macOS Apple silicon build and executable self-test
         run: |
           python -m pip install PyInstaller==6.22.1
@@ -149,6 +158,7 @@ jobs:
           path: |
             dist/DebloatKit-${{ needs.prepare.outputs.tag }}-macos-arm64
             dist/DebloatKit-${{ needs.prepare.outputs.tag }}-macos-arm64.sha256
+            dist/source-tree-macos-${{ needs.prepare.outputs.tag }}.txt
           if-no-files-found: error
           overwrite: true
           retention-days: 14
@@ -166,13 +176,17 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.11"
-      - name: Prepare version and assemble release
+      - name: Prepare release sources
         env:
           BUMP: ${{ inputs.bump || 'patch' }}
           DAY: ${{ needs.prepare.outputs.day }}
           LATEST: ${{ needs.prepare.outputs.latest }}
+        run: python tools/release.py "$BUMP" "$DAY" "$LATEST"
+      - name: Record prepared source tree
+        shell: bash
+        run: bash tools/source_tree.sh "dist/source-tree-android-${{ needs.prepare.outputs.tag }}.txt"
+      - name: Assemble release
         run: |
-          python tools/release.py "$BUMP" "$DAY" "$LATEST"
           export JAVA_HOME="$JAVA_HOME_17_X64"
           cd android
           ./gradlew --no-daemon assembleRelease
@@ -203,7 +217,9 @@ jobs:
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: Android-${{ needs.prepare.outputs.tag }}
-          path: dist/*-android.apk*
+          path: |
+            dist/*-android.apk*
+            dist/source-tree-android-*.txt
           if-no-files-found: error
           retention-days: 14
           overwrite: true
@@ -238,6 +254,8 @@ jobs:
     permissions:
       contents: write
       actions: write  # start the Website workflow; pushes made with this token start none
+      id-token: write  # sign the build provenance attestations
+      attestations: write
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -247,6 +265,14 @@ jobs:
           pattern: "*-${{ needs.prepare.outputs.tag }}"
           merge-multiple: true
           path: dist
+      - name: Attest the release files
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/DebloatKit-${{ needs.prepare.outputs.tag }}.exe
+            dist/DebloatKit-${{ needs.prepare.outputs.tag }}-linux-x86_64
+            dist/DebloatKit-${{ needs.prepare.outputs.tag }}-macos-arm64
+            dist/DebloatKit-${{ needs.prepare.outputs.tag }}-android.apk
       - name: Commit, tag, publish and verify downloads
         env:
           GH_TOKEN: ${{ github.token }}

@@ -79,6 +79,16 @@ If `sha256sum` prints anything other than **OK**, delete the file and download i
 
 Turn on USB debugging, connect the phone and follow the [Android guide](android.md). If ADB is missing, the page can download Google's Platform-Tools for you. If `adb devices` says `no permissions`, install your distribution's USB rules (`android-sdk-platform-tools-common` on Debian and Ubuntu, `android-udev` on Arch), then unplug and replug the phone.
 
+## Check where a download was built (optional)
+
+From the next release on, each app file has a build attestation from GitHub. It proves the file was built by this project's release workflow on GitHub, not uploaded by someone else. You need the [GitHub CLI](https://cli.github.com/) (`gh`), signed in. Run this in the download folder, using your file's name:
+
+```bash
+gh attestation verify DebloatKit-v{{ version }}.exe --repo deba608/debloat-kit --signer-workflow deba608/debloat-kit/.github/workflows/release.yml
+```
+
+It must end with a line saying the verification succeeded. A changed file, or one built anywhere else, fails. The source commit it shows is the one the release started from. The release tag is one commit later and only adds the version number and changelog date. Releases made before this check have no attestation.
+
 ## ADB for Android phones
 
 You usually do not need to download ADB yourself. When no phone is ready, Debloat Kit shows **Connect your Android phone** and can install Google's Platform-Tools for you with **Agree and install ADB**.
