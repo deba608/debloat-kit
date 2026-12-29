@@ -2,9 +2,9 @@ name: Android APK
 
 on:
   push:
-    paths: ["android/**", "debloat/**", "pyproject.toml", ".github/workflows/android.yml"]
+    paths: ["android/**", "debloat/**", "tools/bundle_uad.py", "pyproject.toml", ".github/workflows/android.yml"]
   pull_request:
-    paths: ["android/**", "debloat/**", "pyproject.toml", ".github/workflows/android.yml"]
+    paths: ["android/**", "debloat/**", "tools/bundle_uad.py", "pyproject.toml", ".github/workflows/android.yml"]
 
 permissions:
   contents: read
@@ -31,6 +31,7 @@ jobs:
           from io import BytesIO
           from zipfile import ZipFile
           with ZipFile("android/app/build/outputs/apk/debug/app-debug.apk") as apk:
+              assert b"GNU GENERAL PUBLIC LICENSE" in apk.read("assets/UAD-LICENSE.txt")
               assets = [name for name in apk.namelist() if name.startswith("assets/chaquopy/")]
               print("\n".join(assets))
               with ZipFile(BytesIO(apk.read("assets/chaquopy/app.imy"))) as package:
@@ -38,7 +39,7 @@ jobs:
                   print(len(names), "entries in app.imy")
                   print("\n".join(names[:60]))
                   for name in ("debloat/data/android_packages.json", "debloat/data/uad_lists.json",
-                               "debloat/ui/static/index.html"):
+                               "debloat/data/UAD-NOTICE.txt", "debloat/ui/static/index.html"):
                       assert name in names, name
               for abi in ("arm64-v8a", "armeabi-v7a"):
                   assert any(name.startswith(f"lib/{abi}/libpython") for name in apk.namelist()), abi

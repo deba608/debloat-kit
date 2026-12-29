@@ -33,6 +33,14 @@ class UadBundleTests(unittest.TestCase):
         with patch("tools.bundle_uad.urlopen", return_value=response(GOOD)):
             self.assertEqual(bundle_uad.main([str(self.folder / "out")]), 0)
         self.assertEqual((self.folder / "out" / "uad_lists.json").read_bytes(), GOOD)
+        notice = (self.folder / "out" / "UAD-NOTICE.txt").read_text(encoding="utf-8")
+        self.assertIn(policy.UAD_COMMIT, notice)
+        self.assertIn("GPL-3.0", notice)
+
+    def test_offline_rejects_mismatched_bundle(self):
+        with patch.object(policy, "_bundled", return_value=GOOD + b" "), \
+                patch.object(policy, "urlopen", side_effect=AssertionError("network")):
+            self.assertEqual(policy.load_uad(self.folder, offline=True), {})
 
     def test_bundle_refuses_unpinned_list(self):
         with patch("tools.bundle_uad.urlopen", return_value=response(GOOD + b" ")):

@@ -20,13 +20,19 @@ def main(argv: list[str]) -> int:
         return 2
     request = Request(policy.URL, headers={"User-Agent": "debloat-kit-build"})
     with urlopen(request, timeout=30) as response:
-        raw = response.read(12_000_000)
+        raw = response.read(12_000_001)
     if hashlib.sha256(raw).hexdigest() != policy.UAD_SHA256:
         print("The UAD-ng list does not match the pinned SHA-256.", file=sys.stderr)
         return 1
     out = Path(argv[0])
     out.mkdir(parents=True, exist_ok=True)
     (out / "uad_lists.json").write_bytes(raw)
+    (out / "UAD-NOTICE.txt").write_text(
+        "UAD-ng package list by Universal Debloater Alliance contributors.\n"
+        "Distributed unchanged under GPL-3.0. See assets/UAD-LICENSE.txt in the APK.\n"
+        f"Revision: {policy.UAD_COMMIT}\nSource: {policy.URL}\n",
+        encoding="utf-8",
+    )
     return 0
 
 

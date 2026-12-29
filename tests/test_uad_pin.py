@@ -3,10 +3,12 @@ import io
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
 from debloat.android import policy
+from tools import update_uad_pin as updater
 
 GOOD = json.dumps({"com.example": {"description": "d", "removal": "Recommended", "neededBy": [], "dependencies": []}}).encode()
 
@@ -41,6 +43,70 @@ class UadPinTests(unittest.TestCase):
 
 
 class PinUpdaterTests(unittest.TestCase):
+    def test_rating_relaxation_and_dependency_removal(self):
+        old = {"com.facebook.katana": dict(json.loads(GOOD)["com.example"], removal="Unsafe", dependencies=["x"])}
+        new = {"com.facebook.katana": json.loads(GOOD)["com.example"]}
+        change, = updater.changes(old, new)
+        self.assertTrue(change["relaxed"])
+        self.assertEqual(change["local_rating"], "safe")
+        self.assertEqual(change["dependencies"]["removed"], ["x"])
+
+    def test_issue_reuses_candidate_and_ignores_unchanged(self):
+        from tools.uad_issue import publish
+        _, report = self.check(GOOD)
+        with patch("tools.uad_issue.gh", side_effect=["", "", "37\n", ""]) as gh:
+            publish(report)
+            publish(report)
+            publish(dict(report, status="unchanged"))
+        self.assertEqual(gh.call_count, 4)
+        self.assertEqual(gh.call_args_list[1].args[:2], ("issue", "create"))
+        self.assertEqual(gh.call_args_list[3].args[:3], ("issue", "edit", "37"))
+        self.assertIn(report["commit"], gh.call_args_list[0].args[-1])
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / "policy.py"
+        self.original = updater.rewrite(updater.POLICY.read_text(encoding="utf-8"), "a" * 40,
+                                        hashlib.sha256(GOOD).hexdigest(), "2026-01-01").encode()
+        self.path.write_bytes(self.original)
+
+    def check(self, candidate, sha="b" * 40, old=GOOD, args=("--check", "--json")):
+        output = io.StringIO()
+        with patch.object(updater, "POLICY", self.path), redirect_stdout(output), \
+                patch.object(updater, "latest_commit", return_value=(sha, "2026-01-02T00:00:00Z")), \
+                patch.object(updater, "_get", side_effect=[old, candidate]):
+            code = updater.main(list(args))
+        if "--check" in args or code:
+            self.assertEqual(self.path.read_bytes(), self.original)
+        return code, json.loads(output.getvalue())
+
+    def test_dependency_only_change(self):
+        data = json.loads(GOOD)
+        data["com.example"]["neededBy"] = ["com.other"]
+        code, report = self.check(json.dumps(data).encode())
+        self.assertEqual((code, report["status"]), (0, "changed"))
+        self.assertEqual(report["changes"][0]["neededBy"]["added"], ["com.other"])
+        self.assertEqual(report["old_count"], report["new_count"])
+
+    def test_unchanged_and_errors_are_distinct(self):
+        self.assertEqual(self.check(GOOD, "a" * 40)[1]["status"], "unchanged")
+        for old, candidate in [(GOOD, OSError("offline")), (GOOD, b'{"bad":null}'), (GOOD + b" ", GOOD)]:
+            code, result = self.check(candidate, old=old)
+            self.assertEqual((code, result["status"]), (1, "error"))
+
+    def test_review_is_bound_to_candidate(self):
+        data = json.loads(GOOD)
+        candidate = json.dumps({"com.android.settings": data["com.example"]}).encode()
+        _, report = self.check(candidate)
+        rows = {row["package"]: row for row in report["changes"]}
+        self.assertEqual(rows["com.example"]["change"], "removed")
+        self.assertTrue(rows["com.android.settings"]["protected"])
+        self.assertEqual(rows["com.android.settings"]["local_rating"], "never")
+        self.assertEqual(self.check(candidate, args=("--reviewed", "c" * 40, "--json"))[0], 1)
+        self.assertEqual(self.check(candidate, args=("--reviewed", "b" * 40, "--json"))[0], 0)
+        self.assertIn(hashlib.sha256(candidate).hexdigest(), self.path.read_text())
+
     def test_rewrite_moves_both_values(self):
         from tools.update_uad_pin import POLICY, rewrite
         source = POLICY.read_text(encoding="utf-8")
