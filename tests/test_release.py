@@ -58,13 +58,19 @@ class ReleaseTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as folder:
             clone = Path(folder) / "repo"
-            git = lambda *args: subprocess.run(["git", "-C", str(clone), *args], check=True,
-                                               capture_output=True, text=True).stdout.strip()
+            def git(*args):
+                return subprocess.run(["git", "-C", str(clone), *args], check=True,
+                                      capture_output=True, text=True).stdout.strip()
+
             subprocess.run(["git", "clone", "-q", "--local", "--no-hardlinks", str(root), str(clone)], check=True)
             script = str(root / "tools" / "source_tree.sh")
             env = {**os.environ, "RUNNER_TEMP": folder}
-            record = lambda name: (subprocess.run([bash, script, f"dist/{name}.txt"], cwd=clone, env=env, check=True,
-                                                  capture_output=True), (clone / "dist" / f"{name}.txt").read_text().strip())[1]
+
+            def record(name):
+                subprocess.run([bash, script, f"dist/{name}.txt"], cwd=clone, env=env, check=True,
+                               capture_output=True)
+                return (clone / "dist" / f"{name}.txt").read_text().strip()
+
             self.assertEqual(record("clean"), git("rev-parse", "HEAD^{tree}"))
             readme = clone / "README.md"
             readme.write_text(readme.read_text(encoding="utf-8") + "\nprepared\n", encoding="utf-8")
