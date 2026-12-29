@@ -14,9 +14,10 @@ from ..android import guided
 from ..android import ads as android_ads
 from ..android.guided import session_folder, workflow
 from ..android.adb import Adb, AdbError, is_wireless
-from .. import settings, state as state_store
+from .. import selection as selection_file, settings, state as state_store
 from ..engine import AndroidBackend, BusyError, SelectionError, WindowsBackend, list_history, run_apply, run_restore
 from ..errors import DebloatError
+from ..windows.catalog import load_catalog as windows_catalog
 from ..windows.system import WindowsHost
 from ..windows import ads as windows_ads
 from ..windows.records import record_id as windows_record_id
@@ -95,6 +96,8 @@ class Api:
             "/api/job/stop": self._stop,
             "/api/history": self._history,
             "/api/restore": self._restore,
+            "/api/selection/save": self._selection_save,
+            "/api/selection/load": self._selection_load,
             "/api/heartbeat": lambda body: {},
             "/api/quit": self._quit_app,
         }
@@ -371,6 +374,56 @@ class Api:
         self._guide = key, run, folder
         self._guide_page = dict(page, step=key)
         return self._guide_page
+
+    @staticmethod
+    def _windows_only(body: dict) -> None:
+        if body.get("platform") != "windows":
+            raise ApiError(400, "Saving and loading choices on this page works for Windows. "
+                                "For a phone, use 'debloat android plan --save' and '--from-file'.")
+
+    @staticmethod
+    def _names(value: object, field: str) -> list[str]:
+        if value is None:
+            return []
+        if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+            raise ApiError(400, f"'{field}' must be a list of names.")
+        return value
+
+    def _selection_save(self, body: dict) -> dict:
+        """Return a selection file for the page to download. Nothing on the PC changes."""
+        self._windows_only(body)
+        apps, ads = self._names(body.get("apps"), "apps"), self._names(body.get("ads"), "ads")
+        part = "ad-settings" if ads and not apps else "apps"
+        try:
+            text = selection_file.dump("windows", apps, ads)
+        except selection_file.SelectionError as exc:
+            raise ApiError(400, str(exc)) from exc
+        return {"text": text, "filename": f"debloat-kit-windows-{part}.json"}
+
+    def _selection_load(self, body: dict) -> dict:
+        """Check a selection file and return the IDs to tick. Nothing on the PC changes."""
+        self._windows_only(body)
+        part, text = body.get("part"), body.get("text")
+        if part not in ("apps", "ads") or not isinstance(text, str):
+            raise ApiError(400, "Choose a selection file to load.")
+        try:
+            loaded = selection_file.parse(text, "windows")
+        except selection_file.SelectionError as exc:
+            raise ApiError(400, str(exc)) from exc
+        if part == "ads":
+            known = {item.id for item in windows_ads.load_settings()}
+            unknown = [item for item in loaded.ads if item not in known]
+            if unknown:
+                raise ApiError(400, "Unknown ad setting in the file: " + ", ".join(unknown) + ". Nothing was loaded.")
+            return {"ids": list(loaded.ads), "skipped": []}
+        catalog = {entry.id.lower(): entry.id for entry in windows_catalog()}
+        unknown = [item for item in loaded.apps if item.lower() not in catalog]
+        if unknown:
+            raise ApiError(400, "Unknown app in the file: " + ", ".join(unknown) + ". Nothing was loaded.")
+        wanted = list(dict.fromkeys(catalog[item.lower()] for item in loaded.apps))
+        open_ids = {item.id for item in self._backend(body).items() if item.selectable}
+        return {"ids": [item for item in wanted if item in open_ids],
+                "skipped": [item for item in wanted if item not in open_ids]}
 
     def _apps(self, body: dict) -> dict:
         return {"apps": [asdict(item) for item in self._backend(body).items()]}

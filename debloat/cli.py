@@ -40,6 +40,14 @@ def _add_plan_options(parser: argparse.ArgumentParser, *, android: bool = False)
         metavar="ID",
         help="never select these catalog package/app IDs (repeatable)",
     )
+    parser.add_argument(
+        "--from-file", metavar="FILE",
+        help="limit the plan to the apps in a saved selection file (see plan --save)",
+    )
+
+
+def _add_save_option(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--save", metavar="FILE", help="save the planned choices to a selection file")
 
 
 def _add_preview_options(parser: argparse.ArgumentParser) -> None:
@@ -58,6 +66,24 @@ def cmd_ui(args) -> int:
     from .ui import run_ui
 
     return run_ui(open_browser=not args.no_browser)
+
+
+def _load_selection(args) -> None:
+    """Read --from-file into args.file_apps (apps) or args.only (Windows ad settings).
+
+    An empty or unmatched file must select nothing, so file IDs stay separate from --only
+    for apps, and ad settings always become an explicit (possibly empty) list.
+    """
+    args.file_apps = None
+    if not isinstance(getattr(args, "from_file", None), str):
+        return
+    from . import selection
+
+    loaded = selection.read(args.from_file, args.platform)
+    if getattr(args, "command", None) == "ads":
+        args.only = list(args.only or []) + list(loaded.ads)
+    else:
+        args.file_apps = loaded.apps
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -103,6 +129,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = android_cmds.add_parser("plan", help="preview removals without changing the phone")
     p.add_argument("--device", metavar="SERIAL", help="target device serial")
     _add_plan_options(p, android=True)
+    _add_save_option(p)
     p.add_argument("--json", action="store_true", help="print machine-readable JSON")
     p.set_defaults(func=android_commands.cmd_plan)
 
@@ -159,6 +186,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = windows_cmds.add_parser("plan", help="preview removals without changing the PC")
     _add_plan_options(p)
+    _add_save_option(p)
     p.add_argument("--json", action="store_true", help="print machine-readable JSON")
     p.set_defaults(func=windows_commands.cmd_plan)
 
@@ -188,6 +216,11 @@ def build_parser() -> argparse.ArgumentParser:
         if name != "plan":
             p.add_argument("--only", action="append", metavar="ID",
                            help="only this setting ID (repeatable; see ads plan --json)")
+        if name == "plan":
+            _add_save_option(p)
+        if name == "apply":
+            p.add_argument("--from-file", metavar="FILE",
+                           help="only the ad settings in a saved selection file (see ads plan --save)")
         p.set_defaults(func=handler)
 
     # --------------------------------------------------------------------- ui
@@ -220,6 +253,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.json:
             parser.error("apply --json requires --dry-run")
     try:
+        _load_selection(args)
         return args.func(args)
     except DebloatError as exc:
         if getattr(args, "command", None) == "ads" and getattr(args, "json", False):

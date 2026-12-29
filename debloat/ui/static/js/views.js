@@ -30,13 +30,27 @@ const note = (title, text, bad = false, ...actions) =>
   );
 
 const errorNote = (state) => (state.error ? note("That did not work.", state.error, true) : "");
+const noticeNote = (state) => (state.notice ? note("Choices loaded", state.notice) : "");
+
+/** Save and Load buttons for a selection file. Loading only ticks boxes. */
+function fileButtons(part, ids, actions) {
+  const picker = h("input", { type: "file", accept: ".json,application/json", hidden: true, "aria-label": "Selection file" });
+  picker.addEventListener("change", () => {
+    if (picker.files.length) actions.loadChoices(part, picker.files[0]);
+  });
+  return [
+    picker,
+    button("Load choices", () => picker.click(), "", { title: "Tick the choices saved in a file" }),
+    button("Save choices", () => actions.saveChoices(part, ids()), "", { title: "Save what is ticked to a file" }),
+  ];
+}
 
 export function ads(state, actions) {
   const data = state.ads;
   const lead = data.platform === "android"
     ? "Block ad domains on the whole phone with Private DNS. You can undo it at any time."
     : "Choose which built-in Windows ads to turn off. Untick one later to turn it back on.";
-  const view = [intro("Block ads", lead), errorNote(state)];
+  const view = [intro("Block ads", lead), errorNote(state), noticeNote(state)];
   if (data.message) view.push(note(data.ok === false ? "Some settings need attention" : "Settings updated", data.message, data.ok === false));
   view.push(note("What this changes", data.note));
   let options = () => ({});
@@ -54,7 +68,7 @@ export function ads(state, actions) {
     options = () => ({ server: server.value, replace: replace.checked });
     if (data.recorded) view.push(note("Original settings saved", "Undo is available. Restore first before choosing a different provider."));
   } else {
-    const windows = windowsAds(data, actions);
+    const windows = windowsAds(data, actions, state.loaded);
     view.push(...windows.view);
     const outcomes = (data.results || []).filter((row) => !["kept", "already_off", "will_change", "reverted"].includes(row.status));
     if (outcomes.length) view.push(lastOperation(outcomes));
@@ -82,7 +96,7 @@ const AD_GROUPS = [
  * A setting Windows turned back on (status "reverted") starts ticked: ticked
  * turns it off again, unticked leaves it showing.
  */
-function windowsAds(data, actions) {
+function windowsAds(data, actions, loaded) {
   const boxes = []; // [box, row, side]
   const reverted = (row) => row.status === "reverted";
   const sideText = (row, on) => reverted(row) ? (on ? "Will turn off again" : "Keeps showing")
@@ -92,7 +106,7 @@ function windowsAds(data, actions) {
     if (row.status === "already_off" && !row.ours) return line("", "", row.label, "", "Off already");
     if (row.status === "will_change" && row.ours) return line("", "", row.label, "", "Left as is", "Changed outside Debloat Kit. Change it in Windows Settings.");
     // Before the first apply, everything showing ads starts ticked; after that, keep what you chose to keep.
-    const box = h("input", { type: "checkbox", checked: row.ours || !data.recorded, "aria-label": row.label });
+    const box = h("input", { type: "checkbox", checked: row.ours || !data.recorded || Boolean(loaded?.has(row.id)), "aria-label": row.label });
     const side = h("span", { class: "side" });
     const node = h("label", { class: "row" }, box, h("span", { class: "name" }, row.label),
       h("span", { class: "about" }, reverted(row) ? "Turned back on" : row.ours ? "Off by Debloat Kit" : "Showing"), side);
@@ -147,7 +161,8 @@ function windowsAds(data, actions) {
     go.disabled = !changes;
   }
   update();
-  return { view, bar: [count, h("div", { class: "actions" }, go)] };
+  const ticked = () => boxes.filter(([box]) => box.checked).map(([, row]) => row.id);
+  return { view, bar: [count, h("div", { class: "actions" }, ...fileButtons("ads", ticked, actions), go)] };
 }
 
 const group = (title, text, rows) =>
@@ -499,6 +514,7 @@ export function apps(state, actions) {
     view: [
       intro("Choose apps to remove", "Nothing is removed until you confirm on the next screen."),
       errorNote(state),
+      noticeNote(state),
       target.problem ? note(target.problem, target.fix, false, button("Check again", actions.start)) : "",
       search,
       groups,
@@ -507,7 +523,7 @@ export function apps(state, actions) {
     bar: [
       count,
       h("p", { class: "hints" }, h("kbd", {}, "/"), " search  ", h("kbd", {}, "\u2191"), h("kbd", {}, "\u2193"), " move  ", h("kbd", {}, "Space"), " select"),
-      h("div", { class: "actions" }, clear, review),
+      h("div", { class: "actions" }, ...fileButtons("apps", () => [...selected], actions), clear, review),
     ],
   };
 }

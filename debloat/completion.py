@@ -19,7 +19,7 @@ def _words() -> dict[str, str]:
     for platform, apps in (("android", android_catalog()), ("windows", windows_catalog())):
         phone = platform == "android"
         common = " --help" + (" --device" if phone else "")
-        plan = "--profile --category --only --exclude" + common
+        plan = "--profile --category --only --exclude --from-file" + common
         options[platform] = "doctor scan plan apply restore ads --help"
         options[platform + ":doctor"] = "--help"
         if phone:
@@ -32,9 +32,13 @@ def _words() -> dict[str, str]:
                 flags += " --yes" + (" --replace" if phone else "")
             if phone and action != "restore":
                 flags += " --server"
+            if not phone and action == "plan":
+                flags += " --save"
+            if not phone and action == "apply":
+                flags += " --from-file"
             options[platform + ":ads:" + action] = flags
         options[platform + ":scan"] = "--all --json" + common
-        options[platform + ":plan"] = plan + " --json"
+        options[platform + ":plan"] = plan + " --json --save"
         options[platform + ":apply"] = plan + " --dry-run" + ("" if phone else " --yes")
         options[platform + ":preview"] = plan + " --json"
         options[platform + ":restore"] = "--all --backup --list" + common

@@ -22,6 +22,8 @@ const state = {
   job: null,
   history: null,
   error: "",
+  notice: "", // one-line result of loading a selection file
+  loaded: null, // ad setting IDs ticked by a loaded selection file
   quit: false,
   denied: false,
 };
@@ -98,7 +100,7 @@ function watchPhone() {
 
 function show(screen, changes = {}) {
   visit += 1;
-  Object.assign(state, { error: "" }, changes, { screen });
+  Object.assign(state, { error: "", notice: "", loaded: null }, changes, { screen });
   draw();
   // One short entrance per new page, so a change of step is easy to notice.
   const page = find("view");
@@ -238,7 +240,40 @@ async function androidStep(reply) {
   show("android", { page });
 }
 
+/** Hand a selection file to the browser's own download. Nothing leaves this PC. */
+function download(text, name) {
+  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const skippedText = (skipped) => skipped.length
+  ? ` Skipped ${skipped.length} not installed or protected here: ${skipped.join(", ")}.`
+  : "";
+
 const actions = {
+  saveChoices: (part, ids) => attempt(async () => {
+    const reply = await post("/api/selection/save", { ...target(), apps: part === "apps" ? ids : [], ads: part === "ads" ? ids : [] });
+    download(reply.text, reply.filename);
+  }, (error) => show(state.screen, { error })),
+
+  /** Tick what a saved file lists. Nothing changes until Review or Apply. */
+  loadChoices: (part, file) => attempt(async () => {
+    const screen = state.screen;
+    const reply = await post("/api/selection/load", { ...target(), part, text: await file.text() });
+    if (state.screen !== screen) return;
+    const notice = `Ticked ${reply.ids.length} from ${file.name}. Nothing changes until you confirm.${skippedText(reply.skipped)}`;
+    if (part === "apps") {
+      show("apps", { selected: new Set(reply.ids), notice });
+      actions.remember();
+    } else show("ads", { loaded: new Set(reply.ids), notice });
+  }, (error) => show(state.screen, { error })),
+
   applyAds: (options) => mutateAds("/api/ads/apply", options),
   restoreAds: () => mutateAds("/api/ads/restore", {}),
   answer: (reply) => attempt(() => androidStep(reply), (error) => show("device", { device: null, error })),

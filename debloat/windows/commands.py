@@ -6,7 +6,7 @@ import json
 
 from .. import __version__
 from .. import state as state_store
-from .. import undo
+from .. import selection, undo
 from ..catalog import RATING_ORDER
 from ..engine import Event, RunInterrupted, WindowsBackend, run_apply, run_restore
 from ..errors import DebloatError
@@ -34,10 +34,15 @@ def _ads_text(rows):
 
 def cmd_ads_plan(args) -> int:
     rows = ads.plan(_host_for_command())
+    mine = [row.setting.id for row in rows if row.ours]
+    if getattr(args, "save", None):
+        selection.write(args.save, "windows", [], mine)
     if args.json:
         print(json.dumps({"platform": "windows", "rows": ads.rows_json(rows), "note": ads.NOTE}, indent=2))
     else:
         _ads_text(rows)
+        if getattr(args, "save", None):
+            print(f"Saved {len(mine)} setting(s) turned off by Debloat Kit to {args.save}.")
         reverted = sum(row.status == "reverted" for row in rows)
         if reverted:
             was = "setting was" if reverted == 1 else "settings were"
@@ -213,7 +218,8 @@ def _load_plan_data(host: WindowsHost, args) -> tuple[list[WindowsApp], dict[str
 
     only: list[str] = []
     unknown: list[str] = []
-    for raw in dict.fromkeys(args.only or []):
+    file_apps = getattr(args, "file_apps", None)
+    for raw in dict.fromkeys([*(args.only or []), *(file_apps or [])]):
         entry = catalog_ci.get(raw.lower())
         if entry is None:
             unknown.append(raw)
@@ -221,7 +227,7 @@ def _load_plan_data(host: WindowsHost, args) -> tuple[list[WindowsApp], dict[str
             only.append(entry.id)
     if unknown:
         raise CliError(
-            "Unknown app id(s) in --only: "
+            "Unknown app id(s) in --only or --from-file: "
             + ", ".join(unknown)
             + ". Only apps from the catalog can be planned or applied."
         )
@@ -238,7 +244,8 @@ def _load_plan_data(host: WindowsHost, args) -> tuple[list[WindowsApp], dict[str
         entries,
         set(installed),
         profile=args.profile,
-        only=set(only) if only else None,
+        # A loaded file limits the plan even when it lists nothing installed.
+        only=set(only) if only or file_apps is not None else None,
         exclude=set(exclude),
         categories=categories,
     )
@@ -302,6 +309,8 @@ def cmd_plan(args) -> int:
     skipped = [candidate for candidate in candidates if not candidate.planned]
 
     if args.json:
+        if getattr(args, "save", None):
+            selection.write(args.save, "windows", [item.entry.id for item in planned])
         print(
             json.dumps(
                 {
@@ -320,6 +329,9 @@ def cmd_plan(args) -> int:
     print(f"Computer: {info.get('machine', 'this PC')} ({info.get('os', 'Windows')})")
     print(f"Profile: {args.profile}")
     _print_plan(planned, candidates)
+    if getattr(args, "save", None):
+        selection.write(args.save, "windows", [item.entry.id for item in planned])
+        print(f"\nSaved {len(planned)} app(s) to {args.save}. Load them with --from-file.")
     print(f"\nPlan: {len(planned)} to remove, {len(skipped)} skipped. Nothing has been changed.")
     if planned:
         print(f"Review the list, then run: {apply_command('windows', args)}")

@@ -119,6 +119,11 @@ def prepare(adb, device, folder, args=None, round_no=1):
         # Earlier rounds may have removed some or all of the original allowlist.
         if unknown and round_no == 1:
             raise AdbError("Unknown package(s) on this phone: " + ", ".join(sorted(unknown)))
+        # A loaded selection file skips packages this phone does not have, and limits the
+        # review even when none of its packages are installed.
+        file_apps = getattr(args, "file_apps", None)
+        restricted = bool(only) or file_apps is not None
+        only |= set(file_apps or ()) & info["installed"]
         ratings = {key.lower(): item.get("removal") for key, item in data.items()}
         for r in rows:
             p = r["package"]
@@ -131,7 +136,7 @@ def prepare(adb, device, folder, args=None, round_no=1):
                 or (entry and entry.rating == "advanced")
             )
             if (
-                (only and p not in only)
+                (restricted and p not in only)
                 or p in (args.exclude or ())
                 or (entry and entry.rating in {"unsafe", "never"})
                 or (args.profile != "advanced" and higher_risk)

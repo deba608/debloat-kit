@@ -425,3 +425,43 @@ class RestoreApiTests(ApiTestCase):
             with self.subTest(ids):
                 self.fails(400, "/api/restore", **PC, ids=ids)
         self.assertEqual(self.host.install_appx_calls, [])
+
+
+class SelectionFileTests(ApiTestCase):
+    def test_save_returns_a_selection_file(self):
+        from debloat import selection
+        reply = self.ok("/api/selection/save", **PC, apps=[NEWS], ads=["advertising-id"])
+        self.assertTrue(reply["filename"].endswith(".json"))
+        loaded = selection.parse(reply["text"], "windows")
+        self.assertEqual((loaded.apps, loaded.ads), ((NEWS,), ("advertising-id",)))
+        self.fails(400, "/api/selection/save", **PC, apps="nope")
+
+    def test_load_apps_keeps_only_selectable_installed_apps(self):
+        from debloat import selection
+        text = selection.dump("windows", [NEWS.lower(), "Microsoft.BingWeather", STORE])
+        reply = self.ok("/api/selection/load", **PC, part="apps", text=text)
+        self.assertEqual(reply["ids"], [NEWS])
+        self.assertEqual(reply["skipped"], ["Microsoft.BingWeather", STORE])
+        self.assertEqual(self.host.remove_calls, [])
+
+    def test_load_refuses_unknown_ids_and_other_platforms(self):
+        from debloat import selection
+        error = self.fails(400, "/api/selection/load", **PC, part="apps",
+                           text=selection.dump("windows", ["No.Such.App"]))["error"]
+        self.assertIn("No.Such.App", error)
+        error = self.fails(400, "/api/selection/load", **PC, part="ads",
+                           text=selection.dump("windows", [], ["bogus"]))["error"]
+        self.assertIn("bogus", error)
+        self.fails(400, "/api/selection/load", **PC, part="apps", text=selection.dump("android", ["com.a.b"]))
+        self.fails(400, "/api/selection/load", **PC, part="apps", text="{")
+        self.fails(400, "/api/selection/load", **PC, part="other", text=selection.dump("windows", []))
+
+    def test_load_ads_returns_known_settings(self):
+        from debloat import selection
+        reply = self.ok("/api/selection/load", **PC, part="ads",
+                        text=selection.dump("windows", [], ["advertising-id"]))
+        self.assertEqual(reply["ids"], ["advertising-id"])
+        self.assertEqual(self.host.registry, {})
+
+    def test_android_targets_are_refused(self):
+        self.fails(400, "/api/selection/save", platform="android", device_id="SERIAL1", apps=[])

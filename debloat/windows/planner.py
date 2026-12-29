@@ -93,7 +93,7 @@ def build_plan(
     if profile not in PROFILES:
         raise ValueError(f"Unknown profile: {profile}")
     allowed = PROFILES[profile]
-    only_set = set(only) if only else None
+    only_set = set(only) if only is not None else None
     exclude_set = set(exclude or ())
 
     plan: list[Candidate] = []

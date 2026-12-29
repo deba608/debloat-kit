@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import time
 
-from .. import __version__
+from .. import __version__, selection
 from .. import state as state_store
 from ..catalog import RATING_ORDER
 from ..engine import AndroidBackend, Event, run_restore
@@ -14,6 +14,7 @@ from ..hints import apply_command
 from .adb import Adb, AdbError, Device
 from .catalog import by_package, load_catalog
 from .guided import prepare, review_text, session_folder, workflow
+from .policy import REMOVE
 from .records import aliases, record_id
 from . import ads
 
@@ -250,6 +251,11 @@ def _start(args):
 def cmd_plan(args) -> int:
     adb, device, folder = _start(args)
     info, data, rows = prepare(adb, device, folder, args)
+    if getattr(args, "save", None):
+        planned = list(dict.fromkeys(r["package"] for r in rows if r["group"] != "Keep" and r["action"] in REMOVE))
+        selection.write(args.save, "android", planned)
+        if not args.json:
+            print(f"Saved {len(planned)} package(s) to {args.save}. Load them with --from-file.")
     if args.json:
         print(
             json.dumps(

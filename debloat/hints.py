@@ -25,4 +25,6 @@ def apply_command(platform: str, args) -> str:
         parts += ["--only", _quote(app_id)]
     for app_id in args.exclude or []:
         parts += ["--exclude", _quote(app_id)]
+    if getattr(args, "from_file", None):
+        parts += ["--from-file", _quote(args.from_file)]
     return " ".join(parts)
