@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/deba608/debloat-kit/releases/tag/v2.1.4"><img src="https://img.shields.io/badge/version-2.1.4-blue" alt="version 2.1.4"></a>
+  <a href="https://github.com/deba608/debloat-kit/releases/tag/v2.2.0"><img src="https://img.shields.io/badge/version-2.2.0-blue" alt="version 2.2.0"></a>
   <a href="https://github.com/deba608/debloat-kit/actions/workflows/tests.yml"><img src="https://github.com/deba608/debloat-kit/actions/workflows/tests.yml/badge.svg?branch=main" alt="Tests"></a>
   <img src="https://img.shields.io/badge/platform-Android%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-lightgrey" alt="platform: Android, Windows, macOS and Linux">
   <img src="https://img.shields.io/badge/root-not%20required-brightgreen" alt="root not required">
@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/deba608/debloat-kit/releases/tag/v2.1.4"><b>Download for Android, Windows, macOS or Linux</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/deba608/debloat-kit/releases/tag/v2.2.0"><b>Download for Android, Windows, macOS or Linux</b></a> &nbsp;·&nbsp;
   <a href="#get-started">Get started</a> &nbsp;·&nbsp;
   <a href="#block-ads">Block ads</a> &nbsp;·&nbsp;
   <a href="#command-line">Command line</a> &nbsp;·&nbsp;
@@ -74,10 +74,10 @@
 
 | System | App | Checksum | Needs |
 | --- | --- | --- | --- |
-| **Android** | [DebloatKit-v2.1.4-android.apk](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.1.4-android.apk) | [.sha256](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.1.4-android.apk.sha256) | Android 11 or newer, [Shizuku](https://shizuku.rikka.app/) |
-| **Windows** | [DebloatKit-v2.1.4.exe](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.1.4.exe) | [.sha256](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.1.4.exe.sha256) | Windows 10 or 11, 64-bit |
-| **macOS** | [DebloatKit-v2.1.4-macos-arm64](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.1.4-macos-arm64) | [.sha256](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.1.4-macos-arm64.sha256) | Apple silicon (M1 or newer) |
-| **Linux** | [DebloatKit-v2.1.4-linux-x86_64](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.1.4-linux-x86_64) | [.sha256](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.1.4-linux-x86_64.sha256) | 64-bit, glibc 2.39 or newer |
+| **Android** | [DebloatKit-v2.2.0-android.apk](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.2.0-android.apk) | [.sha256](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.2.0-android.apk.sha256) | Android 11 or newer, [Shizuku](https://shizuku.rikka.app/) |
+| **Windows** | [DebloatKit-v2.2.0.exe](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.2.0.exe) | [.sha256](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.2.0.exe.sha256) | Windows 10 or 11, 64-bit |
+| **macOS** | [DebloatKit-v2.2.0-macos-arm64](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.2.0-macos-arm64) | [.sha256](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.2.0-macos-arm64.sha256) | Apple silicon (M1 or newer) |
+| **Linux** | [DebloatKit-v2.2.0-linux-x86_64](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.2.0-linux-x86_64) | [.sha256](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.2.0-linux-x86_64.sha256) | 64-bit, glibc 2.39 or newer |
 
 Each app is one file with Python included. On Android 11 or newer the phone app works on the phone itself. The Windows, macOS and Linux apps open a page in your browser: on Windows for this PC and connected Android phones, on macOS and Linux for connected Android phones. The Windows features need Windows. Check the file and open it with the steps for your system below.
 
@@ -86,17 +86,17 @@ Each app is one file with Python included. On Android 11 or newer the phone app 
 No computer or ADB is needed. The phone app works on Android 11 or newer with [Shizuku](https://shizuku.rikka.app/), which gives it the same rights a computer gets over USB debugging.
 
 1. Install **Shizuku** from [Google Play](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api) or [GitHub](https://github.com/RikkaApps/Shizuku/releases).
-2. On the phone, open the [latest release](https://github.com/deba608/debloat-kit/releases/tag/v2.1.4) and download **DebloatKit-v2.1.4-android.apk**. Open the file to install it; if Android asks, allow your browser or file manager to install unknown apps (you can turn that permission off again afterwards).
+2. On the phone, open the [latest release](https://github.com/deba608/debloat-kit/releases/tag/v2.2.0) and download **DebloatKit-v2.2.0-android.apk**. Open the file to install it; if Android asks, allow your browser or file manager to install unknown apps (you can turn that permission off again afterwards).
 3. Connect to Wi-Fi, turn on **Developer options** and **Wireless debugging**, then in Shizuku tap **Pair** and **Start**. Open Debloat Kit and allow it when Shizuku asks.
 
 Shizuku stops when the phone restarts; open it and tap **Start** again, then open Debloat Kit. Shizuku will not pair, start or allow on your phone? The [phone app guide](docs/android.md#phone-app) lists the setting to turn on for OPPO, realme, OnePlus, Xiaomi, Redmi and POCO phones and covers the rest.
 
 ### Windows: download and run
 
-1. Download **DebloatKit-v2.1.4.exe** and its checksum from the [latest release](https://github.com/deba608/debloat-kit/releases/tag/v2.1.4).
+1. Download **DebloatKit-v2.2.0.exe** and its checksum from the [latest release](https://github.com/deba608/debloat-kit/releases/tag/v2.2.0).
 2. Check the checksum in PowerShell. The output must match the `.sha256` file:
    ```powershell
-   (Get-FileHash .\DebloatKit-v2.1.4.exe -Algorithm SHA256).Hash.ToLower()
+   (Get-FileHash .\DebloatKit-v2.2.0.exe -Algorithm SHA256).Hash.ToLower()
    ```
 3. Double-click the file. Python is included. A page opens in your browser: choose **Use this PC**, or connect an Android phone.
 
@@ -111,13 +111,13 @@ To manage a phone from the Windows, macOS or Linux app, turn on **USB debugging*
 
 On a Mac, Debloat Kit works with Android phones. The Windows features need Windows.
 
-1. Download **DebloatKit-v2.1.4-macos-arm64** and its checksum from the [latest release](https://github.com/deba608/debloat-kit/releases/tag/v2.1.4). It is for Apple silicon (M1 or newer); on an Intel Mac, install from source below.
+1. Download **DebloatKit-v2.2.0-macos-arm64** and its checksum from the [latest release](https://github.com/deba608/debloat-kit/releases/tag/v2.2.0). It is for Apple silicon (M1 or newer); on an Intel Mac, install from source below.
 2. The app is not signed by Apple yet, so macOS blocks it the first time. In Terminal, in the download folder, check the file, clear the download mark and start it. `shasum` must print `OK` before you run the rest:
    ```bash
-   shasum -a 256 -c DebloatKit-v2.1.4-macos-arm64.sha256
-   xattr -d com.apple.quarantine DebloatKit-v2.1.4-macos-arm64
-   chmod +x DebloatKit-v2.1.4-macos-arm64
-   ./DebloatKit-v2.1.4-macos-arm64
+   shasum -a 256 -c DebloatKit-v2.2.0-macos-arm64.sha256
+   xattr -d com.apple.quarantine DebloatKit-v2.2.0-macos-arm64
+   chmod +x DebloatKit-v2.2.0-macos-arm64
+   ./DebloatKit-v2.2.0-macos-arm64
    ```
 3. A page opens in your browser. Connect an Android phone; if ADB is missing, the page can download it, or run `brew install android-platform-tools`.
 
@@ -125,12 +125,12 @@ On a Mac, Debloat Kit works with Android phones. The Windows features need Windo
 
 On Linux, Debloat Kit works with Android phones. The Windows features need Windows.
 
-1. Download **DebloatKit-v2.1.4-linux-x86_64** and its checksum from the [latest release](https://github.com/deba608/debloat-kit/releases/tag/v2.1.4). It needs x64 Linux with glibc 2.39 or newer: Ubuntu 24.04, Debian 13, Fedora 40 or later.
+1. Download **DebloatKit-v2.2.0-linux-x86_64** and its checksum from the [latest release](https://github.com/deba608/debloat-kit/releases/tag/v2.2.0). It needs x64 Linux with glibc 2.39 or newer: Ubuntu 24.04, Debian 13, Fedora 40 or later.
 2. In a terminal, in the download folder, check the file and start it. `sha256sum` must print `OK`:
    ```bash
-   sha256sum -c DebloatKit-v2.1.4-linux-x86_64.sha256
-   chmod +x DebloatKit-v2.1.4-linux-x86_64
-   ./DebloatKit-v2.1.4-linux-x86_64
+   sha256sum -c DebloatKit-v2.2.0-linux-x86_64.sha256
+   chmod +x DebloatKit-v2.2.0-linux-x86_64
+   ./DebloatKit-v2.2.0-linux-x86_64
    ```
 3. A page opens in your browser. Connect an Android phone; ADB setup is in step 3 below. Messages and errors appear in the terminal.
 
