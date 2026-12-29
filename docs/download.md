@@ -81,7 +81,7 @@ Turn on USB debugging, connect the phone and follow the [Android guide](android.
 
 ## Check where a download was built (optional)
 
-From the next release on, each app file has a build attestation from GitHub. It proves the file was built by this project's release workflow on GitHub, not uploaded by someone else. You need the [GitHub CLI](https://cli.github.com/) (`gh`), signed in. Run this in the download folder, using your file's name:
+From v2.2.0 on, each app file has a build attestation from GitHub. It proves the file was built by this project's release workflow on GitHub, not uploaded by someone else. You need the [GitHub CLI](https://cli.github.com/) (`gh`), signed in. Run this in the download folder, using your file's name:
 
 ```bash
 gh attestation verify DebloatKit-v{{ version }}.exe --repo deba608/debloat-kit --signer-workflow deba608/debloat-kit/.github/workflows/release.yml
