@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Windows **Block ads** notices settings that Windows turned back on after Debloat Kit turned them off, often after an update. The page and `debloat windows ads plan` list them, and Apply turns them off again while keeping the saved original for undo.
 - 98 more Windows apps in the catalog (159 in all): OEM apps from HP, Dell, Lenovo, Acer, ASUS, MSI, LG and Samsung, promoted games and streaming apps, and more Microsoft apps such as Widgets, PC Manager, To Do, Journal, Photos and Snipping Tool. Most new entries are rated `advanced`. Windows Terminal, Xbox Identity Provider and Xbox TCUI are listed as `never`.
 
+### Fixed
+
+- App removal runs started in the same second now keep separate backups, preserving interrupted runs in History.
+
 ## [2.1.4] - 2026-12-28
 
 See the [release notes](https://github.com/deba608/debloat-kit/releases/tag/v2.1.4).

@@ -8,6 +8,7 @@ import re
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from uuid import uuid4
 
 from .errors import DebloatError
 
@@ -193,6 +194,9 @@ def save_backup(backup: dict, path: Path | None = None) -> Path:
         stamp = re.sub(r"[^0-9T]", "", created)[:15] or datetime.now().strftime("%Y%m%dT%H%M%S")
         name = f"backup-{backup['platform']}-{_safe_filename(backup['device_id'])}-{stamp}.json"
         path = backup_dir() / name
+        # Callers hold RunLock, but a previous run may have started this same second.
+        if path.exists():
+            path = path.with_stem(f"{path.stem}-{uuid4().hex}")
     _write_json(Path(path), backup)
     return Path(path)
 

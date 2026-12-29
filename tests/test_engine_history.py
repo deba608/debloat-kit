@@ -1,15 +1,84 @@
 import json
+import subprocess
+import sys
 from unittest.mock import patch
 
 from debloat import state as state_store
 from debloat.engine import AndroidBackend, list_history, run_apply, run_restore
 from tests.fakes import SAFE_THREE, FakeAdb
-from tests.test_engine_run import EngineTestCase
+from tests.test_engine_run import ROOT, EngineTestCase
 
 KATANA, APPMANAGER = "com.facebook.katana", "com.facebook.appmanager"
 
 
 class HistoryTests(EngineTestCase):
+    def crash(self, phase):
+        # Persist fake inventory and exit without unwinding the runner or its lock.
+        child = """
+import json, os, sys
+from debloat import state
+from debloat.engine import AndroidBackend, run_apply, run_restore
+from tests.fakes import FakeAdb, SAFE_THREE
+
+phase, package = sys.argv[1:]
+adb = FakeAdb(installed=SAFE_THREE)
+backend = AndroidBackend(adb, adb.device_list[0])
+state.utc_now = lambda: "2026-01-01T10:00:00+00:00"
+
+def stop(*args):
+    (state.home_dir() / "inventory").write_text(json.dumps(sorted(adb.installed)))
+    os._exit(42)
+
+if phase == "before":
+    backend.remove = stop
+elif phase == "after":
+    state.save_state = stop
+elif phase == "between":
+    save = state.save_state
+    def persist(data):
+        save(data)
+        stop()
+    state.save_state = persist
+result = run_apply(backend, [package], "safe")
+if phase == "restore":
+    state.save_restored = stop
+    run_restore(backend, result.done)
+"""
+        proc = subprocess.run([sys.executable, "-c", child, phase, KATANA], cwd=ROOT, timeout=20, check=False)
+        self.assertEqual(proc.returncode, 42)
+        installed = json.loads((self.home / "inventory").read_text())
+        return self.phone(FakeAdb(installed=installed, system=SAFE_THREE))[:2]
+
+    def test_retry_preserves_interrupted_plan_in_same_second(self):
+        adb, backend = self.crash("after")
+        self.assertNotIn(KATANA, adb.installed)
+        with patch("debloat.state.utc_now", return_value="2026-01-01T10:00:00+00:00"):
+            run_apply(backend, [APPMANAGER], "safe")
+        runs = list_history(backend.target, backend.installed_ids())
+        self.assertEqual([r["package"] for run in runs for r in run.unknown], [KATANA])
+        self.assertEqual([r["package"] for run in runs for r in run.removed], [APPMANAGER])
+
+    def test_exit_before_removal_does_not_replay(self):
+        adb, backend = self.crash("before")
+        runs = list_history(backend.target, backend.installed_ids())
+        self.assertEqual([r["package"] for r in runs[0].unknown], [KATANA])
+        self.assertIn(KATANA, adb.installed)
+        self.assertEqual(self.recorded(), [])
+
+    def test_exit_between_writes_keeps_restore_available(self):
+        _, backend = self.crash("between")
+        runs = list_history(backend.target, backend.installed_ids())
+        self.assertEqual([r["package"] for run in runs for r in run.removed if r["restorable"]], [KATANA])
+
+    def test_exit_during_restore_retries_without_reinstall(self):
+        adb, backend = self.crash("restore")
+        self.assertEqual(self.recorded(), [KATANA])
+        with patch.object(adb, "install_existing") as install:
+            result = run_restore(backend, [{"package": KATANA}])
+            install.assert_not_called()
+        self.assertEqual(result.done[0]["status"], "already_installed")
+        self.assertEqual(self.recorded(), [])
+
     def remove(self, packages, when):
         adb = FakeAdb(installed=SAFE_THREE)
         backend = AndroidBackend(adb, adb.device_list[0])
