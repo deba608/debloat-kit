@@ -785,6 +785,12 @@ page show it as turned back on (`reverted`). `ads apply` turns it off again
 (`reapplied`) and keeps the saved original for undo; `--only` limits which ones.
 A value changed to anything else counts as your own change and is left alone.
 
+A setting can carry `min_build` and `max_build` (Windows build numbers,
+inclusive). Outside that range it shows as `not_on_this_windows` and is never
+written; if the build cannot be read, limited settings show as `build_unknown`
+and are skipped too. Restore still works after an upgrade. No setting has a
+limit yet: each one is added only after it is checked on real Windows builds.
+
 Restore preserves later user changes, reports failed or conflicting rows, and
 retains those recovery records. Retry restore after an interrupted operation.
 All commands support `--json`; JSON apply requires `--yes`.

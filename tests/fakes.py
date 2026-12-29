@@ -145,8 +145,10 @@ class FakeHost:
     winget_available = True
 
     def __init__(self, appx=(), win32=(), remove_fail=(), uninstall_fail=(), install_fail=(),
-                 uninstall_raise=None, install_raise=None, rescan_fails=False, registry=None):
+                 uninstall_raise=None, install_raise=None, rescan_fails=False, registry=None,
+                 os_version="10.0"):
         self.registry = dict(registry or {})
+        self.os_version = os_version
         self.appx = {
             name: AppxPackage(name=name, version="1.0.0.0", full_name=f"{name}_1.0.0.0_x64__test")
             for name in appx
@@ -173,7 +175,7 @@ class FakeHost:
         self.registry.pop((key, name), None)
 
     def host_info(self):
-        return {"machine": "TEST-PC", "os": "Windows 11", "os_version": "10.0", "user": "tester"}
+        return {"machine": "TEST-PC", "os": "Windows 11", "os_version": self.os_version, "user": "tester"}
 
     def powershell_version(self):
         return "5.1"

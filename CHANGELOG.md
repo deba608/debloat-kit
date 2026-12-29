@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Windows ad settings can be limited to a range of Windows builds. A setting outside its range, or on a PC whose build cannot be read, is listed but never written, and restore still works after an upgrade. No setting has a limit yet; limits are added only after checking real Windows builds.
 - Save and load your choices. `plan --save FILE` and `--from-file FILE` work for Windows and Android apps, and `windows ads plan --save` / `windows ads apply --from-file` for Windows ad settings. The **Apps** and **Block ads** pages for Windows have **Save choices** and **Load choices**. Loading only ticks choices; unknown IDs refuse the file, and apps that are not installed or protected are skipped.
 - Windows **Block ads** notices settings that Windows turned back on after Debloat Kit turned them off, often after an update. The page and `debloat windows ads plan` list them, and Apply turns them off again while keeping the saved original for undo.
 - 98 more Windows apps in the catalog (159 in all): OEM apps from HP, Dell, Lenovo, Acer, ASUS, MSI, LG and Samsung, promoted games and streaming apps, and more Microsoft apps such as Widgets, PC Manager, To Do, Journal, Photos and Snipping Tool. Most new entries are rated `advanced`. Windows Terminal, Xbox Identity Provider and Xbox TCUI are listed as `never`.

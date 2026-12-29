@@ -70,7 +70,7 @@ export function ads(state, actions) {
   } else {
     const windows = windowsAds(data, actions, state.loaded);
     view.push(...windows.view);
-    const outcomes = (data.results || []).filter((row) => !["kept", "already_off", "will_change", "reverted"].includes(row.status));
+    const outcomes = (data.results || []).filter((row) => !["kept", "already_off", "will_change", "reverted", ...UNAVAILABLE].includes(row.status));
     if (outcomes.length) view.push(lastOperation(outcomes));
     return { view, bar: windows.bar };
   }
@@ -83,6 +83,8 @@ export function ads(state, actions) {
 const lastOperation = (results) => group("Last operation", "", results.map((row) =>
   line(["left", "failed"].includes(row.status) ? "bad" : "ok", "", row.label, row.message,
     row.status.replaceAll("_", " "), "", ["left", "failed"].includes(row.status))));
+
+const UNAVAILABLE = ["not_on_this_windows", "build_unknown"];
 
 const AD_GROUPS = [
   ["start", "Start and Settings"], ["lockscreen", "Lock screen"], ["setup", "Tips and setup"],
@@ -104,6 +106,11 @@ function windowsAds(data, actions, loaded) {
     : row.ours ? (on ? "Stays off" : "Will turn back on") : (on ? "Will turn off" : "Keeps showing");
   const willChange = (row, on) => reverted(row) ? on : on !== row.ours;
   const settingRow = (row) => {
+    if (UNAVAILABLE.includes(row.status)) {
+      const side = row.status === "build_unknown" ? "Could not check this Windows version" : "Not on this Windows version";
+      const about = row.ours ? `Turned off by Debloat Kit. To put it back, run: debloat windows ads restore --only ${row.id}` : "";
+      return line("", "", row.label, "", side, about);
+    }
     if (row.status === "already_off" && !row.ours) return line("", "", row.label, "", "Off already");
     if (row.status === "will_change" && row.ours) return line("", "", row.label, "", "Left as is", "Changed outside Debloat Kit. Change it in Windows Settings.");
     // Before the first apply, everything showing ads starts ticked; after that, keep what you chose to keep.

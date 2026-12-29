@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -30,6 +31,40 @@ class AdSetting:
     key: str
     name: str
     off: int
+    min_build: int | None = None  # Windows build numbers, inclusive; None means no limit
+    max_build: int | None = None
+
+    @property
+    def limited(self) -> bool:
+        return self.min_build is not None or self.max_build is not None
+
+    def available(self, build: int | None) -> str | None:
+        """None when this setting may be written on this build, otherwise the status to show."""
+        if not self.limited:
+            return None
+        if build is None:
+            return "build_unknown"
+        if (self.min_build is not None and build < self.min_build) or \
+                (self.max_build is not None and build > self.max_build):
+            return "not_on_this_windows"
+        return None
+
+
+UNAVAILABLE = ("not_on_this_windows", "build_unknown")
+UNAVAILABLE_TEXT = {
+    "not_on_this_windows": "Not on this Windows version; left unchanged.",
+    "build_unknown": "Could not check this Windows version; left unchanged.",
+}
+
+
+def windows_build(info: dict) -> int | None:
+    """'10.0.26100' -> 26100. Anything else means the build is unknown."""
+    match = re.fullmatch(r"\d+\.\d+\.(\d+)(?:\.\d+)?", str(info.get("os_version") or ""))
+    return int(match.group(1)) if match else None
+
+
+def _build_limit(value) -> bool:
+    return value is None or (isinstance(value, int) and not isinstance(value, bool) and value > 0)
 
 
 @dataclass
@@ -48,6 +83,9 @@ def load_settings(path=None) -> list[AdSetting]:
     for setting in settings:
         if not setting.key.startswith(PREFIX) or setting.id in ids:
             raise ValueError("Ad settings require unique IDs and HKCU CurrentVersion paths.")
+        if not (_build_limit(setting.min_build) and _build_limit(setting.max_build)) or (
+                setting.min_build is not None and setting.max_build is not None and setting.min_build > setting.max_build):
+            raise ValueError(f"Ad setting {setting.id} has an invalid Windows build range.")
         ids.add(setting.id)
     return settings
 
@@ -89,10 +127,14 @@ def plan(host) -> list[SettingRow]:
     settings = load_settings()
     values = host.read_dwords([(item.key, item.name) for item in settings])
     records = _records(host)
-    return [SettingRow(item, values[item.key, item.name],
-                       _status(item, values[item.key, item.name], records.get(item.id)),
-                       ours=item.id in records)
-            for item in settings]
+    build = windows_build(host.host_info())
+    rows = []
+    for item in settings:
+        current = values[item.key, item.name]
+        missing = item.available(build)
+        rows.append(SettingRow(item, current, missing or _status(item, current, records.get(item.id)),
+                               UNAVAILABLE_TEXT.get(missing, ""), ours=item.id in records))
+    return rows
 
 
 def _bucket(state, host):
@@ -118,6 +160,8 @@ def apply(host, ids=None) -> list[SettingRow]:
         records = {item["id"]: item for item in previous}
         for row in rows:
             item = row.setting
+            if row.status in UNAVAILABLE:  # checked again here, so a stale page cannot write it
+                continue
             existing = records.get(item.id)
             if existing is not None:
                 same = (existing["key"], existing["name"], existing["off"]) == (item.key, item.name, item.off)
