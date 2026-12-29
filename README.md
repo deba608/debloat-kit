@@ -8,20 +8,21 @@
 <h3 align="center">Remove preinstalled bloatware and turn off built-in ads on Android phones and Windows PCs.</h3>
 
 <p align="center">
-  See every change before it happens, keep a backup, and undo anything later. No root needed.
+  See every change before it happens, keep a backup, and undo anything later. No root needed.<br>
+  On Android 11 or newer, it runs on the phone itself.
 </p>
 
 <p align="center">
   <a href="https://github.com/deba608/debloat-kit/releases/tag/v2.1.4"><img src="https://img.shields.io/badge/version-2.1.4-blue" alt="version 2.1.4"></a>
   <a href="https://github.com/deba608/debloat-kit/actions/workflows/tests.yml"><img src="https://github.com/deba608/debloat-kit/actions/workflows/tests.yml/badge.svg?branch=main" alt="Tests"></a>
-  <img src="https://img.shields.io/badge/platform-Android%20%C2%B7%20Windows-lightgrey" alt="platform: Android and Windows">
+  <img src="https://img.shields.io/badge/platform-Android%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-lightgrey" alt="platform: Android, Windows, macOS and Linux">
   <img src="https://img.shields.io/badge/root-not%20required-brightgreen" alt="root not required">
   <img src="https://img.shields.io/badge/python-3.10%2B-3776ab" alt="python 3.10+">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="license: MIT"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/deba608/debloat-kit/releases/tag/v2.1.4"><b>Download for Windows, macOS or Linux</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/deba608/debloat-kit/releases/tag/v2.1.4"><b>Download for Android, Windows, macOS or Linux</b></a> &nbsp;·&nbsp;
   <a href="#get-started">Get started</a> &nbsp;·&nbsp;
   <a href="#block-ads">Block ads</a> &nbsp;·&nbsp;
   <a href="#command-line">Command line</a> &nbsp;·&nbsp;
@@ -52,15 +53,15 @@
       Every catalog app has a rating and a reason. Core system packages are always protected, even when you name them.
     </td>
     <td width="50%" valign="top">
-      <h4>One tool for phone and PC</h4>
-      The same browser page and commands work for an Android phone and the Windows PC you run it on.
+      <h4>Runs on the phone or the PC</h4>
+      On Android 11 or newer, the phone app works on its own with Shizuku, no computer needed. The same browser page and commands also work from Windows, macOS and Linux.
     </td>
   </tr>
 </table>
 
 ## Contents
 
-- [Get started](#get-started) · [Download](#download) · [macOS](#macos-download-and-run) · [Linux](#linux-download-and-run) · [Requirements](#requirements) · [The browser page](#the-browser-page)
+- [Get started](#get-started) · [Download](#download) · [Android phone app](#android-phone-app) · [Windows](#windows-download-and-run) · [macOS](#macos-download-and-run) · [Linux](#linux-download-and-run) · [Requirements](#requirements) · [The browser page](#the-browser-page)
 - [Block ads](#block-ads) · [Command line](#command-line) · [How it works](#how-it-works)
 - [Safety](#safety) · [Catalogs and backups](#catalogs-and-backups) · [FAQ](#faq)
 - [Documentation](#documentation) · [Contributing](#contributing) · [Security](#security) · [Acknowledgements](#acknowledgements) · [License](#license)
@@ -71,15 +72,24 @@
 
 ### Download
 
-For Android 11 or newer, the phone APK uses Shizuku. See the [phone setup and restore instructions](docs/android.md#phone-app).
-
 | System | App | Checksum | Needs |
 | --- | --- | --- | --- |
+| **Android** | [DebloatKit-v2.1.4-android.apk](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.1.4-android.apk) | [.sha256](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.1.4-android.apk.sha256) | Android 11 or newer, [Shizuku](https://shizuku.rikka.app/) |
 | **Windows** | [DebloatKit-v2.1.4.exe](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.1.4.exe) | [.sha256](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.1.4.exe.sha256) | Windows 10 or 11, 64-bit |
 | **macOS** | [DebloatKit-v2.1.4-macos-arm64](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.1.4-macos-arm64) | [.sha256](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.1.4-macos-arm64.sha256) | Apple silicon (M1 or newer) |
 | **Linux** | [DebloatKit-v2.1.4-linux-x86_64](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.1.4-linux-x86_64) | [.sha256](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.1.4-linux-x86_64.sha256) | 64-bit, glibc 2.39 or newer |
 
-Each app is one file with Python included. On macOS and Linux it works with Android phones; the Windows features need Windows. Check the file and open it with the steps for your system below.
+Each app is one file with Python included. On Android 11 or newer the phone app works on the phone itself. The Windows, macOS and Linux apps open a page in your browser: on Windows for this PC and connected Android phones, on macOS and Linux for connected Android phones. The Windows features need Windows. Check the file and open it with the steps for your system below.
+
+### Android: install the phone app
+
+No computer or ADB is needed. The phone app works on Android 11 or newer with [Shizuku](https://shizuku.rikka.app/), which gives it the same rights a computer gets over USB debugging.
+
+1. Install **Shizuku** from [Google Play](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api) or [GitHub](https://github.com/RikkaApps/Shizuku/releases).
+2. On the phone, open the [latest release](https://github.com/deba608/debloat-kit/releases/tag/v2.1.4) and download **DebloatKit-v2.1.4-android.apk**. Open the file to install it; if Android asks, allow your browser or file manager to install unknown apps (you can turn that permission off again afterwards).
+3. Connect to Wi-Fi, turn on **Developer options** and **Wireless debugging**, then in Shizuku tap **Pair** and **Start**. Open Debloat Kit and allow it when Shizuku asks.
+
+Shizuku stops when the phone restarts; open it and tap **Start** again, then open Debloat Kit. Shizuku will not pair, start or allow on your phone? The [phone app guide](docs/android.md#phone-app) lists the setting to turn on for OPPO, realme, OnePlus, Xiaomi, Redmi and POCO phones and covers the rest.
 
 ### Windows: download and run
 
@@ -93,9 +103,9 @@ Each app is one file with Python included. On macOS and Linux it works with Andr
 > [!NOTE]
 > The executable is not code-signed yet, so Windows SmartScreen may warn. Choose **More info**, then **Run anyway**, only if the checksum matches.
 
-### Android phones
+### Android phones from a computer
 
-Turn on **USB debugging** (or **Wireless debugging** on Android 11+) and connect the phone to your PC. If ADB is missing, the browser page can download Google's Platform-Tools for you after you accept the license. The [Android guide](docs/android.md) walks through it from zero.
+To manage a phone from the Windows, macOS or Linux app, turn on **USB debugging** (or **Wireless debugging** on Android 11+) and connect the phone to your PC. If ADB is missing, the browser page can download Google's Platform-Tools for you after you accept the license. The [Android guide](docs/android.md#android-in-the-browser) walks through it from zero.
 
 ### macOS: download and run
 
@@ -166,17 +176,18 @@ Not on PyPI yet. If `debloat` is not recognized after installing, run `python -m
 
 ### Requirements
 
-| | Windows app | macOS app | Linux app | From source |
-| --- | --- | --- | --- | --- |
-| **System** | Windows 10 or 11, x64 | Apple silicon (M1 or newer) | x64 Linux, glibc 2.39 or newer | Windows, macOS or Linux (Windows features need Windows) |
-| **Python** | Included | Included | Included | 3.10 or newer |
-| **Android phones** | ADB (the app can download it) | ADB (the app can download it) | ADB (the app can download it) | ADB (Android SDK Platform-Tools) |
-| **Restoring Windows apps** | PowerShell and winget | Not available | Not available | PowerShell and winget |
-| **Admin or root** | Not needed | Not needed | Not needed | Not needed |
+| | Android app | Windows app | macOS app | Linux app | From source |
+| --- | --- | --- | --- | --- | --- |
+| **System** | Android 11 or newer | Windows 10 or 11, x64 | Apple silicon (M1 or newer) | x64 Linux, glibc 2.39 or newer | Windows, macOS or Linux (Windows features need Windows) |
+| **Python** | Included | Included | Included | Included | 3.10 or newer |
+| **Phone access** | Shizuku (no ADB, no computer) | ADB for connected phones (the app can download it) | ADB for connected phones (the app can download it) | ADB for connected phones (the app can download it) | ADB (Android SDK Platform-Tools) |
+| **This PC** | Only the phone it runs on | Store apps, classic apps and ads | Not available | Not available | Windows features need Windows |
+| **Restoring Windows apps** | Not available | PowerShell and winget | Not available | Not available | PowerShell and winget |
+| **Admin or root** | Not needed | Not needed | Not needed | Not needed | Not needed |
 
 ### The browser page
 
-`debloat ui` opens a page that only this PC can reach:
+On Windows, macOS or Linux, `debloat ui` opens a page that only this PC can reach:
 
 | Page | What you do there |
 | --- | --- |
@@ -187,6 +198,23 @@ Not on PyPI yet. If `debloat` is not recognized after installing, run `python -m
 
 Debloat Kit closes itself about two minutes after you close the page. On Android, **Keep data** is the default; choosing **Delete data** erases that app's data and cache for good.
 
+### Android phone app
+
+<p align="center">
+  <img src="assets/screenshot-phone-apps.png" width="280" alt="Apps review in the Android app: tips, a search box, filters and a Continue with 1 app button">
+  &nbsp;&nbsp;
+  <img src="assets/screenshot-phone-restart.png" width="280" alt="The restart question in the Android app, with Restart now, Remove more apps first and Restart later buttons">
+</p>
+
+On Android 11 or newer, the APK runs Debloat Kit on the phone itself. It has the same catalog, safety rules and undo as the computer app, in four areas: **This phone**, **Apps**, **History** and **Block ads**. A setup screen checks that Shizuku is installed, started with Wireless debugging and allowed before anything else appears; it never changes the phone by itself.
+
+- **Apps** - Only lock-screen feeds, ads and stores start selected. Every app shows a rating and a reason, and core system apps, Debloat Kit and Shizuku are never offered. Review your choice, then choose **Continue with N apps** (the button counts your selection); nothing is removed until you confirm on the next screen.
+- **Confirm** - **Remove, keep data** is the default. Ticking **Also delete app data and cache** changes the button to **Remove and delete data**, and undo cannot bring that data back.
+- **Restart check** - After removing apps, the phone app asks before it restarts the phone: **Restart now**, **Remove more apps first** or **Restart later**. After the restart, start Shizuku again and open Debloat Kit. It asks you to test calls, messages, the camera and apps you rely on, then choose **Everything works**, **Undo this round** or **Undo latest group**.
+- **History and Block ads** - **History** lists what was removed, with **Restore**. **Block ads** sets the phone's Private DNS after a confirmation and can put your earlier setting back.
+
+Clearing Debloat Kit's storage or uninstalling it deletes its history and any waiting restart check, so restore what you need first. The [phone app guide](docs/android.md#phone-app) covers setup, the restart check and Shizuku fixes.
+
 ---
 
 ## Block ads
@@ -195,11 +223,11 @@ Debloat Kit closes itself about two minutes after you close the page. On Android
   <img src="assets/screenshot-block-ads.png" alt="Block ads page for Windows: settings grouped under Start and Settings, each with a checkbox and a label such as Will turn off or Keeps showing, and an Apply 14 changes button" width="820">
 </p>
 
-| | Windows | Android 9+ |
+| | Windows | Android 9+ (computer app or phone app) |
 | --- | --- | --- |
-| **What changes** | 15 built-in ad and suggestion settings: Start and Settings suggestions, lock-screen promotions, tips, File Explorer promotions, the advertising ID, tailored experiences | The phone's Private DNS, set to an ad-blocking server (`dns.adguard-dns.com` by default, or any DNS-over-TLS hostname with `--server HOST`) |
+| **What changes** | 15 built-in ad and suggestion settings: Start and Settings suggestions, lock-screen promotions, tips, File Explorer promotions, the advertising ID, tailored experiences | The phone's Private DNS, set to an ad-blocking server (`dns.adguard-dns.com` by default; the command line also takes any DNS-over-TLS hostname with `--server HOST`) |
 | **Scope** | Your Windows account only. No admin needed. | The whole phone |
-| **How you choose** | Tick each setting; untick one later to put its original value back | One switch; your own DNS server is kept unless you choose to replace it |
+| **How you choose** | Tick each setting; untick one later to put its original value back | One switch, in the browser page or the phone app; your own DNS server is kept unless you choose to replace it |
 | **Good to know** | Some changes appear after you sign out or restart File Explorer. Some Windows versions ignore a few settings. | Blocks known ad domains in most apps and browsers. If the DNS server can't be reached, the phone may lose internet until you choose **Undo** or set Private DNS back to **Automatic**. |
 
 Neither can block ads that come from the same servers as the content, such as YouTube ads, or ads in apps and browsers that use their own DNS or a VPN. Original values are saved before every change, and if you change a setting yourself afterwards, restore leaves your change alone and tells you. Details: [Android](docs/android.md#ad-blocking) · [Windows](docs/windows.md#ad-blocking).
@@ -208,7 +236,7 @@ Neither can block ads that come from the same servers as the content, such as Yo
 
 ## Command line
 
-Every page in the browser has a command-line equivalent. Nothing changes until you review the plan and type `apply`.
+Every page in the browser has a command-line equivalent. Nothing changes until you review the plan and type `apply`. These commands run on a computer; the Android phone app has no command line.
 
 ```bash
 # Android phone (no root)
@@ -239,10 +267,10 @@ Add `--dry-run` to preview an apply and `--json` for machine-readable output. Sh
 
 | What | How | Scope | Undo |
 | --- | --- | --- | --- |
-| **Android apps** | `pm uninstall -k --user 0 <package>` | Your user only. The app stays on the read-only system partition. | `restore` (`cmd package install-existing --user 0`) |
+| **Android apps** | `pm uninstall -k --user 0 <package>` | Your user only. The app stays on the read-only system partition. | `restore` (`cmd package install-existing --user 0`), or **History** in the phone app |
 | **Windows Store apps** | PowerShell `Remove-AppxPackage` | Your Windows user only. No admin needed. | `winget install --source msstore` when the Store ID is known; otherwise a Store link |
 | **Windows classic apps** | `winget uninstall --id <id> --exact` | The whole PC. May show UAC or the vendor's uninstaller. | `winget install --id <id> --exact` |
-| **Android ads** | `settings put global private_dns_*` | The whole phone. | Original mode and server written back |
+| **Android ads** | `settings put global private_dns_*` | The whole phone. | Original mode and server written back, from **Block ads** in the browser page or phone app, or with `restore` |
 | **Windows ads** | 15 values under `HKCU\Software\Microsoft\Windows\CurrentVersion` | Your Windows user only. | Original value written back, or deleted if it was not set |
 
 **Never done:** root, custom ROMs, deleting from `/system`, machine-wide registry or policy changes, turning off services, scheduled tasks, Defender, Windows Update, Edge, the Microsoft Store or frameworks, removing apps for all users, and macOS, Linux or iOS debloating.
@@ -283,7 +311,7 @@ Catalogs are plain JSON, reviewed in pull requests and checked by tests:
 - **Windows** - [61 apps: 53 Store packages and 8 classic programs; 30 `safe`, 19 `advanced`, 12 `never`](debloat/data/windows_apps.json), with exact winget IDs and Store product IDs where known.
 - **Windows ad settings** - [15 per-user values](debloat/data/windows_ad_settings.json), each with a plain-English label.
 
-Backups live in `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` on Windows), or wherever `DEBLOAT_HOME` points. A backup is written before the first change and updated after each app, so an interrupted run can still be restored. Phones are recognized by their hardware serial and PCs by their Windows machine ID, so history survives switching between USB and Wi-Fi or renaming the PC.
+On a computer, backups live in `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` on Windows), or wherever `DEBLOAT_HOME` points. A backup is written before the first change and updated after each app, so an interrupted run can still be restored. Phones are recognized by their hardware serial and PCs by their Windows machine ID, so history survives switching between USB and Wi-Fi or renaming the PC. The Android phone app keeps its backups in its own storage on the phone; clearing that storage or uninstalling the app deletes them.
 
 ---
 
@@ -296,15 +324,21 @@ Only catalog apps rated `safe` (or `advanced`, if you ask) can be removed, and c
 </details>
 
 <details>
+<summary><b>Can I use Debloat Kit without a computer?</b></summary>
+
+Yes, on Android 11 or newer. The phone app uses <a href="https://shizuku.rikka.app/">Shizuku</a> instead of ADB, so it reviews, removes and restores apps and sets Private DNS on the phone itself. Removing Windows apps and turning off Windows ads still need a Windows PC. See the <a href="docs/android.md#phone-app">phone app guide</a>.
+</details>
+
+<details>
 <summary><b>How do I get an app back?</b></summary>
 
-Open **History** in the browser page and choose **Restore**, or run `debloat android restore --all` / `debloat windows restore --all`. Android apps come back from the system partition. Windows Store apps reinstall through winget when the Store ID is known; otherwise you get a Microsoft Store link.
+Open **History** in the browser page or the Android phone app and choose **Restore**, or run `debloat android restore --all` / `debloat windows restore --all`. Android apps come back from the system partition. Windows Store apps reinstall through winget when the Store ID is known; otherwise you get a Microsoft Store link. After a restart, the phone app can also undo the whole round or the latest group from its check screen.
 </details>
 
 <details>
 <summary><b>Do I need root, admin rights or an unlocked bootloader?</b></summary>
 
-No. Android uses ADB with USB or Wireless debugging. Windows Store apps and ad settings change only your user account. Classic Windows programs are uninstalled through winget and may show a UAC prompt from their own uninstaller.
+No. On a computer, Android uses ADB with USB or Wireless debugging; the phone app uses Shizuku started with Wireless debugging. Windows Store apps and ad settings change only your user account. Classic Windows programs are uninstalled through winget and may show a UAC prompt from their own uninstaller.
 </details>
 
 <details>
@@ -332,9 +366,9 @@ Open an issue or a pull request with the package or app ID, the rating you sugge
 | Document | What it covers |
 | --- | --- |
 | [Guide hub](docs/guide.md) | Shared concepts, profiles, previews, shell completion and safety rules |
-| [Android guide](docs/android.md) | From zero: ADB, wireless debugging, commands, ad blocking, phone-maker notes, troubleshooting |
+| [Android guide](docs/android.md) | The phone app and Shizuku, or ADB from zero: wireless debugging, commands, ad blocking, phone-maker notes, troubleshooting |
 | [Windows guide](docs/windows.md) | From zero: PowerShell and winget, commands, ad blocking, troubleshooting |
-| [Packaging](docs/packaging.md) | The Windows, macOS and Linux apps, checking their checksums, and the release process |
+| [Packaging](docs/packaging.md) | The Android, Windows, macOS and Linux apps, checking their checksums, and the release process |
 | [Changelog](CHANGELOG.md) | What changed in each release |
 | [Brand assets](assets/README.md) | Logos, colors and the README screenshots |
 | [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md) | How to help, report problems, and take part |
@@ -356,9 +390,10 @@ Please report security problems privately through **[Report a vulnerability](htt
 ## Acknowledgements
 
 - [AdGuard DNS](https://adguard-dns.io/en/public-dns.html), the default ad-blocking DNS server on Android.
+- [Shizuku](https://shizuku.rikka.app/) for running the Android phone app without a computer.
 - [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) for ADB, and [winget](https://learn.microsoft.com/windows/package-manager/winget/) for Windows installs and restores.
 
-Debloat Kit is an independent project and is not affiliated with Google, Microsoft, Samsung, Xiaomi or AdGuard.
+Debloat Kit is an independent project and is not affiliated with Google, Microsoft, Samsung, Xiaomi, RikkaApps or AdGuard.
 
 ---
 
