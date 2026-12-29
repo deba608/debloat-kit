@@ -34,7 +34,9 @@ def _words() -> dict[str, str]:
                 flags += " --server"
             if not phone and action == "plan":
                 flags += " --save"
-            if not phone and action == "apply":
+            if not phone:
+                flags += " --only"
+            if not phone and action in ("plan", "apply"):
                 flags += " --from-file"
             options[platform + ":ads:" + action] = flags
         options[platform + ":scan"] = "--all --json" + common

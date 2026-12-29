@@ -17,7 +17,6 @@ from ..android.adb import Adb, AdbError, is_wireless
 from .. import selection as selection_file, settings, state as state_store
 from ..engine import AndroidBackend, BusyError, SelectionError, WindowsBackend, list_history, run_apply, run_restore
 from ..errors import DebloatError
-from ..windows.catalog import load_catalog as windows_catalog
 from ..windows.system import WindowsHost
 from ..windows import ads as windows_ads
 from ..windows.records import record_id as windows_record_id
@@ -407,20 +406,12 @@ class Api:
         if part not in ("apps", "ads") or not isinstance(text, str):
             raise ApiError(400, "Choose a selection file to load.")
         try:
-            loaded = selection_file.parse(text, "windows")
+            loaded = selection_file.validate(selection_file.parse(text, "windows"))
         except selection_file.SelectionError as exc:
             raise ApiError(400, str(exc)) from exc
         if part == "ads":
-            known = {item.id for item in windows_ads.load_settings()}
-            unknown = [item for item in loaded.ads if item not in known]
-            if unknown:
-                raise ApiError(400, "Unknown ad setting in the file: " + ", ".join(unknown) + ". Nothing was loaded.")
             return {"ids": list(loaded.ads), "skipped": []}
-        catalog = {entry.id.lower(): entry.id for entry in windows_catalog()}
-        unknown = [item for item in loaded.apps if item.lower() not in catalog]
-        if unknown:
-            raise ApiError(400, "Unknown app in the file: " + ", ".join(unknown) + ". Nothing was loaded.")
-        wanted = list(dict.fromkeys(catalog[item.lower()] for item in loaded.apps))
+        wanted = loaded.apps
         open_ids = {item.id for item in self._backend(body).items() if item.selectable}
         return {"ids": [item for item in wanted if item in open_ids],
                 "skipped": [item for item in wanted if item not in open_ids]}

@@ -123,7 +123,11 @@ def prepare(adb, device, folder, args=None, round_no=1):
         # review even when none of its packages are installed.
         file_apps = getattr(args, "file_apps", None)
         restricted = bool(only) or file_apps is not None
-        only |= set(file_apps or ()) & info["installed"]
+        imported = set(file_apps or ()) & info["installed"]
+        refused = imported - {r["package"] for r in rows if r["group"] != "Keep"}
+        if refused:
+            raise AdbError("Unknown or protected package(s) in the file: " + ", ".join(sorted(refused)))
+        only |= imported
         ratings = {key.lower(): item.get("removal") for key, item in data.items()}
         for r in rows:
             p = r["package"]

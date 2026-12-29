@@ -8,6 +8,7 @@ import socketserver
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 
+from ..selection import MAX_BYTES
 from .session import Session
 
 MAX_BODY = 64 * 1024
@@ -96,7 +97,9 @@ def make_server(session: Session, api) -> ThreadingHTTPServer:
                 return None
             if length < 0:
                 return None
-            if length > MAX_BODY:
+            # A valid selection's quotes, backslashes and whitespace can double in the JSON envelope.
+            limit = 2 * MAX_BYTES + MAX_BODY if self.path == "/api/selection/load" else MAX_BODY
+            if length > limit:
                 # Read some of it, or Windows drops the connection before the reply arrives.
                 self.rfile.read(min(length, 1024 * 1024))
                 return None

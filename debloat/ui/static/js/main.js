@@ -253,7 +253,7 @@ function download(text, name) {
 }
 
 const skippedText = (skipped) => skipped.length
-  ? ` Skipped ${skipped.length} not installed or protected here: ${skipped.join(", ")}.`
+  ? ` Skipped ${skipped.length} unavailable here: ${skipped.join(", ")}.`
   : "";
 
 const actions = {
@@ -263,16 +263,34 @@ const actions = {
   }, (error) => show(state.screen, { error })),
 
   /** Tick what a saved file lists. Nothing changes until Review or Apply. */
-  loadChoices: (part, file) => attempt(async () => {
-    const screen = state.screen;
-    const reply = await post("/api/selection/load", { ...target(), part, text: await file.text() });
-    if (state.screen !== screen) return;
-    const notice = `Ticked ${reply.ids.length} from ${file.name}. Nothing changes until you confirm.${skippedText(reply.skipped)}`;
-    if (part === "apps") {
-      show("apps", { selected: new Set(reply.ids), notice });
-      actions.remember();
-    } else show("ads", { loaded: new Set(reply.ids), notice });
-  }, (error) => show(state.screen, { error })),
+  loadChoices: (part, file) => {
+    const mine = ++visit;
+    return attempt(async () => {
+      if (file.size > 512000) throw new Error("Selection file exceeds 512000 bytes.");
+      const bytes = await file.arrayBuffer();
+      if (mine !== visit) return;
+      let text;
+      try {
+        text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+      } catch {
+        throw new Error("Choose a UTF-8 selection file.");
+      }
+      const reply = await post("/api/selection/load", { ...target(), part, text });
+      if (mine !== visit) return;
+      const notice = `Ticked ${reply.ids.length} from ${file.name}. Nothing changes until you confirm.${skippedText(reply.skipped)}`;
+      if (part === "apps") {
+        show("apps", { selected: new Set(reply.ids), notice });
+        actions.remember();
+      } else show("ads", { loaded: new Set(reply.ids), notice });
+    }, (error) => {
+      if (mine !== visit) return;
+      // Keep the live checkboxes, including manual edits since the previous import.
+      find("selection-error")?.remove();
+      const alert = views.h("div", { id: "selection-error", class: "note bad", role: "alert" }, error);
+      find("view").querySelector("h1").after(alert);
+      alert.scrollIntoView({ block: "nearest" });
+    });
+  },
 
   applyAds: (options) => mutateAds("/api/ads/apply", options),
   restoreAds: () => mutateAds("/api/ads/restore", {}),

@@ -34,14 +34,12 @@ class Selection:
 
 
 def _ids(raw, field: str, platform: str) -> tuple[str, ...]:
-    if raw is None:
-        return ()
     if not isinstance(raw, list) or not all(isinstance(item, str) for item in raw):
         raise SelectionError(f"'{field}' must be a list of names.")
     ids = []
     for item in raw:
         value = item.strip()
-        if not value or len(value) > 200:
+        if not value or len(value) > 200 or not value.isprintable():
             raise SelectionError(f"'{field}' has an empty or overlong name.")
         if field == "apps" and platform == "android" and not _ANDROID_PACKAGE.fullmatch(value):
             raise SelectionError(f"'{value}' is not an Android package name.")
@@ -52,22 +50,64 @@ def _ids(raw, field: str, platform: str) -> tuple[str, ...]:
     return tuple(ids)
 
 
+def _unique_fields(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise SelectionError("Duplicate fields in selection file.")
+    return result
+
+
 def parse(text: str, platform: str) -> Selection:
     """Check a selection file's text for this platform. Unknown catalog IDs are checked by the caller."""
     try:
-        data = json.loads(text)
-    except ValueError as exc:
+        if len(text.encode("utf-8")) > MAX_BYTES:
+            raise SelectionError(f"Selection file exceeds {MAX_BYTES} bytes.")
+        data = json.loads(text, object_pairs_hook=_unique_fields)
+    except (ValueError, RecursionError) as exc:
         raise SelectionError(f"This is not a Debloat Kit selection file: {exc}") from exc
     if not isinstance(data, dict) or data.get("format") != FORMAT:
         raise SelectionError("This is not a Debloat Kit selection file.")
-    if data.get("version") != VERSION:
+    if type(data.get("version")) is not int or data["version"] != VERSION:
         raise SelectionError(f"Unsupported selection file version {data.get('version')!r}; update Debloat Kit.")
     if data.get("platform") != platform:
         raise SelectionError(f"This selection file is for {data.get('platform')!r}, not {platform}.")
-    ads = _ids(data.get("ads"), "ads", platform)
+    ads = _ids(data.get("ads", []), "ads", platform)
     if ads and platform != "windows":
         raise SelectionError("Only Windows selection files can list ad settings.")
-    return Selection(platform, _ids(data.get("apps"), "apps", platform), ads)
+    return Selection(platform, _ids(data.get("apps", []), "apps", platform), ads)
+
+
+def validate(choices: Selection) -> Selection:
+    """Validate both lists before using either. Device-specific eligibility is checked at review."""
+    if choices.platform == "android":
+        from .android.catalog import load_catalog
+        from .android.planner import is_protected
+        from .android.policy import KNOWN
+
+        blocked = {entry.package.lower() for entry in load_catalog() if entry.rating in ("never", "unsafe")}
+        for name in choices.apps:
+            if is_protected(name) or name.lower() in blocked or name.lower() in KNOWN["keep"]:
+                raise SelectionError(f"Protected package in the file: {name}. Nothing was loaded.")
+        return choices
+
+    from .windows.ads import load_settings
+    from .windows.catalog import load_catalog
+    from .windows.planner import is_protected
+
+    catalog = {entry.id.lower(): entry for entry in load_catalog()}
+    apps = []
+    for name in choices.apps:
+        entry = catalog.get(name.lower())
+        if entry is None:
+            raise SelectionError(f"Unknown app in the file: {name}. Nothing was loaded.")
+        if is_protected(entry.id) or entry.rating in ("never", "unsafe"):
+            raise SelectionError(f"Protected app in the file: {name}. Nothing was loaded.")
+        apps.append(entry.id)
+    settings = {item.id for item in load_settings()}
+    for name in choices.ads:
+        if name not in settings:
+            raise SelectionError(f"Unknown ad setting in the file: {name}. Nothing was loaded.")
+    return Selection("windows", tuple(dict.fromkeys(apps)), choices.ads)
 
 
 def dump(platform: str, apps, ads=None) -> str:
@@ -82,9 +122,11 @@ def dump(platform: str, apps, ads=None) -> str:
 def read(path, platform: str) -> Selection:
     path = Path(path)
     try:
-        if path.stat().st_size > MAX_BYTES:
+        with path.open("rb") as source:
+            raw = source.read(MAX_BYTES + 1)
+        if len(raw) > MAX_BYTES:
             raise SelectionError(f"{path.name} is too large to be a selection file.")
-        text = path.read_text(encoding="utf-8")
+        text = raw.decode("utf-8")
     except (OSError, UnicodeDecodeError) as exc:
         raise SelectionError(f"Could not read {path}: {exc}") from exc
     return parse(text, platform)

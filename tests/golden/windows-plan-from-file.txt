@@ -1,0 +1,30 @@
+$ windows plan --from-file choices.json
+exit 0
+--- stdout
+Computer: TEST-PC (Windows 11)
+Profile: safe
+Removal can erase local data. Recovery records contain no app data.
+
+Will remove (1):
+  [safe] Microsoft.BingNews [Store] - Microsoft News
+         Preinstalled news feed app; optional. Reinstall from the Microsoft Store if needed.
+         Undo: automatic restore available
+
+Won't remove (4):
+  [never] Microsoft.WindowsStore [Store] - Microsoft Store: protected core app
+  (3 app(s) not selected by --only)
+
+Plan: 1 to remove, 4 skipped. Nothing has been changed.
+Review the list, then run: debloat windows apply --from-file "<HOME>/choices.json"
+--- stderr
+
+=== choices.json
+{
+  "format": "debloat-kit-selection",
+  "version": 1,
+  "platform": "windows",
+  "apps": [
+    "Microsoft.BingNews"
+  ],
+  "ads": []
+}

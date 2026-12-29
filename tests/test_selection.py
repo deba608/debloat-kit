@@ -37,6 +37,12 @@ class SelectionTests(unittest.TestCase):
             "not an object": "[]",
             "wrong format": text(format="something-else"),
             "newer version": text(version=2),
+            "boolean version": text(version=True),
+            "float version": text(version=1.0),
+            "null apps": text(apps=None),
+            "null ads": text(ads=None),
+            "duplicate key": text()[:-1] + ', "apps":["A.App"]}',
+            "nested input": "[" * 1500 + "]" * 1500,
             "other platform": text(platform="android"),
             "apps not a list": text(apps="A.App"),
             "non-string id": text(apps=[1]),
@@ -55,6 +61,13 @@ class SelectionTests(unittest.TestCase):
         loaded = selection.parse(json.dumps({"format": "debloat-kit-selection", "version": 1,
                                              "platform": "windows"}), "windows")
         self.assertEqual((loaded.apps, loaded.ads), ((), ()))
+
+    def test_byte_limit_includes_utf8_and_whitespace(self):
+        raw = text().replace("[]", '["é"]', 1)
+        raw += " " * (selection.MAX_BYTES - len(raw.encode()))
+        self.assertEqual(selection.parse(raw, "windows").apps, ("é",))
+        with self.assertRaises(SelectionError):
+            selection.parse(raw + " ", "windows")
 
     def test_read_and_write_files(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -126,6 +139,23 @@ class SelectionCliTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("android", err)
 
+    def test_both_lists_must_be_valid_before_any_change(self):
+        from tests.fakes import run_cli
+        for args, apps, ads in [
+            (["windows"], [self.NEWS], ["bogus"]),
+            (["windows"], [self.NEWS, "Microsoft.WindowsStore"], []),
+            (["windows", "ads"], ["No.Such.App"], ["advertising-id"]),
+        ]:
+            path = self.save("windows", apps, ads)
+            code, _, err = run_cli([*args, "apply", "--from-file", path, "--yes"])
+            self.assertEqual(code, 1, err)
+            self.assertFalse(self.host.remove_calls or self.host.registry)
+
+    def test_only_adds_to_file_and_exclusion_wins(self):
+        path = self.save("windows", [self.NEWS])
+        self.assertEqual(self.planned("--from-file", path, "--only", self.WEATHER, "--exclude", self.NEWS),
+                         [self.WEATHER])
+
     def test_profile_still_limits_file_apps(self):
         from tests.fakes import FakeHost
         from unittest.mock import patch
@@ -140,6 +170,29 @@ class SelectionCliTests(unittest.TestCase):
         code, _, err = run_cli(["windows", "apply", "--yes", "--from-file", self.save("windows", [self.NEWS])])
         self.assertEqual(code, 0, err)
         self.assertEqual(self.host.remove_calls, [self.NEWS])
+
+    def test_ads_preview_matches_file_and_explicit_ids(self):
+        from tests.fakes import run_cli
+        for ids in ([], ["advertising-id"]):
+            path = self.save("windows", [], ids)
+            code, output, err = run_cli(["windows", "ads", "plan", "--from-file", path,
+                                         "--only", "start-suggestions", "--json"])
+            self.assertEqual(code, 0, err)
+            self.assertEqual({row["id"] for row in json.loads(output)["rows"]}, {*ids, "start-suggestions"})
+        self.assertFalse(self.host.registry)
+
+    def test_android_refuses_mixed_protected_and_unknown_installed_choices(self):
+        from unittest.mock import patch
+        from tests.fakes import FakeAdb, run_cli
+        phone = FakeAdb(installed={"com.facebook.katana", "com.android.settings", "com.unknown.example"})
+        with patch("debloat.android.commands.get_adb", return_value=phone), \
+                patch("debloat.android.guided.load_uad", return_value={}):
+            for forbidden in ("com.android.settings", "com.unknown.example"):
+                path = self.save("android", ["com.facebook.katana", forbidden])
+                code, _, err = run_cli(["android", "plan", "--from-file", path])
+                self.assertEqual(code, 1)
+                self.assertIn(forbidden, err)
+        self.assertFalse(phone.uninstall_calls)
 
     def test_ads_save_and_apply_from_file(self):
         from debloat.windows import ads

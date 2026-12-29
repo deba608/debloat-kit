@@ -153,6 +153,14 @@ class ServerTests(unittest.TestCase):
         for path in ("/../session.py", "/%2e%2e/session.py", "/..\\session.py", "/js/../../session.py", "/js"):
             self.assertEqual(self.request("GET", path)[0].status, 404, path)
 
+    def test_only_selection_load_accepts_a_full_sized_escaped_file(self):
+        from debloat.selection import MAX_BYTES
+        self.api.routes = {*self.api.routes, "/api/selection/load"}
+        token = self.login()
+        body = {"text": "{}" + "\t" * (MAX_BYTES - 2)}
+        self.assertEqual(self.post("/api/selection/load", body, token)[0].status, 200)
+        self.assertEqual(self.post("/api/echo", body, token)[0].status, 413)
+
     def test_large_or_invalid_body(self):
         token = self.login()
         self.assertEqual(self.post("/api/echo", token=token, raw=b'"' + b"x" * 70000 + b'"')[0].status, 413)

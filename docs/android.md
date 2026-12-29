@@ -461,7 +461,9 @@ debloat android plan --profile advanced --save my-phone.json
 debloat android apply --from-file my-phone.json
 ```
 
-`plan --save` saves the packages the review offers to remove. `--from-file` limits the next review to those packages and skips any this phone does not have; an empty or unmatched file selects nothing. You still review and confirm every removal. Saving and loading works on the command line only; the browser page and the phone app do not offer it for phones yet.
+`plan --save` saves the packages the review offers to remove. Use a UTF-8 JSON file of at most 512,000 bytes with integer version `1`. A protected package or an installed package that the phone review marks **Keep** rejects the entire import. Other absent packages are skipped.
+
+`--from-file` and `--only` combine their choices. Profile and category restrictions still apply, and `--exclude` wins. An empty or unmatched list adds no choices. Review and confirm every removal. Android selection files work on the command line only.
 
 
 ---

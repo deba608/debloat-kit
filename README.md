@@ -261,6 +261,7 @@ debloat windows ads apply --only advertising-id --only start-suggestions
 # Save choices and load them on another device
 debloat windows plan --save my-apps.json
 debloat windows apply --from-file my-apps.json
+debloat windows ads plan --from-file my-ads.json  # preview saved settings
 ```
 
 Add `--dry-run` to preview an apply and `--json` for machine-readable output. Shell completion is available with `debloat completion bash` or `debloat completion powershell`. The [guide hub](docs/guide.md#the-five-commands) lists every command and option.

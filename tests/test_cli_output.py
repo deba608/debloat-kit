@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from debloat.android.adb import AdbError
+from debloat import selection
 from debloat.windows.system import Win32App, WinHostError
 from tests.fakes import SAFE_THREE, FakeAdb, FakeHost, run_cli
 
@@ -34,6 +35,7 @@ def phone(**kwargs):
 
 # name: list of (device factory, arguments). Later steps reuse the same home folder.
 WINDOWS = {
+    "plan-from-file": [(pc, "plan --from-file choices.json")],
     "scan": [(pc, "scan")],
     "plan": [(pc, "plan")],
     "plan-advanced-json": [(pc, "plan --profile advanced --json")],
@@ -50,6 +52,7 @@ WINDOWS = {
     "restore-already-installed": [(pc, "apply --yes"), (pc, "restore --all")],
 }
 ANDROID = {
+    "plan-from-file": [(phone, "plan --from-file choices.json")],
     "scan": [(phone, "scan")],
     "plan": [(phone, "plan")],
     "plan-advanced-json": [(phone, "plan --profile advanced --json")],
@@ -69,6 +72,7 @@ ANDROID = {
 def normalize(text, home):
     text = text.replace(home.replace("\\", "\\\\"), "<HOME>").replace(home, "<HOME>")
     text = text.replace("<HOME>\\backups\\", "<HOME>/backups/")
+    text = text.replace("<HOME>\\choices.json", "<HOME>/choices.json")
     text = re.sub(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00", "<TIME>", text)
     text = re.sub(r"<HOME>[/\\]android[/\\]session-[\w-]+[/\\]?", "<SESSION>/", text)
     text = re.sub(r"\d{4}-\d\d-\d\d", "<DATE>", text)
@@ -83,13 +87,18 @@ class CliOutputTests(unittest.TestCase):
         parts = []
         with tempfile.TemporaryDirectory() as home, patch.dict(os.environ, {"DEBLOAT_HOME": home}):
             for make_device, arguments in steps:
+                argv = arguments.split()
+                if "--from-file" in argv:
+                    path = Path(home) / "choices.json"
+                    selection.write(path, platform, [NEWS if platform == "windows" else KATANA])
+                    argv[-1] = str(path)
                 def answer(prompt):
                     if prompt.startswith("Your selection"):
                         return next(replies)
                     return prompt.split(" / ")[0] if not prompt.startswith("yes") else "no"
                 replies = iter(["go + all Recommended","none"])
                 with patch(factory, return_value=make_device()), patch("builtins.input", side_effect=answer if platform=="android" else EOFError), patch("debloat.android.guided.load_uad",return_value={}), patch("debloat.android.survey.platform.system",return_value="Windows"):
-                    code, out, err = run_cli([platform, *arguments.split()])
+                    code, out, err = run_cli([platform, *argv])
                 parts.append(f"$ {platform} {arguments}\nexit {code}\n--- stdout\n{out}--- stderr\n{err}")
             for path in sorted(Path(home).rglob("*.json")):
                 if "session-" in str(path):

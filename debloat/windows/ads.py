@@ -123,8 +123,13 @@ def _status(item: AdSetting, current, record) -> str:
     return "will_change"
 
 
-def plan(host) -> list[SettingRow]:
+def plan(host, ids=None) -> list[SettingRow]:
     settings = load_settings()
+    selected = _selection(ids, [item.id for item in settings])
+    if selected is not None:
+        settings = [item for item in settings if item.id in selected]
+        if not settings:
+            return []
     values = host.read_dwords([(item.key, item.name) for item in settings])
     records = _records(host)
     build = windows_build(host.host_info())

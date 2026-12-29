@@ -438,11 +438,22 @@ class SelectionFileTests(ApiTestCase):
 
     def test_load_apps_keeps_only_selectable_installed_apps(self):
         from debloat import selection
-        text = selection.dump("windows", [NEWS.lower(), "Microsoft.BingWeather", STORE])
+        text = selection.dump("windows", [NEWS.lower(), NEWS, "Microsoft.BingWeather"])
         reply = self.ok("/api/selection/load", **PC, part="apps", text=text)
         self.assertEqual(reply["ids"], [NEWS])
-        self.assertEqual(reply["skipped"], ["Microsoft.BingWeather", STORE])
+        self.assertEqual(reply["skipped"], ["Microsoft.BingWeather"])
         self.assertEqual(self.host.remove_calls, [])
+
+    def test_refuses_entire_file_before_preselection(self):
+        from debloat import selection
+        for part, text in [
+            ("apps", selection.dump("windows", [NEWS, STORE])),
+            ("apps", selection.dump("windows", [NEWS], ["bogus"])),
+            ("ads", selection.dump("windows", ["No.Such.App"], ["advertising-id"])),
+            ("ads", selection.dump("windows", []) + " " * selection.MAX_BYTES),
+        ]:
+            self.fails(400, "/api/selection/load", **PC, part=part, text=text)
+        self.assertFalse(self.host.remove_calls or self.host.registry)
 
     def test_load_refuses_unknown_ids_and_other_platforms(self):
         from debloat import selection

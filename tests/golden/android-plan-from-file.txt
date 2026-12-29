@@ -1,0 +1,48 @@
+$ android plan --from-file choices.json
+exit 0
+--- stdout
+Windows · samsung samsung SM-G991B · Android 14 (SDK 34) ·  · carrier not reported
+6 apps for user 0.
+Charge above 50% and back up important data first.
+Full package details in <SESSION>/review.md
+† Undo cannot restore this app. Reinstall it from Play Store.
+Only A is selected by go. Removing an app can sign you out. Data is kept by default.
+UAD-ng unavailable. Local ratings are unverified. Remote dependency checks unavailable.
+No eligible Glance feed. Checked names, descriptions and com.glance.internet, com.glance.lockscreenM, com.inmobi.weather, com.inmobi.installer, com.miui.android.fashiongallery, com.mfashiongallery.emag, com.heytap.pictorial, com.haokan.pictorial, com.vivo.magazine, com.transsion.magazineservice.hios, com.transsion.magazineservice.xos, com.huawei.magazine, com.hihonor.magazine, com.taboola.mip, com.taboola.scoop, com.samsung.android.dynamiclock
+
+Lock-screen feeds, ads and stores (0)
+
+Recommended (1)
+Check these first · R1 Facebook
+Games and partner apps
+R1  Facebook (AI) [uninstall] Partner preload. You lose the app and may need to sign in again.
+
+Advanced (0)
+
+Expert (0)
+
+Probably yours · not suggested (0)
+
+Optional background limits (0)
+
+Kept for safety (6)
+Android, Facebook App Manager, Google Photos, Google Play services, Netflix, Netflix
+Protected roles · com.google.android.apps.photos
+O1  Optimize apps now (5-20 minutes, may warm phone). Verify entries · not measured
+O2  Speed-compile up to ten named packages. Uses extra storage.
+
+Choose go for A, go + all Recommended, go except A2, or specific IDs like R1 + V2 + C1.
+Use P numbers individually. For O2 add package names separated by spaces. Optional suffix · if refused: disable, restrict or leave. Enter cancel to stop.
+Read-only preview. Nothing has been changed.
+Start a fresh review with debloat android apply --from-file "<HOME>/choices.json"
+--- stderr
+
+=== choices.json
+{
+  "format": "debloat-kit-selection",
+  "version": 1,
+  "platform": "android",
+  "apps": [
+    "com.facebook.katana"
+  ]
+}

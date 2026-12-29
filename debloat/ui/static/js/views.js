@@ -37,6 +37,7 @@ function fileButtons(part, ids, actions) {
   const picker = h("input", { type: "file", accept: ".json,application/json", hidden: true, "aria-label": "Selection file" });
   picker.addEventListener("change", () => {
     if (picker.files.length) actions.loadChoices(part, picker.files[0]);
+    picker.value = "";
   });
   return [
     picker,
@@ -114,7 +115,8 @@ function windowsAds(data, actions, loaded) {
     if (row.status === "already_off" && !row.ours) return line("", "", row.label, "", "Off already");
     if (row.status === "will_change" && row.ours) return line("", "", row.label, "", "Left as is", "Changed outside Debloat Kit. Change it in Windows Settings.");
     // Before the first apply, everything showing ads starts ticked; after that, keep what you chose to keep.
-    const box = h("input", { type: "checkbox", checked: row.ours || (loaded ? loaded.has(row.id) : !data.recorded), "aria-label": row.label });
+    const checked = loaded ? (row.ours && !reverted(row)) || loaded.has(row.id) : row.ours || !data.recorded;
+    const box = h("input", { type: "checkbox", checked, "aria-label": row.label });
     const side = h("span", { class: "side" });
     const node = h("label", { class: "row" }, box, h("span", { class: "name" }, row.label),
       h("span", { class: "about" }, reverted(row) ? "Turned back on" : row.ours ? "Off by Debloat Kit" :

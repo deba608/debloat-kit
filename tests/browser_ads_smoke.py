@@ -9,6 +9,7 @@ from unittest.mock import patch
 from playwright.sync_api import sync_playwright, expect
 
 from debloat.ui.api import Api
+from debloat.selection import dump, MAX_BYTES
 from debloat.ui.server import make_server
 from debloat.ui.session import Session
 from tests.fakes import FakeHost, FakeAdb
@@ -37,6 +38,21 @@ def check(browser):
         page.get_by_role("button", name="Block ads", exact=True).click()
         page.get_by_role("heading", name="Block ads", exact=True).wait_for()
         assert host.registry == {}, "Preview wrote settings"
+        picker = page.get_by_label("Selection file")
+        def load_file(raw):
+            picker.set_input_files({"name": "choices.json", "mimeType": "application/json", "buffer": raw})
+
+        load_file(dump("windows", [], ["start-suggestions"]).encode().ljust(MAX_BYTES))
+        expect(page.get_by_role("button", name="Apply 1 change", exact=True)).to_be_visible()
+        page.get_by_label("Start suggestions", exact=True).uncheck()
+        load_file(dump("windows", ["No.Such.App"], ["advertising-id"]).encode())
+        expect(page.get_by_role("alert")).to_contain_text("No.Such.App")
+        expect(page.locator("main input[type=checkbox]:checked")).to_have_count(0)
+        load_file(b" " * (MAX_BYTES + 1))
+        expect(page.get_by_role("alert")).to_contain_text("512000")
+        expect(page.locator("main input[type=checkbox]:checked")).to_have_count(0)
+        assert host.registry == {}
+        page.get_by_role("button", name="Block ads", exact=True).click()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Mobile overflow"
         gate = threading.Event()
         original_set = host.set_dword

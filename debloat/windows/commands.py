@@ -34,7 +34,7 @@ def _ads_text(rows):
 
 
 def cmd_ads_plan(args) -> int:
-    rows = ads.plan(_host_for_command())
+    rows = ads.plan(_host_for_command(), args.only)
     mine = [row.setting.id for row in rows if row.ours]
     if getattr(args, "save", None):
         selection.write(args.save, "windows", [], mine)
@@ -69,7 +69,7 @@ def cmd_ads_apply(args) -> int:
         raise CliError("windows ads apply --json requires --yes.")
     host = _host_for_command()
     if not args.yes:
-        _ads_text(ads.plan(host))
+        _ads_text(ads.plan(host, args.only))
         try:
             confirmed = input("Type apply to change these preferences: ").strip() == "apply"
         except EOFError:
