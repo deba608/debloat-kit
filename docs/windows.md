@@ -328,6 +328,28 @@ debloat windows plan --profile safe --json
 - `--exclude` always wins over `--only` and the profile.
 - The `plan` and `apply` filters are identical, so copy the flags you previewed.
 
+## Save and load your choices
+
+Save the apps or ad settings you chose to a file, then load it on another PC or after a reinstall.
+
+```powershell
+debloat windows plan --profile advanced --save my-apps.json
+debloat windows plan --from-file my-apps.json
+debloat windows apply --from-file my-apps.json
+
+debloat windows ads plan --save my-ads.json
+debloat windows ads apply --from-file my-ads.json
+```
+
+On the browser page, use **Save choices** and **Load choices** on the **Apps** and **Block ads** pages.
+
+- Loading a file only ticks choices. Nothing changes until you review and confirm.
+- `plan --save` saves the apps the plan would remove. `ads plan --save` saves the settings Debloat Kit turned off.
+- Apps that are not installed, or are protected, are skipped and listed. An unknown app or setting ID refuses the whole file.
+- A file does not upgrade a rating: `advanced` apps still need `--profile advanced`.
+- An empty file, or one whose apps are all missing, selects nothing.
+- The file holds only IDs, with no computer or user names, so it is safe to share. Read a shared file before you load it.
+
 ---
 
 ## Doing it manually (without Debloat Kit)

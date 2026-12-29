@@ -448,6 +448,16 @@ debloat android plan --profile safe --json
 
 Multiple phones connected? Add `--device <serial>` to `scan`, `plan`, `apply`, and `restore` (the serial is shown by `debloat android doctor` or `adb devices`).
 
+### Save and load your choices
+
+```bash
+debloat android plan --profile advanced --save my-phone.json
+debloat android apply --from-file my-phone.json
+```
+
+`plan --save` saves the packages the review offers to remove. `--from-file` limits the next review to those packages and skips any this phone does not have; an empty or unmatched file selects nothing. You still review and confirm every removal. Saving and loading works on the command line only; the browser page and the phone app do not offer it for phones yet.
+
+
 ---
 
 ## Wireless debugging (Android 11+)
