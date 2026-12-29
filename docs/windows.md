@@ -804,3 +804,27 @@ limit yet: each one is added only after it is checked on real Windows builds.
 Restore preserves later user changes, reports failed or conflicting rows, and
 retains those recovery records. Retry restore after an interrupted operation.
 All commands support `--json`; JSON apply requires `--yes`.
+
+### AI features
+
+Debloat Kit does not change Windows AI settings. Most of them (Copilot,
+Recall, Click to Do, and AI in Notepad, Paint and Edge) are Group Policy
+values, and several exist only for the whole PC. Debloat Kit never writes
+policy or machine-wide settings. Turning some of them off can also delete
+data that undo cannot bring back.
+
+What Debloat Kit can do is remove the **Copilot** app (`Microsoft.Copilot`,
+`advanced`) and the Store's **AI Hub** showcase (`Microsoft.Windows.AIHub`,
+`safe`) like any other catalog app.
+
+To turn the rest off yourself:
+
+- **Recall** (Copilot+ PCs): Settings > Privacy & security > Recall &
+  snapshots. Deleting snapshots there is permanent.
+- **Click to Do** (Copilot+ PCs): Settings > Privacy & security > Click to Do.
+- **Notepad and Paint:** open the app's own settings and turn off its AI or
+  Copilot features.
+- **Edge:** Settings > Copilot and sidebar.
+
+Menu names change between Windows builds. If a setting is not where this
+list says, search for it in Settings.
