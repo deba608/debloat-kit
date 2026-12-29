@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest an improvement or catalog entry.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Include the platform and where the current workflow falls short.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you change?
+      description: For a catalog request, include the exact app ID, proposed rating and reason.
+    validations:
+      required: true
+  - type: textarea
+    id: recovery
+    attributes:
+      label: Risks and recovery
+      description: What could stop working and how could someone undo the change? Omit personal and device identifiers.

@@ -108,7 +108,7 @@ def check(browser, mode, expected):
 
 if __name__ == "__main__":
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel="chrome")
+        browser = pw.chromium.launch(channel=os.environ.get("DEBLOAT_TEST_BROWSER", "chrome"))
         for mode, expected in [("before", "Use phone"), ("stale", "Use phone"), ("unplug", "Use phone"),
                                ("missing", "ADB is not installed yet"), ("empty", "No phone detected"),
                                ("unauthorized", "Phone unauthorized"), ("offline", "Phone is offline"),

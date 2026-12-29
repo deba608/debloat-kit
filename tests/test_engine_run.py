@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -302,20 +303,32 @@ class LockTests(EngineTestCase):
 
     def test_lock_released_when_process_dies(self):
         script = (
-            "import time\nfrom debloat.engine import RunLock\n"
-            "with RunLock():\n    print('held', flush=True)\n    time.sleep(60)\n"
+            "import sys, time\nfrom pathlib import Path\nfrom debloat.engine import RunLock\n"
+            "with RunLock():\n    Path(sys.argv[1]).touch()\n    time.sleep(60)\n"
         )
-        child = subprocess.Popen([sys.executable, "-c", script], cwd=ROOT, stdout=subprocess.PIPE, text=True)
+        ready = self.home / "held"
+        child = subprocess.Popen([sys.executable, "-c", script, str(ready)], cwd=ROOT)
         try:
-            self.assertEqual(child.stdout.readline().strip(), "held")
+            deadline = time.monotonic() + 10
+            while not ready.exists():
+                if child.poll() is not None or time.monotonic() >= deadline:
+                    self.fail(f"Lock holder never signalled readiness (exit={child.returncode})")
+                time.sleep(0.01)
             with self.assertRaises(BusyError), RunLock():
                 pass
         finally:
             child.kill()
-            child.wait()
-            child.stdout.close()
-        with RunLock():
-            pass
+            child.wait(timeout=5)
+        # Windows can report a busy byte-range lock briefly after process exit.
+        deadline = time.monotonic() + 2
+        while True:
+            try:
+                with RunLock():
+                    return
+            except BusyError:
+                if time.monotonic() >= deadline:
+                    self.fail(f"Lock still held after child exit (exit={child.returncode})")
+                time.sleep(0.01)
 
 
 if __name__ == "__main__":

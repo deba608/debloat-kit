@@ -19,6 +19,9 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 
+[project.optional-dependencies]
+dev = ["ruff==0.14.10", "coverage==7.13.1", "playwright==1.57.0"]
+
 [project.scripts]
 debloat = "debloat.cli:main"
 

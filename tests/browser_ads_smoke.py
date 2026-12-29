@@ -87,7 +87,7 @@ def check(browser):
 
 if __name__ == "__main__":
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel="chrome")
+        browser = pw.chromium.launch(channel=os.environ.get("DEBLOAT_TEST_BROWSER", "chrome"))
         try:
             check(browser)
         finally:

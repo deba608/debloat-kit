@@ -1,0 +1,47 @@
+name: Bug report
+description: Report a problem with a command, app, or recovery step.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Follow the [security policy](https://github.com/deba608/debloat-kit/blob/main/SECURITY.md) for private vulnerability reports.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where did you run Debloat Kit?
+      options:
+        - Windows PC
+        - Android phone with Shizuku
+        - Android over ADB from Windows
+        - Android over ADB from macOS
+        - Android over ADB from Linux
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Debloat Kit version
+      description: Use the release number or the output of debloat --version.
+    validations:
+      required: true
+  - type: input
+    id: location
+    attributes:
+      label: Command or page
+      placeholder: Windows › Block ads › Apply
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened?
+      description: Include the OS version, steps, expected result and actual result. If you tried restoring, what happened?
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Redacted error output (optional)
+      description: Paste only relevant lines. Remove usernames, PC names, serial numbers, paths and private app inventories. Never attach backups or state.json.
+      render: text

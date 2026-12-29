@@ -35,12 +35,14 @@ Tests never touch a real phone or PC. Use the fakes in [`tests/fakes.py`](tests/
 CI runs these checks on Windows and Linux with Python 3.10 and 3.14. Run them locally first:
 
 ```bash
-python -m pip install ruff coverage playwright
+python -m pip install -e ".[dev]"
 python -m ruff check debloat tests tools                                                   # lint
 python -m coverage run -m unittest discover -s tests -t . && python -m coverage report     # coverage, 85% minimum
 python -m tests.browser_smoke                                                              # browser tests (need Google Chrome)
 python -m tests.browser_ads_smoke
 ```
+
+The optional `dev` extra pins Ruff, coverage and Playwright to the CI versions. If your virtual environment uses uv without pip, run `uv pip install -e ".[dev]"`. The browser checks use Google Chrome by default, as in CI. To use Playwright's Chromium instead, run `python -m playwright install chromium` and set `DEBLOAT_TEST_BROWSER` to `chromium` before starting either browser check.
 
 Then:
 
