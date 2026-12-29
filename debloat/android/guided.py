@@ -393,6 +393,18 @@ def prompt(kind, text, choices=None):
     return dict(kind=kind, text=text, choices=choices or [])
 
 
+def recovery_text(row):
+    if row["action"] == "uninstall":
+        if row["downloaded"]:
+            return "Download again from the original store. Undo cannot reinstall this app."
+        return "Undo uses install-existing for user 0 if the system package is still available."
+    if row["action"] == "disable":
+        return "Undo enables the app again for user 0."
+    if row["action"] == "hide":
+        return "Undo unhides the app for user 0."
+    return "Use the restart check to undo this change."
+
+
 def history(device, selected, actions=None):
     plan = [dict(package=r["package"], name=r["name"], rating=r["group"]) for r in selected]
     key = record_id(device)
@@ -642,7 +654,7 @@ def workflow(adb, device, folder, args=None):
             if not (selected or o1 or o2):
                 issue += "\nNo eligible changes selected."
                 continue
-            details = [f"{r['name']} -> {r['package']} [{r['action']}]" for r in selected]
+            details = [f"{r['name']} -> {r['package']} [{r['action']}] {recovery_text(r)}" for r in selected]
             if o1:
                 details.append("Optimize apps now. Allow 5 to 20 minutes and keep the phone connected.")
             if o2:
@@ -660,7 +672,7 @@ def workflow(adb, device, folder, args=None):
             warning = (
                 (
                     "Apply keeps data and cache by default. Delete data permanently deletes app data and cache. "
-                    "Rollback cannot recover it. Downloaded apps require reinstallation."
+                    "Rollback cannot recover it. Recovery records contain no app data."
                 )
                 if removing
                 else ""
@@ -673,7 +685,8 @@ def workflow(adb, device, folder, args=None):
                 ),
                 options,
             ),
-                items=[dict(name=r["name"], package=r["package"], action=r["action"], downloaded=r["downloaded"])
+                items=[dict(name=r["name"], package=r["package"], action=r["action"], downloaded=r["downloaded"],
+                            recovery=recovery_text(r))
                        for r in selected],
                 notes=[line for line in details[len(selected):]],
                 issue=issue.strip(),

@@ -32,11 +32,11 @@ If you only read one section, read [Safety rules](#safety-rules) and [The five c
 
 ## What this does (and how undo works)
 
-Debloat Kit handles two kinds of Windows apps differently:
+Removal can erase local data. Save important files separately. History records which apps changed and cannot recover deleted files. A Store link opens a manual reinstall page. Check Installed apps to confirm installation.
 
 | Kind | Examples | Removed with | Scope | Undo by the tool |
 | --- | --- | --- | --- | --- |
-| **Store app** (`appx`) | Microsoft News, MSN Weather, Xbox, Phone Link, Solitaire, Clipchamp, Spotify (Store) | PowerShell `Remove-AppxPackage` | **Your Windows user only.** Other accounts keep the app. No admin needed. | `winget install --source msstore --id <Store product ID>` when the catalog has one; otherwise a Microsoft Store search link |
+| **Store app** (`appx`) | Microsoft News, MSN Weather, Xbox, Phone Link, Solitaire, Clipchamp, Spotify (Store) | PowerShell `Remove-AppxPackage` | **Your Windows user only.** Other accounts keep the app. No admin needed. | `winget install --source msstore --id <Store product ID>` when both WinGet and the ID are available. Otherwise use a Microsoft Store search link |
 | **Classic app** (`win32`) | Dropbox, Spotify (desktop), ExpressVPN, Mailbird, Webroot SecureAnywhere, WinZip, Microsoft OneDrive, Opera | `winget uninstall --id <id> --exact --source winget` | The program on this PC (may show a UAC prompt or the vendor's uninstaller) | `winget install --id <id> --exact --source winget` |
 
 Store apps are found with `Get-AppxPackage` (fast, no admin) and matched by exact package name. Classic apps are found by reading the standard Windows uninstall registry keys and matching the program's display name against the catalog's `match` tokens.

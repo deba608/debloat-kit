@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Removal reviews explain reinstall options and data loss. Windows checks WinGet availability before offering automatic recovery. Android keeps the removal record if it cannot verify a reinstall for user 0.
 - Guided Android runs now flag interrupted changes in History. History shows current app presence when available and keeps readable entries from partially damaged backups. Explicit restores reject malformed removal lists before installing anything.
 - App removal runs started in the same second now keep separate backups, preserving interrupted runs in History.
 

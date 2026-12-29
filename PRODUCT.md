@@ -16,11 +16,11 @@ Everyday people with an Android phone or a Windows PC full of preinstalled apps 
 
 ## Product Purpose
 
-Debloat Kit removes preinstalled bloatware and turns off built-in ads on Android phones and Windows PCs, without root or admin rights. It shows every change before it happens, saves a backup first, and can undo anything later.
+Debloat Kit removes preinstalled bloatware and turns off built-in ads on Android phones and Windows PCs, without root or admin rights. It shows each change and its recovery options before confirmation, then saves a recovery record before applying it.
 
 ## Positioning
 
-Catalog-driven and reversible: only reviewed apps with a rating and a reason can be removed, core system packages are refused even when named, and every removal and ad setting can be restored. One tool and one browser page cover both a phone and the PC.
+Only reviewed apps with a rating and reason can be removed. Core packages stay protected. Reinstalling an app may require a download. Debloat Kit cannot recover deleted app data. One tool and one browser page cover both a phone and the PC.
 
 ## Operating Context
 
@@ -28,7 +28,7 @@ The Windows, macOS and Linux apps open a local browser page (Devices, Apps, Hist
 
 ## Capabilities and Constraints
 
-- Android: per-user removal with `pm uninstall -k --user 0`, restore with `install-existing`; ad blocking through Private DNS (Android 9+).
+- Android: user 0 removal keeps data by default. Deleting data requires explicit consent each round. System apps can use `install-existing` while the package remains available; ad blocking through Private DNS (Android 9+).
 - Windows: Store apps through `Remove-AppxPackage`, classic apps through winget; 15 per-user ad and suggestion settings under HKCU.
 - Never: root, system partition changes, services, Defender, Windows Update, machine-wide registry or policy changes.
 - The apps are not code-signed: SmartScreen may warn on Windows, and macOS blocks the app until its download mark is cleared.
@@ -49,7 +49,7 @@ The Windows, macOS and Linux apps open a local browser page (Devices, Apps, Hist
 ## Product Principles
 
 1. Nothing changes until the person confirms what will change.
-2. Everything can be undone.
+2. Show recovery limits before approval. Record original settings and app identities. Verify outcomes and keep unresolved records.
 3. Only known, reviewed apps are touched.
 4. Say plainly what Debloat Kit cannot do.
 

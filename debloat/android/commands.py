@@ -348,6 +348,8 @@ def cmd_restore(args) -> int:
             print(f"[already installed] {event.app_id}")
         elif event.status == "restored":
             print(f"[restored] {event.app_id}")
+        elif event.status == "uncertain":
+            print(f"[uncertain] {event.app_id}: {event.message}")
         elif event.status == "failed":
             print(f"[failed]   {event.app_id}: {event.message}")
 

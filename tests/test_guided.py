@@ -9,6 +9,20 @@ from tests.test_survey import Phone, PM
 
 
 class GuidedTests(unittest.TestCase):
+    def test_downloaded_app_requires_manual_reinstall_before_approval(self):
+        from tests.fakes import FakeAdb
+
+        with tempfile.TemporaryDirectory() as folder, patch("debloat.android.guided.load_uad", return_value={}), \
+                patch.dict("os.environ", {"DEBLOAT_HOME": folder}):
+            phone = FakeAdb(installed={"com.glance.internet"}, system=set())
+            run = workflow(phone, phone.device_list[0], Path(folder))
+            next(run)
+            preview = run.send("com.glance.internet")
+            self.assertIn("Download again", preview["items"][0]["recovery"])
+            self.assertIn("Download again", preview["text"])
+            self.assertEqual(phone.uninstall_calls, [])
+            run.close()
+
     def test_group_boundaries(self):
         info = dict(sdk=35, installed={"com.glance.internet", "com.google.android.gm", "com.facebook.katana"})
         rows = numbered(classify(info, {}))
@@ -37,7 +51,10 @@ class GuidedTests(unittest.TestCase):
                 adb.answers[cmd] = "Success"
                 run = workflow(adb, Device("SECRET", "device"), Path(folder))
                 self.assertIn("A1", next(run)["text"])
-                self.assertIn("data", run.send("go")["text"])
+                preview = run.send("go")
+                self.assertIn("data", preview["text"])
+                self.assertIn("user 0", preview["text"])
+                self.assertIn("install-existing", preview["items"][0]["recovery"])
                 self.assertFalse(any("uninstall" in c for c in adb.calls))
                 self.assertEqual(run.send(answer)["kind"], "restart")
                 self.assertIn(cmd, adb.calls)

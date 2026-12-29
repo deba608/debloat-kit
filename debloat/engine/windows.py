@@ -43,7 +43,7 @@ class WindowsBackend:
             rating=entry.rating,
             reason=entry.reason,
             version=self._version(entry),
-            undo=undo_status(entry),
+            undo=undo_status(entry, winget_available=self.host.winget_available),
             data_warning=entry.data_warning,
             selectable=candidate.planned,
             preselected=candidate.planned and entry.rating == "safe" and entry.kind == "appx",

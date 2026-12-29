@@ -2,7 +2,7 @@
 # Build locally:  python -m pip install -r website/requirements.txt && python -m mkdocs serve
 site_name: Debloat Kit
 site_url: https://deba608.github.io/debloat-kit/
-site_description: Free bloatware remover for Android phones and Windows PCs. Remove preinstalled apps, turn off built-in ads, preview every change and undo anything. No root needed.
+site_description: Free bloatware remover for Android phones and Windows PCs. Remove preinstalled apps, turn off built-in ads, review changes and see recovery options. No root needed.
 site_author: deba608
 repo_url: https://github.com/deba608/debloat-kit
 repo_name: deba608/debloat-kit

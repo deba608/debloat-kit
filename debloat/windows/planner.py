@@ -51,9 +51,9 @@ class Candidate:
     skip_reason: str = ""
 
 
-def undo_status(entry: WindowsApp) -> str:
+def undo_status(entry: WindowsApp, *, winget_available: bool = True) -> str:
     """Classic apps restore through winget; Store apps need a recorded Store ID."""
-    if entry.kind == "win32" or entry.store_id:
+    if winget_available and (entry.kind == "win32" or entry.store_id):
         return undo.AUTOMATIC
     return undo.MANUAL
 

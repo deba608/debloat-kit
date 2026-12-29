@@ -90,7 +90,15 @@ class AndroidBackend:
             ok, message = self.adb.install_existing(self.device.serial, record["package"])
         except AdbError as exc:
             ok, message = False, str(exc)
-        return ("restored" if ok else "failed"), message, ""
+        if not ok:
+            return "failed", message, ""
+        try:
+            self._installed = self.adb.installed_packages(self.device.serial)
+        except AdbError as exc:
+            return "uncertain", f"Could not check user 0 after installation. Reconnect and retry. {exc}", ""
+        if record["package"] not in self._installed:
+            return "uncertain", "Could not verify installation for user 0. Check the phone and retry.", ""
+        return "restored", message, ""
 
     def installed_ids(self) -> set[str] | None:
         try:

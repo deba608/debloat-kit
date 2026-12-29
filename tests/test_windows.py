@@ -180,6 +180,19 @@ class WindowsCliTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("Unknown app id", err)
 
+    def test_missing_winget_changes_recovery_before_confirmation(self):
+        from debloat.engine import WindowsBackend
+        host = FakeHost(appx=["Microsoft.BingNews"])
+        host.winget_available = False
+        self.assertEqual(self.plan_json(host, [])["planned"][0]["undo"], "manual")
+        self.assertEqual(WindowsBackend(host).review(["Microsoft.BingNews"])[0].undo, "manual")
+        for command in ("plan", "apply"):
+            with patch("builtins.input", side_effect=EOFError):
+                _, out, _ = self.run_with(host, ["windows", command])
+            self.assertIn("manual reinstall from the Microsoft Store", out)
+            self.assertIn("local data", out)
+            self.assertNotIn("automatic restore available", out)
+
     def test_plan_shows_undo_and_data_warning(self):
         host = FakeHost(appx=["Microsoft.GetHelp", "Microsoft.MicrosoftStickyNotes"])
         payload = self.plan_json(host, ["--profile", "advanced"])

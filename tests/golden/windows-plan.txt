@@ -3,6 +3,7 @@ exit 0
 --- stdout
 Computer: TEST-PC (Windows 11)
 Profile: safe
+Removal can erase local data. Recovery records contain no app data.
 
 Will remove (3):
   [safe] Microsoft.BingNews [Store] - Microsoft News

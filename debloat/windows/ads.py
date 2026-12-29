@@ -15,7 +15,7 @@ from .system import WinHostError
 PREFIX = "Software\\Microsoft\\Windows\\CurrentVersion\\"
 NOTE = ("These settings apply to your Windows account only. They hide built-in suggestions and stop ad "
         "personalization, but do not block ads in browsers or other apps. Some changes show after you sign out "
-        "or restart File Explorer, and some Windows versions ignore a few of them.")
+        "or restart File Explorer. Windows may ignore some settings. Use Undo or 'debloat windows ads restore' to restore saved values.")
 
 
 class AdsError(DebloatError):

@@ -48,7 +48,7 @@ function fileButtons(part, ids, actions) {
 export function ads(state, actions) {
   const data = state.ads;
   const lead = data.platform === "android"
-    ? "Block ad domains on the whole phone with Private DNS. You can undo it at any time."
+    ? "Block ad domains on the whole phone with Private DNS. Undo restores the saved mode and server."
     : "Choose which built-in Windows ads to turn off. Untick one later to turn it back on.";
   const view = [intro("Block ads", lead), errorNote(state), noticeNote(state)];
   if (data.message) view.push(note(data.ok === false ? "Some settings need attention" : "Settings updated", data.message, data.ok === false));
@@ -110,7 +110,8 @@ function windowsAds(data, actions, loaded) {
     const box = h("input", { type: "checkbox", checked: row.ours || (loaded ? loaded.has(row.id) : !data.recorded), "aria-label": row.label });
     const side = h("span", { class: "side" });
     const node = h("label", { class: "row" }, box, h("span", { class: "name" }, row.label),
-      h("span", { class: "about" }, reverted(row) ? "Turned back on" : row.ours ? "Off by Debloat Kit" : "Showing"), side);
+      h("span", { class: "about" }, reverted(row) ? "Turned back on" : row.ours ? "Off by Debloat Kit" :
+        `Current: ${row.current ?? "unset"} · Off: ${row.off}`), side);
     box.addEventListener("change", update);
     boxes.push([box, row, side, node]);
     return h("li", {}, node);
@@ -185,9 +186,10 @@ const recordId = (record) => record.package || record.id;
 const recordName = (record) => record.name || recordId(record);
 
 function undoText(app, device) {
+  if (app.kind === "win32" && !device.can_restore) return "Install WinGet to remove or reinstall";
   if (app.undo === "manual") return "Reinstall from Microsoft Store";
   if (app.undo !== "automatic") return "You may have installed this yourself. Restore may fail.";
-  return device.can_restore ? "Can be restored" : "Reinstall by hand (no winget)";
+  return device.can_restore ? "Automatic reinstall available" : "Reinstall by hand (no winget)";
 }
 
 export function loading(state) {
@@ -547,10 +549,11 @@ export function review(state, actions) {
   return {
     view: [
       intro("Review removal", `${plural(list.length)} will be removed from ${state.device.label}${state.device.platform === "android" ? " / " + state.device.device_id : ""}.`),
+      h("p", {}, "Removal can erase local data. Recovery records contain no app data. Back up important files first."),
       errorNote(state),
       risky.length ? group("Save your data first", "Removing these can delete your data.", risky.map(show)) : "",
       byHand.length ? group("Cannot be restored automatically", "You would have to reinstall these yourself.", byHand.map(show)) : "",
-      rest.length ? group("Can be restored", "Use History to bring these back.", rest.map(show)) : "",
+      rest.length ? group("Automatic reinstall available", "Use History to try reinstalling these apps.", rest.map(show)) : "",
     ],
     bar: [h("p", { class: "count" }, `${plural(list.length)} to remove`), h("div", { class: "actions" }, back, remove)],
   };
@@ -561,12 +564,13 @@ const OUTCOMES = {
   restored: ["back", "+", "Restored"],
   already_installed: ["back", "+", "Already installed"],
   manual: ["hand", "!", "Reinstall by hand"],
+  uncertain: ["hand", "?", "Could not verify"],
   failed: ["bad", "!", "Failed"],
 };
 
 function outcome(event) {
   const [look, sign, text] = OUTCOMES[event.status] || OUTCOMES.failed;
-  const failed = event.status === "failed" || event.status === "manual";
+  const failed = ["failed", "manual", "uncertain"].includes(event.status);
   const side = event.link ? h("a", { href: event.link, target: "_blank", rel: "noopener noreferrer" }, "Open in Microsoft Store") : text;
   const byVendor = event.status === "manual" && !event.link ? "Reinstall it from the maker's website. " : "";
   return line(look, sign, event.name || event.app_id, event.app_id, side, failed ? byVendor + event.message : "");
@@ -604,6 +608,7 @@ export function results(state, actions) {
   const removed = pick("removed");
   const restored = pick("restored", "already_installed");
   const manual = pick("manual");
+  const uncertain = pick("uncertain");
   const failed = pick("failed");
   const good = job.kind === "apply" ? removed : restored;
   const word = job.kind === "apply" ? "Removed" : "Restored";
@@ -616,6 +621,7 @@ export function results(state, actions) {
         ? note("Restart the phone", "After restarting, test calls and messages.") : "",
       job.error ? note("The run ended early.", job.error, true) : "",
       failed.length ? group(`Failed (${failed.length})`, "", failed.map(outcome)) : "",
+      uncertain.length ? group("Could not verify", "Check the phone before retrying.", uncertain.map(outcome)) : "",
       manual.length ? group(`Reinstall by hand (${manual.length})`, "These could not be restored automatically.", manual.map(outcome)) : "",
       removed.length ? group(`Removed (${removed.length})`, "", removed.map(outcome)) : "",
       restored.length ? group(`Restored (${restored.length})`, "", restored.map(outcome)) : "",
@@ -1016,8 +1022,8 @@ export function android({ page, phone }, actions) {
       ? `${plural(page.items.length)} will be uninstalled for your user.`
       : `${plural(page.items.length, "change")} will be made.`, " Next, restart now or remove more apps first."));
     view.push(h("ul", { class: "lines" }, page.items.map((item) =>
-      line("gone", "-", item.downloaded ? `${item.name} (downloaded)` : item.name, item.package, action(item.action)))));
-    const notes = [...page.notes, page.downloaded ? "Downloaded apps cannot be restored by undo. Reinstall them from Play Store." : ""].filter(Boolean);
+      line("gone", "-", item.downloaded ? `${item.name} (downloaded)` : item.name, item.package, action(item.action), item.recovery))));
+    const notes = [...page.notes, uninstalls ? "Changes apply to user 0. Recovery records contain no app data." : ""].filter(Boolean);
     if (notes.length) view.push(h("ul", { class: "plain-list" }, notes.map((text) => h("li", {}, text))));
     view.push(h("p", { class: "quiet" }, phone ? "Keep the phone unlocked." : "Keep the phone unlocked and connected."));
     const choices = page.choices;
@@ -1026,7 +1032,7 @@ export function android({ page, phone }, actions) {
     const apply = button("Remove, keep data", () => actions.answer(removeData.checked ? "delete data" : "apply"), "main");
     const panel = h("label", { class: "danger-toggle" }, removeData,
       h("span", {}, h("strong", {}, "Also delete app data and cache"),
-        h("small", {}, "Frees storage, but undo cannot bring this data back.")));
+        h("small", {}, "Deleted data cannot be recovered by Debloat Kit.")));
     removeData.addEventListener("change", () => {
       panel.classList.toggle("on", removeData.checked);
       apply.textContent = removeData.checked ? "Remove and delete data" : "Remove, keep data";

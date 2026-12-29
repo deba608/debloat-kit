@@ -206,6 +206,21 @@ class RestoreTests(EngineTestCase):
         self.assertEqual((adb.installed, self.recorded()), (SAFE_THREE, []))
         self.assertEqual([event.type for event in self.events], ["started"] + ["app_started", "app_done"] * 3 + ["finished"])
 
+    def test_unverified_android_reinstall_retains_record(self):
+        adb, backend, records = self.removed_phone()
+        with patch.object(adb, "install_existing", return_value=(True, "Success")):
+            result = run_restore(backend, records[:1])
+        self.assertFalse(result.done)
+        self.assertIn("user 0", result.failed[0]["error"])
+        self.assertIn(records[0]["package"], self.recorded())
+
+    def test_failed_readback_is_uncertain_after_successful_install(self):
+        adb, backend, records = self.removed_phone()
+        with patch.object(adb, "installed_packages", side_effect=[set(), AdbError("timeout")]):
+            result = run_restore(backend, records[:1])
+        self.assertEqual(result.failed[0]["status"], "uncertain")
+        self.assertIn(records[0]["package"], self.recorded())
+
     def test_already_installed(self):
         adb, backend, records = self.removed_phone(installed=SAFE_THREE)
         result = run_restore(backend, records)

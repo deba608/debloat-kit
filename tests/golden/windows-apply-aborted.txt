@@ -13,6 +13,6 @@ Planned removals (3):
          Undo: automatic restore available
 
 Store apps are removed for your Windows user only. Classic apps are uninstalled with winget and may show a UAC prompt.
-Restore later with 'debloat windows restore --all'.
+Removal can erase local data. Recovery records contain no app data. Try 'debloat windows restore --all' to reinstall apps.
 Aborted. Nothing was changed.
 --- stderr

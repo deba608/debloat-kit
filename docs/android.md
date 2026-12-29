@@ -154,7 +154,7 @@ adb shell pm uninstall -k --user 0 <package>
 ```
 
 - `--user 0` removes the app **for the main user only**. The app's APK stays on the read-only system partition, and other users (like a work profile or guest account) are unaffected.
-- `-k` keeps the app's data and cache on the device, so restoring the app brings it back the way you left it.
+- `-k` keeps the app's data and cache on the device, but you may need to sign in again after reinstalling.
 - The phone does **not** need root, the bootloader stays locked, and nothing in `/system` is modified.
 
 Undo is the reverse:
@@ -165,7 +165,7 @@ adb shell cmd package install-existing --user 0 <package>
 
 This restores a system app for user 0 when the package still exists. Apps marked † require a fresh download. On older Android versions without install-existing, system apps are disabled or hidden instead.
 
-**The catch:** because the APK is not deleted from the system partition, you only reclaim the space used by the app's **data and updates**, not its full installed size. In exchange, removal is fast and reversible. A factory reset also brings every app back.
+**Storage:** The factory APK stays on the system partition. Keep data retains data and cache, so removal may free little or no space.
 
 ---
 
@@ -180,7 +180,7 @@ Read these before touching anything:
 5. **Skip carrier apps you rely on** (VoLTE, Wi-Fi calling, visual voicemail). Carrier packages are not in the catalog, so the tool will not touch them - leave them alone manually too.
 6. **Keep the phone unlocked and connected** while `apply` runs. If a USB connection drops, the operation simply stops at that package; reconnect and rerun `plan`/`apply` to continue with what is left.
 7. **Do not use `pm uninstall` without `--user 0`**, and do not follow random lists of "safe to remove" packages from the internet without checking. Debloat Kit's guard exists for a reason.
-8. **Back up what matters** (photos, messages, authenticator seeds) before any maintenance on your phone, even though this tool does not wipe data.
+8. **Back up what matters** (photos, messages, authenticator seeds) before maintenance. Delete data permanently erases the selected apps’ data and cache.
 9. **Review first.** `plan` is always read-only. Keep raw inventories and backups private. Review app names before sharing any report.
 
 ---
@@ -621,7 +621,7 @@ Removing packages for user 0 does not modify the system partition, so updates ge
 - If you removed critical components manually (outside the catalog), an update can fail. Debloat Kit's guard and catalog are designed to avoid that; stick to the catalog.
 
 **Does it free storage?**
-Yes, but not the full app size: the app's data and updates are freed, while the factory APK stays on the system partition. The result depends on how much data the app had (for example, Chrome can cache a lot over time). Removing bloat mostly helps by reducing clutter and background activity.
+It depends. The factory APK stays on the system partition. Keep data retains data and cache, so free space may barely change.
 
 **Will battery life improve?**
 Maybe, slightly, if removed apps were waking in the background. Do not expect dramatic gains, and be skeptical of tools that promise them.
@@ -630,7 +630,7 @@ Maybe, slightly, if removed apps were waking in the background. Do not expect dr
 No - user 0 only. Guest profiles, secondary users, or a work profile are unaffected. To remove bloatware for all users on Android, you would need root or OEM-specific provisioning, which is out of scope.
 
 **What happens to my data in a removed app?**
-`-k` keeps the app's data/cache on the device, and it is not deleted by `apply`. Restoring the app can bring it back as you left it. If you want to wipe a removed app's data, clear it from Settings > Apps **before** removing it.
+Each round defaults to **Keep data** (`-k`). **Delete data** permanently erases the selected apps’ data and cache. Recovery records contain no app data. A successful reinstall confirms package presence for user 0. You may need to sign in again.
 
 **Can I use Debloat Kit on a second phone?**
 Yes. Removals are recorded per device serial, so each phone has its own list and backups. If two phones are connected at once, choose one with `--device`.

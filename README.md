@@ -8,7 +8,7 @@
 <h3 align="center">Remove preinstalled bloatware and turn off built-in ads on Android phones and Windows PCs.</h3>
 
 <p align="center">
-  See every change before it happens, keep a backup, and undo anything later. No root needed.<br>
+  Review each change, its risks and how to recover. No root needed.<br>
   On Android 11 or newer, it runs on the phone itself.
 </p>
 
@@ -43,8 +43,8 @@
       Every app and setting is listed with what will change and how to bring it back. You review the list, then confirm.
     </td>
     <td width="50%" valign="top">
-      <h4>Everything can be undone</h4>
-      A backup is saved before the first change. Bring apps back from <b>History</b> and settings from <b>Block ads</b>, or use <code>restore</code>.
+      <h4>Know what you can recover</h4>
+      Use <b>History</b> to reinstall apps and <b>Block ads</b> to restore settings. Some apps need a manual download. Deleted data cannot be recovered.
     </td>
   </tr>
   <tr>
@@ -245,7 +245,7 @@ debloat android connect              # optional: reconnect over Wi-Fi
 debloat android doctor               # check ADB and the phone
 debloat android plan --profile safe  # preview removals
 debloat android apply                # remove after you type 'apply'
-debloat android restore --all        # bring everything back
+debloat android restore --all        # try to reinstall recorded apps
 
 # This Windows PC (Store apps, and classic apps through winget)
 debloat windows doctor
@@ -315,7 +315,7 @@ Catalogs are plain JSON, reviewed in pull requests and checked by tests:
 - **Windows** - [159 apps: 151 Store packages and 8 classic programs; 59 `safe`, 85 `advanced`, 15 `never`](debloat/data/windows_apps.json), with exact winget IDs and Store product IDs where known.
 - **Windows ad settings** - [15 per-user values](debloat/data/windows_ad_settings.json), each with a plain-English label.
 
-On a computer, backups live in `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` on Windows), or wherever `DEBLOAT_HOME` points. A backup is written before the first change and updated after each app, so an interrupted run can still be restored. Phones are recognized by their hardware serial and PCs by their Windows machine ID, so history survives switching between USB and Wi-Fi or renaming the PC. The Android phone app keeps its backups in its own storage on the phone; clearing that storage or uninstalling the app deletes them.
+On a computer, backups live in `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` on Windows), or wherever `DEBLOAT_HOME` points. Recovery files record app identities, outcomes and original settings. They contain no installers or personal app data. After an interruption, check History for unresolved entries. Phones are recognized by their hardware serial and PCs by their Windows machine ID, so history survives switching between USB and Wi-Fi or renaming the PC. The Android phone app keeps its backups in its own storage on the phone; clearing that storage or uninstalling the app deletes them.
 
 ---
 
@@ -324,7 +324,7 @@ On a computer, backups live in `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` 
 <details>
 <summary><b>Will this break my phone or PC?</b></summary>
 
-Only catalog apps rated `safe` (or `advanced`, if you ask) can be removed, and core system packages are refused even when named. Removal is per-user, so nothing is deleted from the system partition and everything can be restored. Still, read the plan and remove a few things at a time.
+Only catalog apps rated `safe` (or `advanced`, if you ask) can be removed, and core system packages are refused even when named. Removing an app can affect features you use. Reinstalling it cannot recover deleted data. Still, read the plan and remove a few things at a time.
 </details>
 
 <details>
@@ -336,7 +336,7 @@ Yes, on Android 11 or newer. The phone app uses <a href="https://shizuku.rikka.a
 <details>
 <summary><b>How do I get an app back?</b></summary>
 
-Open **History** in the browser page or the Android phone app and choose **Restore**, or run `debloat android restore --all` / `debloat windows restore --all`. Android apps come back from the system partition. Windows Store apps reinstall through winget when the Store ID is known; otherwise you get a Microsoft Store link. After a restart, the phone app can also undo the whole round or the latest group from its check screen.
+Open **History** in the browser page or the Android phone app and choose **Restore**, or run `debloat android restore --all` / `debloat windows restore --all`. Android can re-enable system packages still on the phone. Downloaded apps may need a fresh download. Windows Store apps need WinGet and a known Store ID for automatic reinstall. Otherwise use the Store link. After a restart, the phone app can also undo the whole round or the latest group from its check screen.
 </details>
 
 <details>

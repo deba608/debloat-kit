@@ -464,6 +464,8 @@ class Actions:
                     if command.startswith("cmd package install-existing"):
                         if not re.search("installed for user:? 0|Success", result):
                             raise Refusal(result or "No install confirmation")
+                        if self.on_restore and p not in self.adb.installed_packages(self.serial):
+                            raise Refusal("Could not verify installation for user 0. Check the phone and retry.")
                     elif command.startswith("pm enable"):
                         if "new state: enabled" not in result:
                             raise Refusal(result or "No enable confirmation")

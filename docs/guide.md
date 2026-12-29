@@ -182,7 +182,7 @@ Rules:
 | Undo line | JSON `undo` | Meaning |
 | --- | --- | --- |
 | `automatic restore available` | `automatic` | `restore` has a way to reinstall it. On Windows this needs winget. |
-| `manual reinstall from the Microsoft Store` | `manual` | No Store ID is recorded. `restore` prints a Store search link. |
+| `manual reinstall from the Microsoft Store` | `manual` | The Store ID or WinGet is missing. Use the Store search link. Classic programs require WinGet. |
 | `may not be restorable` | `uncertain` | An Android app that did not come with the phone. |
 
 A `Warning` line means removing the app can delete data stored on the PC, such as notes in Sticky Notes. Reinstalling does not bring that data back.
@@ -219,12 +219,12 @@ Everything is stored under `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` on W
 
 - Removals are recorded per device, so an Android phone and a Windows PC never mix, even if they share a name.
 - `restore --list` shows what is recorded as removed for this device.
-- `restore --all` restores all recorded removals for this device.
-- `restore --backup FILE` restores whatever the backup file lists as removed (useful on a new PC or after clearing state).
+- `restore --all` attempts to reinstall recorded removals for this device.
+- `restore --backup FILE` attempts to reinstall whatever the backup file lists as removed (useful on a new PC or after clearing state).
 - `restore <ID> [<ID> ...]` reinstalls specific IDs, even ones not in the catalog (Android only; Windows requires catalog IDs).
 - After a successful restore the entry is removed from the device's recorded-removals list.
 
-Keep the `backups/` folder until you are happy with the result. The backup is a plain JSON file you can read, copy, or attach to an issue.
+Keep the `backups/` folder until you are happy with the result. Keep these JSON records private. They contain identifiers and outcomes. They cannot restore deleted data or supply an installer. Clearing the phone app’s storage or uninstalling it removes its local History.
 
 ---
 
@@ -246,7 +246,7 @@ restore saved settings. Read the platform limits and recovery instructions:
 - No all-users Windows removal from the CLI - the [Windows guide](windows.md#removing-an-app-for-all-users-and-new-accounts-optional) shows the manual PowerShell commands, with an admin warning.
 - No macOS/Linux/iOS debloating.
 
-If you need deeper changes, the platform guides explain the manual options and what they risk. Debloat Kit stays small and reversible on purpose.
+If you need deeper changes, the platform guides explain the manual options and what they risk. Check the recovery route before confirming.
 
 ---
 

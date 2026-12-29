@@ -41,9 +41,9 @@ Choose go for A, go + all Recommended, go except A2, or specific IDs like R1 + V
 Use P numbers individually. For O2 add package names separated by spaces. Optional suffix · if refused: disable, restrict or leave. Enter cancel to stop.
 
 
-Facebook App Manager -> com.facebook.appmanager [uninstall]
-Facebook -> com.facebook.katana [uninstall]
-Apply keeps data and cache by default. Delete data permanently deletes app data and cache. Rollback cannot recover it. Downloaded apps require reinstallation.
+Facebook App Manager -> com.facebook.appmanager [uninstall] Undo uses install-existing for user 0 if the system package is still available.
+Facebook -> com.facebook.katana [uninstall] Undo uses install-existing for user 0 if the system package is still available.
+Apply keeps data and cache by default. Delete data permanently deletes app data and cache. Rollback cannot recover it. Recovery records contain no app data.
 One restart follows changes. Keep the phone connected.
 --- stderr
 error: Phone disconnected or status unknown. Check the phone.

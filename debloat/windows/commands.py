@@ -252,7 +252,7 @@ def _load_plan_data(host: WindowsHost, args) -> tuple[list[WindowsApp], dict[str
     return entries, catalog_ci, candidates
 
 
-def _candidate_dict(candidate: Candidate) -> dict:
+def _candidate_dict(candidate: Candidate, host: WindowsHost) -> dict:
     entry = candidate.entry
     return {
         "kind": entry.kind,
@@ -263,20 +263,25 @@ def _candidate_dict(candidate: Candidate) -> dict:
         "rating": entry.rating,
         "reason": entry.reason,
         "store_id": entry.store_id,
-        "undo": undo_status(entry),
+        "undo": undo_status(entry, winget_available=host.winget_available),
         "data_warning": entry.data_warning or None,
         "planned": candidate.planned,
         "skip_reason": candidate.skip_reason or None,
     }
 
 
-def _print_undo(entry: WindowsApp) -> None:
-    print(f"         Undo: {undo.LABELS[undo_status(entry)]}")
+def _print_undo(entry: WindowsApp, host: WindowsHost) -> None:
+    if not host.winget_available and entry.kind == "win32":
+        print("         WinGet is missing. Install it before removing or reinstalling this classic app.")
+    else:
+        print(f"         Undo: {undo.LABELS[undo_status(entry, winget_available=host.winget_available)]}")
     if entry.data_warning:
         print(f"         Warning: {entry.data_warning}")
 
 
-def _print_plan(planned: list[Candidate], candidates: list[Candidate]) -> None:
+def _print_plan(host: WindowsHost, planned: list[Candidate], candidates: list[Candidate]) -> None:
+    if planned:
+        print("Removal can erase local data. Recovery records contain no app data.")
     print(f"\nWill remove ({len(planned)}):")
     if not planned:
         print("  (nothing)")
@@ -284,7 +289,7 @@ def _print_plan(planned: list[Candidate], candidates: list[Candidate]) -> None:
         entry = candidate.entry
         print(f"  [{entry.rating}] {entry.id} [{KIND_LABEL.get(entry.kind, entry.kind)}] - {entry.name}")
         print(f"         {entry.reason}")
-        _print_undo(entry)
+        _print_undo(entry, host)
 
     skipped = [item for item in candidates if not item.planned and item.skip_reason != "not selected"]
     not_selected = sum(1 for item in candidates if not item.planned and item.skip_reason == "not selected")
@@ -318,8 +323,8 @@ def cmd_plan(args) -> int:
                     "device": info,
                     "profile": args.profile,
                     **({"categories": sorted(set(args.category))} if args.category else {}),
-                    "planned": [_candidate_dict(item) for item in planned],
-                    "skipped": [_candidate_dict(item) for item in skipped],
+                    "planned": [_candidate_dict(item, host) for item in planned],
+                    "skipped": [_candidate_dict(item, host) for item in skipped],
                 },
                 indent=2,
             )
@@ -328,7 +333,7 @@ def cmd_plan(args) -> int:
 
     print(f"Computer: {info.get('machine', 'this PC')} ({info.get('os', 'Windows')})")
     print(f"Profile: {args.profile}")
-    _print_plan(planned, candidates)
+    _print_plan(host, planned, candidates)
     if getattr(args, "save", None):
         selection.write(args.save, "windows", [item.entry.id for item in planned])
         print(f"\nSaved {len(planned)} app(s) to {args.save}. Load them with --from-file.")
@@ -354,9 +359,9 @@ def cmd_apply(args) -> int:
     for candidate in planned:
         entry = candidate.entry
         print(f"  - {entry.id} ({entry.name}, {KIND_LABEL.get(entry.kind, entry.kind)}, {entry.rating})")
-        _print_undo(entry)
+        _print_undo(entry, host)
     print("\nStore apps are removed for your Windows user only. Classic apps are uninstalled with winget and may show a UAC prompt.")
-    print("Restore later with 'debloat windows restore --all'.")
+    print("Removal can erase local data. Recovery records contain no app data. Try 'debloat windows restore --all' to reinstall apps.")
 
     if not args.yes:
         try:
