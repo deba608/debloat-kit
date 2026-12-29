@@ -551,7 +551,7 @@ Catalog entries are added when reviewed. Store apps are easy to verify (package 
 
 ## App reference
 
-The full catalog is in [`debloat/data/windows_apps.json`](../debloat/data/windows_apps.json) - 61 entries: 53 Store (`appx`) + 8 classic (`win32`); 30 `safe`, 19 `advanced`, 12 `never`. Run `debloat windows scan` to see which are installed on your PC.
+The full catalog is in [`debloat/data/windows_apps.json`](../debloat/data/windows_apps.json) - 159 entries: 151 Store (`appx`) + 8 classic (`win32`); 59 `safe`, 85 `advanced`, 15 `never`. Run `debloat windows scan` to see which are installed on your PC.
 
 ### Store (Appx) apps
 
@@ -559,13 +559,13 @@ The full catalog is in [`debloat/data/windows_apps.json`](../debloat/data/window
 | --- | --- | --- | --- |
 | `Microsoft.BingNews` | Microsoft News | `safe` | `9WZDNCRFHVFW` |
 | `Microsoft.BingWeather` | MSN Weather | `safe` | `9WZDNCRFJ3Q2` |
-| `Microsoft.BingFinance` | MSN Money (legacy) | `safe` | `9WZDNCRFHV4V` |
-| `Microsoft.BingSports` | MSN Sports (legacy) | `safe` | - |
+| `Microsoft.BingFinance` | MSN Money | `safe` | `9WZDNCRFHV4V` |
+| `Microsoft.BingSports` | MSN Sports | `safe` | - |
 | `Microsoft.MicrosoftSolitaireCollection` | Microsoft Solitaire Collection | `safe` | - |
 | `Microsoft.MicrosoftOfficeHub` | Microsoft 365 (Office) hub | `safe` | - |
 | `Microsoft.SkypeApp` | Skype | `safe` | - |
 | `Microsoft.windowscommunicationsapps` | Mail and Calendar | `safe` | - |
-| `Microsoft.549981C3F5F10` | Cortana (legacy) | `safe` | - |
+| `Microsoft.549981C3F5F10` | Cortana | `safe` | - |
 | `Microsoft.MixedReality.Portal` | Mixed Reality Portal | `safe` | - |
 | `Microsoft.Microsoft3DViewer` | 3D Viewer | `safe` | - |
 | `Microsoft.Print3D` | Print 3D | `safe` | - |
@@ -581,6 +581,35 @@ The full catalog is in [`debloat/data/windows_apps.json`](../debloat/data/window
 | `AmazonVideo.PrimeVideo` | Prime Video | `safe` | `9P6RC76MSMMJ` |
 | `7EE7776C.LinkedInforWindows` | LinkedIn | `safe` | `9WZDNCRFJ4Q7` |
 | `Facebook.Facebook` | Facebook | `safe` | `9WZDNCRFJ2WL` |
+| `Microsoft.3DBuilder` | 3D Builder | `safe` | - |
+| `Microsoft.MSPaint` | Paint 3D | `safe` | - |
+| `Microsoft.BingFoodAndDrink` | MSN Food & Drink | `safe` | - |
+| `Microsoft.BingHealthAndFitness` | MSN Health & Fitness | `safe` | - |
+| `Microsoft.BingTravel` | MSN Travel | `safe` | - |
+| `Microsoft.BingTranslator` | Translator | `safe` | - |
+| `Microsoft.Messaging` | Messaging | `safe` | - |
+| `Microsoft.OneConnect` | Mobile Plans | `safe` | - |
+| `Microsoft.People` | People | `safe` | - |
+| `Microsoft.NetworkSpeedTest` | Network Speed Test | `safe` | - |
+| `Microsoft.Office.Sway` | Sway | `safe` | - |
+| `Microsoft.MicrosoftPowerBIForWindows` | Power BI | `safe` | - |
+| `Microsoft.Todos` | Microsoft To Do | `safe` | `9NBLGGH5R558` |
+| `Microsoft.Windows.DevHome` | Dev Home | `safe` | - |
+| `Microsoft.Windows.AIHub` | AI Hub | `safe` | - |
+| `Microsoft.MicrosoftPCManager` | Microsoft PC Manager | `safe` | `9PM860492SZD` |
+| `Microsoft.PCManager` | Microsoft PC Manager (other package) | `safe` | `9PM860492SZD` |
+| `MicrosoftCorporationII.MicrosoftFamily` | Microsoft Family Safety | `safe` | `9PDJDJS743XF` |
+| `AdobeSystemsIncorporated.AdobePhotoshopExpress` | Adobe Express Photos | `safe` | `9WZDNCRFJ27N` |
+| `Amazon.com.Amazon` | Amazon | `safe` | - |
+| `Facebook.Instagram` | Instagram | `safe` | - |
+| `Facebook.InstagramBeta` | Instagram (beta) | `safe` | - |
+| `HULULLC.HULUPLUS` | Hulu | `safe` | - |
+| `king.com.CandyCrushSaga` | Candy Crush Saga | `safe` | - |
+| `king.com.CandyCrushSodaSaga` | Candy Crush Soda Saga | `safe` | - |
+| `king.com.BubbleWitch3Saga` | Bubble Witch 3 Saga | `safe` | - |
+| `flaregamesGmbH.RoyalRevolt` | Royal Revolt | `safe` | - |
+| `flaregamesGmbH.RoyalRevolt2` | Royal Revolt 2 | `safe` | - |
+| `Sidia.LiveWallpaper` | Live Wallpaper | `safe` | - |
 | `Microsoft.YourPhone` | Phone Link | `advanced` | - |
 | `Microsoft.GamingApp` | Xbox | `advanced` | `9MV0B5HZVK9Z` |
 | `Microsoft.XboxGamingOverlay` | Xbox Game Bar | `advanced` | - |
@@ -598,6 +627,72 @@ The full catalog is in [`debloat/data/windows_apps.json`](../debloat/data/window
 | `Microsoft.Copilot` | Copilot | `advanced` | - |
 | `Microsoft.OutlookForWindows` | Outlook for Windows | `advanced` | `9NRX63209R7B` |
 | `Microsoft.PowerAutomateDesktop` | Power Automate | `advanced` | `9NFTCH6J7FHV` |
+| `Microsoft.Windows.Photos` | Photos | `advanced` | `9WZDNCRFJBH4` |
+| `Microsoft.Paint` | Paint | `advanced` | `9PCFS5B6T72H` |
+| `Microsoft.WindowsCalculator` | Calculator | `advanced` | `9WZDNCRFHVN5` |
+| `Microsoft.WindowsNotepad` | Notepad | `advanced` | `9MSMLRH6LZF3` |
+| `Microsoft.ScreenSketch` | Snipping Tool | `advanced` | `9MZ95KL8MR0L` |
+| `Microsoft.MicrosoftJournal` | Microsoft Journal | `advanced` | `9N318R854RHH` |
+| `Microsoft.Office.OneNote` | OneNote for Windows 10 | `advanced` | - |
+| `Microsoft.BingSearch` | Microsoft Bing | `advanced` | - |
+| `Microsoft.M365Companions` | Microsoft 365 companions | `advanced` | - |
+| `Microsoft.StartExperiencesApp` | Start Experiences | `advanced` | - |
+| `Microsoft.RemoteDesktop` | Remote Desktop (Store app) | `advanced` | - |
+| `MicrosoftCorporationII.Windows365` | Windows App | `advanced` | `9N1F85V9T8BN` |
+| `Microsoft.Whiteboard` | Microsoft Whiteboard | `advanced` | - |
+| `Microsoft.SurfaceHub` | Surface Hub | `advanced` | - |
+| `MicrosoftCorporationII.QuickAssist` | Quick Assist | `advanced` | `9P7BP5VNWKX5` |
+| `MicrosoftWindows.Client.WebExperience` | Widgets | `advanced` | - |
+| `MicrosoftWindows.CrossDevice` | Cross Device Experience Host | `advanced` | - |
+| `5319275A.WhatsAppDesktop` | WhatsApp | `advanced` | `9NKSQGP7F2NH` |
+| `AdobeSystemsIncorporated.AdobeCreativeCloudExpress` | Adobe Express | `advanced` | - |
+| `AD2F1837.myHP` | myHP | `advanced` | - |
+| `AD2F1837.HPSupportAssistant` | HP Support Assistant | `advanced` | - |
+| `AD2F1837.HPPCHardwareDiagnosticsWindows` | HP PC Hardware Diagnostics | `advanced` | - |
+| `AD2F1837.HPPowerManager` | HP Power Manager | `advanced` | - |
+| `AD2F1837.OMENCommandCenter` | OMEN Gaming Hub | `advanced` | - |
+| `AD2F1837.HPPrinterControl` | HP Smart | `advanced` | `9WZDNCRFHWLH` |
+| `AD2F1837.HPAIExperienceCenter` | HP AI Companion | `advanced` | - |
+| `AD2F1837.HPConnectedMusic` | HP Connected Music | `advanced` | - |
+| `AD2F1837.HPConnectedPhotopoweredbySnapfish` | HP Connected Photo | `advanced` | - |
+| `AD2F1837.HPDesktopSupportUtilities` | HP Desktop Support Utilities | `advanced` | - |
+| `AD2F1837.HPEasyClean` | HP Easy Clean | `advanced` | - |
+| `AD2F1837.HPFileViewer` | HP File Viewer | `advanced` | - |
+| `AD2F1837.HPJumpStarts` | HP JumpStart | `advanced` | - |
+| `AD2F1837.HPPrivacySettings` | HP Privacy Settings | `advanced` | - |
+| `AD2F1837.HPQuickDrop` | HP QuickDrop | `advanced` | - |
+| `AD2F1837.HPQuickTouch` | HP QuickTouch | `advanced` | - |
+| `AD2F1837.HPRegistration` | HP Registration | `advanced` | - |
+| `AD2F1837.HPSureShieldAI` | HP Sure Sense | `advanced` | - |
+| `AD2F1837.HPSystemInformation` | HP System Information | `advanced` | - |
+| `AD2F1837.HPWelcome` | HP Welcome | `advanced` | - |
+| `AD2F1837.HPWorkWell` | HP WorkWell | `advanced` | - |
+| `DellInc.DellSupportAssistforPCs` | Dell SupportAssist | `advanced` | - |
+| `DellInc.DellDigitalDelivery` | Dell Digital Delivery | `advanced` | - |
+| `DellInc.DellMobileConnect` | Dell Mobile Connect | `advanced` | - |
+| `E046963F.LenovoCompanion` | Lenovo Vantage | `advanced` | `9WZDNCRFJ4MV` |
+| `LenovoCompanyLimited.LenovoVantageService` | Lenovo Vantage Service | `advanced` | - |
+| `E0469640.SmartAppearance` | Lenovo Smart Appearance | `advanced` | - |
+| `AcerIncorporated.AcerCareCenterS` | Acer Care Center | `advanced` | - |
+| `AcerIncorporated.AcerRegistration` | Acer Registration | `advanced` | - |
+| `B9ECED6F.ASUSPCAssistant` | MyASUS | `advanced` | - |
+| `B9ECED6F.Glidex` | GlideX | `advanced` | - |
+| `B9ECED6F.ScreenPadMaster` | ScreenPad Master | `advanced` | - |
+| `9426MICRO-STARINTERNATION.MSICenter` | MSI Center | `advanced` | - |
+| `9426MICRO-STARINTERNATION.BusinessCenter` | MSI Center Pro | `advanced` | - |
+| `LGElectronics.LGMonitorApp` | LG Monitor App | `advanced` | - |
+| `SAMSUNGELECTRONICSCO.LTD.SamsungWelcome` | Samsung Welcome | `advanced` | - |
+| `SAMSUNGELECTRONICSCO.LTD.Bixby` | Bixby | `advanced` | - |
+| `SAMSUNGELECTRONICSCO.LTD.PCGallery` | Samsung Gallery | `advanced` | - |
+| `SAMSUNGELECTRONICSCO.LTD.PENUP` | PENUP | `advanced` | - |
+| `SAMSUNGELECTRONICSCO.LTD.SamsungStudio` | Samsung Studio | `advanced` | - |
+| `SAMSUNGELECTRONICSCO.LTD.SamsungScreenRecording` | Samsung Screen Recorder | `advanced` | - |
+| `SAMSUNGELECTRONICSCO.LTD.SmartThingsWindows` | SmartThings | `advanced` | - |
+| `SAMSUNGELECTRONICSCoLtd.SamsungNotes` | Samsung Notes | `advanced` | `9NBLGGH43VHV` |
+| `SAMSUNGELECTRONICSCoLtd.SamsungQuickShare` | Quick Share | `advanced` | - |
+| `SAMSUNGELECTRONICSCoLtd.SamsungFlux` | Samsung Flow | `advanced` | - |
+| `SAMSUNGELECTRONICSCoLtd.MultiControl` | Multi Control | `advanced` | - |
+| `SAMSUNGELECTRONICSCoLtd.SecondScreen` | Second Screen | `advanced` | - |
 | `Microsoft.WindowsStore` | Microsoft Store | `never` | - |
 | `Microsoft.DesktopAppInstaller` | App Installer (winget) | `never` | - |
 | `Microsoft.StorePurchaseApp` | Store Purchase App | `never` | - |
@@ -610,6 +705,9 @@ The full catalog is in [`debloat/data/windows_apps.json`](../debloat/data/window
 | `Microsoft.AAD.BrokerPlugin` | Microsoft Account Control | `never` | - |
 | `Microsoft.AccountsControl` | User Account Control (UAC) | `never` | - |
 | `Microsoft.LockApp` | Windows Lock Screen | `never` | - |
+| `Microsoft.WindowsTerminal` | Windows Terminal | `never` | - |
+| `Microsoft.XboxIdentityProvider` | Xbox Identity Provider | `never` | - |
+| `Microsoft.Xbox.TCUI` | Xbox TCUI | `never` | - |
 
 A `-` in the Store ID column means the app has no recorded Store product ID, so `restore` prints a Microsoft Store search link for a manual reinstall.
 

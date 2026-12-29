@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-25",
+  "updated": "2026-12-29",
   "apps": [
     {
       "id": "Microsoft.BingNews",
@@ -392,6 +392,881 @@
       "reason": "Facebook Store app sometimes preloaded by OEMs; optional."
     },
     {
+      "id": "Microsoft.3DBuilder",
+      "kind": "appx",
+      "name": "3D Builder",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "safe",
+      "reason": "Discontinued 3D modeling app on older Windows 10 builds; optional."
+    },
+    {
+      "id": "Microsoft.MSPaint",
+      "kind": "appx",
+      "name": "Paint 3D",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "safe",
+      "reason": "Paint 3D, retired by Microsoft; optional. The classic Paint app is a separate package."
+    },
+    {
+      "id": "Microsoft.BingFoodAndDrink",
+      "kind": "appx",
+      "name": "MSN Food & Drink",
+      "vendor": "Microsoft",
+      "category": "news",
+      "rating": "safe",
+      "reason": "Legacy recipe app on older Windows 10 builds; optional."
+    },
+    {
+      "id": "Microsoft.BingHealthAndFitness",
+      "kind": "appx",
+      "name": "MSN Health & Fitness",
+      "vendor": "Microsoft",
+      "category": "news",
+      "rating": "safe",
+      "reason": "Legacy health app on older Windows 10 builds; optional."
+    },
+    {
+      "id": "Microsoft.BingTravel",
+      "kind": "appx",
+      "name": "MSN Travel",
+      "vendor": "Microsoft",
+      "category": "news",
+      "rating": "safe",
+      "reason": "Legacy travel app on older Windows 10 builds; optional."
+    },
+    {
+      "id": "Microsoft.BingTranslator",
+      "kind": "appx",
+      "name": "Translator",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "safe",
+      "reason": "Legacy Microsoft Translator app; optional. Translation still works on the web."
+    },
+    {
+      "id": "Microsoft.Messaging",
+      "kind": "appx",
+      "name": "Messaging",
+      "vendor": "Microsoft",
+      "category": "communication",
+      "rating": "safe",
+      "reason": "Legacy SMS and Skype messaging app on older Windows 10 builds; optional."
+    },
+    {
+      "id": "Microsoft.OneConnect",
+      "kind": "appx",
+      "name": "Mobile Plans",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "safe",
+      "reason": "Buys cellular data plans for PCs with a SIM; optional on most PCs."
+    },
+    {
+      "id": "Microsoft.People",
+      "kind": "appx",
+      "name": "People",
+      "vendor": "Microsoft",
+      "category": "communication",
+      "rating": "safe",
+      "reason": "Legacy contacts app; optional. Your contacts stay in your Microsoft account."
+    },
+    {
+      "id": "Microsoft.NetworkSpeedTest",
+      "kind": "appx",
+      "name": "Network Speed Test",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "safe",
+      "reason": "Internet speed test app; optional."
+    },
+    {
+      "id": "Microsoft.Office.Sway",
+      "kind": "appx",
+      "name": "Sway",
+      "vendor": "Microsoft",
+      "category": "productivity",
+      "rating": "safe",
+      "reason": "Sway presentation app; optional. Sway still works on the web."
+    },
+    {
+      "id": "Microsoft.MicrosoftPowerBIForWindows",
+      "kind": "appx",
+      "name": "Power BI",
+      "vendor": "Microsoft",
+      "category": "productivity",
+      "rating": "safe",
+      "reason": "Legacy Power BI viewer app; optional. This is not Power BI Desktop."
+    },
+    {
+      "id": "Microsoft.Todos",
+      "kind": "appx",
+      "name": "Microsoft To Do",
+      "vendor": "Microsoft",
+      "category": "productivity",
+      "rating": "safe",
+      "store_id": "9NBLGGH5R558",
+      "reason": "Task list app; optional. Your tasks stay in your Microsoft account."
+    },
+    {
+      "id": "Microsoft.Windows.DevHome",
+      "kind": "appx",
+      "name": "Dev Home",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "safe",
+      "reason": "Developer dashboard that Microsoft has retired; optional."
+    },
+    {
+      "id": "Microsoft.Windows.AIHub",
+      "kind": "appx",
+      "name": "AI Hub",
+      "vendor": "Microsoft",
+      "category": "assistant",
+      "rating": "safe",
+      "reason": "Microsoft Store showcase of AI apps; optional."
+    },
+    {
+      "id": "Microsoft.MicrosoftPCManager",
+      "kind": "appx",
+      "name": "Microsoft PC Manager",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "safe",
+      "store_id": "9PM860492SZD",
+      "reason": "Cleanup and boost utility; optional. Windows has the same tools in Settings."
+    },
+    {
+      "id": "Microsoft.PCManager",
+      "kind": "appx",
+      "name": "Microsoft PC Manager (other package)",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "safe",
+      "store_id": "9PM860492SZD",
+      "reason": "Another package name for Microsoft PC Manager; optional."
+    },
+    {
+      "id": "MicrosoftCorporationII.MicrosoftFamily",
+      "kind": "appx",
+      "name": "Microsoft Family Safety",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "safe",
+      "store_id": "9PDJDJS743XF",
+      "reason": "Parental controls app; optional. Family settings stay in your Microsoft account."
+    },
+    {
+      "id": "AdobeSystemsIncorporated.AdobePhotoshopExpress",
+      "kind": "appx",
+      "name": "Adobe Express Photos",
+      "vendor": "Adobe",
+      "category": "media",
+      "rating": "safe",
+      "store_id": "9WZDNCRFJ27N",
+      "reason": "Photo editor sometimes preloaded by OEMs; optional."
+    },
+    {
+      "id": "Amazon.com.Amazon",
+      "kind": "appx",
+      "name": "Amazon",
+      "vendor": "Amazon",
+      "category": "shopping",
+      "rating": "safe",
+      "reason": "Amazon shopping app sometimes preloaded by OEMs; optional."
+    },
+    {
+      "id": "Facebook.Instagram",
+      "kind": "appx",
+      "name": "Instagram",
+      "vendor": "Meta",
+      "category": "social",
+      "rating": "safe",
+      "reason": "Instagram Store app sometimes preloaded by OEMs; optional."
+    },
+    {
+      "id": "Facebook.InstagramBeta",
+      "kind": "appx",
+      "name": "Instagram (beta)",
+      "vendor": "Meta",
+      "category": "social",
+      "rating": "safe",
+      "reason": "Instagram beta Store app sometimes preloaded by OEMs; optional."
+    },
+    {
+      "id": "HULULLC.HULUPLUS",
+      "kind": "appx",
+      "name": "Hulu",
+      "vendor": "Hulu",
+      "category": "media",
+      "rating": "safe",
+      "reason": "Hulu streaming app sometimes preloaded by OEMs; optional."
+    },
+    {
+      "id": "king.com.CandyCrushSaga",
+      "kind": "appx",
+      "name": "Candy Crush Saga",
+      "vendor": "King",
+      "category": "games",
+      "rating": "safe",
+      "reason": "Promoted game installed by Windows; optional."
+    },
+    {
+      "id": "king.com.CandyCrushSodaSaga",
+      "kind": "appx",
+      "name": "Candy Crush Soda Saga",
+      "vendor": "King",
+      "category": "games",
+      "rating": "safe",
+      "reason": "Promoted game installed by Windows; optional."
+    },
+    {
+      "id": "king.com.BubbleWitch3Saga",
+      "kind": "appx",
+      "name": "Bubble Witch 3 Saga",
+      "vendor": "King",
+      "category": "games",
+      "rating": "safe",
+      "reason": "Promoted game installed by Windows; optional."
+    },
+    {
+      "id": "flaregamesGmbH.RoyalRevolt",
+      "kind": "appx",
+      "name": "Royal Revolt",
+      "vendor": "flaregames",
+      "category": "games",
+      "rating": "safe",
+      "reason": "Promoted game installed by Windows; optional."
+    },
+    {
+      "id": "flaregamesGmbH.RoyalRevolt2",
+      "kind": "appx",
+      "name": "Royal Revolt 2",
+      "vendor": "flaregames",
+      "category": "games",
+      "rating": "safe",
+      "reason": "Promoted game installed by Windows; optional."
+    },
+    {
+      "id": "Sidia.LiveWallpaper",
+      "kind": "appx",
+      "name": "Live Wallpaper",
+      "vendor": "Samsung",
+      "category": "oem",
+      "rating": "safe",
+      "reason": "Animated wallpaper app preloaded on some Samsung PCs; optional."
+    },
+    {
+      "id": "Microsoft.Windows.Photos",
+      "kind": "appx",
+      "name": "Photos",
+      "vendor": "Microsoft",
+      "category": "media",
+      "rating": "advanced",
+      "store_id": "9WZDNCRFJBH4",
+      "reason": "Default photo viewer and editor; install another image viewer first if you remove it."
+    },
+    {
+      "id": "Microsoft.Paint",
+      "kind": "appx",
+      "name": "Paint",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "advanced",
+      "store_id": "9PCFS5B6T72H",
+      "reason": "Paint image editor; optional, but many people use it."
+    },
+    {
+      "id": "Microsoft.WindowsCalculator",
+      "kind": "appx",
+      "name": "Calculator",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "advanced",
+      "store_id": "9WZDNCRFHVN5",
+      "reason": "Calculator app; optional, but the calculator key opens it."
+    },
+    {
+      "id": "Microsoft.WindowsNotepad",
+      "kind": "appx",
+      "name": "Notepad",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "advanced",
+      "store_id": "9MSMLRH6LZF3",
+      "reason": "Notepad text editor; text files open in it by default."
+    },
+    {
+      "id": "Microsoft.ScreenSketch",
+      "kind": "appx",
+      "name": "Snipping Tool",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "advanced",
+      "store_id": "9MZ95KL8MR0L",
+      "reason": "Screenshots with Win+Shift+S and the Print Screen key; keep if you take screenshots."
+    },
+    {
+      "id": "Microsoft.MicrosoftJournal",
+      "kind": "appx",
+      "name": "Microsoft Journal",
+      "vendor": "Microsoft",
+      "category": "productivity",
+      "rating": "advanced",
+      "store_id": "9N318R854RHH",
+      "reason": "Pen note-taking app; keep if you have journals.",
+      "data_warning": "Back up or sync your journals first. Removing the app can delete journals stored on this PC."
+    },
+    {
+      "id": "Microsoft.Office.OneNote",
+      "kind": "appx",
+      "name": "OneNote for Windows 10",
+      "vendor": "Microsoft",
+      "category": "productivity",
+      "rating": "advanced",
+      "reason": "Older OneNote app; keep if you use it. Notebooks are stored in OneDrive.",
+      "data_warning": "Let your notebooks finish syncing first. Changes not yet synced can be lost."
+    },
+    {
+      "id": "Microsoft.BingSearch",
+      "kind": "appx",
+      "name": "Microsoft Bing",
+      "vendor": "Microsoft",
+      "category": "assistant",
+      "rating": "advanced",
+      "reason": "Bing app on newer Windows builds; optional."
+    },
+    {
+      "id": "Microsoft.M365Companions",
+      "kind": "appx",
+      "name": "Microsoft 365 companions",
+      "vendor": "Microsoft",
+      "category": "productivity",
+      "rating": "advanced",
+      "reason": "Microsoft 365 companion apps (People, Files and Calendar) on the taskbar; optional."
+    },
+    {
+      "id": "Microsoft.StartExperiencesApp",
+      "kind": "appx",
+      "name": "Start Experiences",
+      "vendor": "Microsoft",
+      "category": "system",
+      "rating": "advanced",
+      "reason": "Supplies extra Start menu content, such as the phone companion panel, on newer builds; optional."
+    },
+    {
+      "id": "Microsoft.RemoteDesktop",
+      "kind": "appx",
+      "name": "Remote Desktop (Store app)",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "advanced",
+      "reason": "Store Remote Desktop client; keep if you connect to other PCs. The built-in mstsc client is separate."
+    },
+    {
+      "id": "MicrosoftCorporationII.Windows365",
+      "kind": "appx",
+      "name": "Windows App",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "advanced",
+      "store_id": "9N1F85V9T8BN",
+      "reason": "Connects to Windows 365, Azure Virtual Desktop and remote PCs; keep if you use them."
+    },
+    {
+      "id": "Microsoft.Whiteboard",
+      "kind": "appx",
+      "name": "Microsoft Whiteboard",
+      "vendor": "Microsoft",
+      "category": "productivity",
+      "rating": "advanced",
+      "reason": "Digital whiteboard app; optional. Boards are stored in your Microsoft account."
+    },
+    {
+      "id": "Microsoft.SurfaceHub",
+      "kind": "appx",
+      "name": "Surface Hub",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "advanced",
+      "reason": "Surface Hub app; keep on Surface Hub devices."
+    },
+    {
+      "id": "MicrosoftCorporationII.QuickAssist",
+      "kind": "appx",
+      "name": "Quick Assist",
+      "vendor": "Microsoft",
+      "category": "support",
+      "rating": "advanced",
+      "store_id": "9P7BP5VNWKX5",
+      "reason": "Remote help tool; keep if someone helps you remotely or you help others."
+    },
+    {
+      "id": "MicrosoftWindows.Client.WebExperience",
+      "kind": "appx",
+      "name": "Widgets",
+      "vendor": "Microsoft",
+      "category": "system",
+      "rating": "advanced",
+      "reason": "Widgets board and taskbar weather; optional. Removing it removes Widgets."
+    },
+    {
+      "id": "MicrosoftWindows.CrossDevice",
+      "kind": "appx",
+      "name": "Cross Device Experience Host",
+      "vendor": "Microsoft",
+      "category": "tools",
+      "rating": "advanced",
+      "reason": "Shows your phone in File Explorer and Start; keep if you use Phone Link."
+    },
+    {
+      "id": "5319275A.WhatsAppDesktop",
+      "kind": "appx",
+      "name": "WhatsApp",
+      "vendor": "Meta",
+      "category": "communication",
+      "rating": "advanced",
+      "store_id": "9NKSQGP7F2NH",
+      "reason": "WhatsApp desktop app; keep if you use it on this PC."
+    },
+    {
+      "id": "AdobeSystemsIncorporated.AdobeCreativeCloudExpress",
+      "kind": "appx",
+      "name": "Adobe Express",
+      "vendor": "Adobe",
+      "category": "media",
+      "rating": "advanced",
+      "reason": "Design app sometimes preloaded by OEMs; keep if you use it."
+    },
+    {
+      "id": "AD2F1837.myHP",
+      "kind": "appx",
+      "name": "myHP",
+      "vendor": "HP",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by HP; device settings and support. Optional."
+    },
+    {
+      "id": "AD2F1837.HPSupportAssistant",
+      "kind": "appx",
+      "name": "HP Support Assistant",
+      "vendor": "HP",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by HP; driver and BIOS updates. Keep it unless you update drivers another way."
+    },
+    {
+      "id": "AD2F1837.HPPCHardwareDiagnosticsWindows",
+      "kind": "appx",
+      "name": "HP PC Hardware Diagnostics",
+      "vendor": "HP",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by HP; hardware tests. Optional."
+    },
+    {
+      "id": "AD2F1837.HPPowerManager",
+      "kind": "appx",
+      "name": "HP Power Manager",
+      "vendor": "HP",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by HP; battery and power settings. Keep it if you change battery charging."
+    },
+    {
+      "id": "AD2F1837.OMENCommandCenter",
+      "kind": "appx",
+      "name": "OMEN Gaming Hub",
+      "vendor": "HP",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by HP; fan, performance and lighting controls on OMEN PCs. Keep it if you use them."
+    },
+    {
+      "id": "AD2F1837.HPPrinterControl",
+      "kind": "appx",
+      "name": "HP Smart",
+      "vendor": "HP",
+      "category": "oem",
+      "rating": "advanced",
+      "store_id": "9WZDNCRFHWLH",
+      "reason": "HP printer app; keep it if you print or scan with an HP printer."
+    },
+    {
+      "id": "AD2F1837.HPAIExperienceCenter",
+      "kind": "appx",
+      "name": "HP AI Companion",
+      "vendor": "HP",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by HP; AI assistant. Optional."
+    },
+    {
+      "id": "AD2F1837.HPConnectedMusic",
+      "kind": "appx",
+      "name": "HP Connected Music",
+      "vendor": "HP",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by HP; music app. Optional."
+    },
+    {
+      "id": "AD2F1837.HPConnectedPhotopoweredbySnapfish",
+      "kind": "appx",
+      "name": "HP Connected Photo",
+      "vendor": "HP",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by HP; photo printing service app. Optional."
+    },
+    {
+      "id": "AD2F1837.HPDesktopSupportUtilities",
+      "kind": "appx",
+      "name": "HP Desktop Support Utilities",
+      "vendor": "HP",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by HP; support tools. Optional."
+    },
+    {
+      "id": "AD2F1837.HPEasyClean",
+      "kind": "appx",
+      "name": "HP Easy Clean",
+      "vendor": "HP",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by HP; locks input while you clean the screen. Optional."
+    },
+    {
+      "id": "AD2F1837.HPFileViewer",
+      "kind": "appx",
+      "name": "HP File Viewer",
+      "vendor": "HP",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by HP; file viewer. Optional."
+    },
+    {
+      "id": "AD2F1837.HPJumpStarts",
+      "kind": "appx",
+      "name": "HP JumpStart",
+      "vendor": "HP",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by HP; welcome and offers app. Optional."
+    },
+    {
+      "id": "AD2F1837.HPPrivacySettings",
+      "kind": "appx",
+      "name": "HP Privacy Settings",
+      "vendor": "HP",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by HP; HP data sharing choices. Optional."
+    },
+    {
+      "id": "AD2F1837.HPQuickDrop",
+      "kind": "appx",
+      "name": "HP QuickDrop",
+      "vendor": "HP",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by HP; sends files between your phone and PC. Optional."
+    },
+    {
+      "id": "AD2F1837.HPQuickTouch",
+      "kind": "appx",
+      "name": "HP QuickTouch",
+      "vendor": "HP",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by HP; touch shortcuts. Optional."
+    },
+    {
+      "id": "AD2F1837.HPRegistration",
+      "kind": "appx",
+      "name": "HP Registration",
+      "vendor": "HP",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by HP; product registration. Optional."
+    },
+    {
+      "id": "AD2F1837.HPSureShieldAI",
+      "kind": "appx",
+      "name": "HP Sure Sense",
+      "vendor": "HP",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by HP; extra malware protection. Windows Security still protects the PC without it."
+    },
+    {
+      "id": "AD2F1837.HPSystemInformation",
+      "kind": "appx",
+      "name": "HP System Information",
+      "vendor": "HP",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by HP; shows model and serial number. Optional."
+    },
+    {
+      "id": "AD2F1837.HPWelcome",
+      "kind": "appx",
+      "name": "HP Welcome",
+      "vendor": "HP",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by HP; first-run welcome app. Optional."
+    },
+    {
+      "id": "AD2F1837.HPWorkWell",
+      "kind": "appx",
+      "name": "HP WorkWell",
+      "vendor": "HP",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by HP; wellbeing reminders. Optional."
+    },
+    {
+      "id": "DellInc.DellSupportAssistforPCs",
+      "kind": "appx",
+      "name": "Dell SupportAssist",
+      "vendor": "Dell",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by Dell; driver and BIOS updates. Keep it unless you update drivers another way."
+    },
+    {
+      "id": "DellInc.DellDigitalDelivery",
+      "kind": "appx",
+      "name": "Dell Digital Delivery",
+      "vendor": "Dell",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by Dell; installs software bought with the PC. Optional once that is installed."
+    },
+    {
+      "id": "DellInc.DellMobileConnect",
+      "kind": "appx",
+      "name": "Dell Mobile Connect",
+      "vendor": "Dell",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by Dell; retired phone link app. Optional."
+    },
+    {
+      "id": "E046963F.LenovoCompanion",
+      "kind": "appx",
+      "name": "Lenovo Vantage",
+      "vendor": "Lenovo",
+      "category": "oem",
+      "rating": "advanced",
+      "store_id": "9WZDNCRFJ4MV",
+      "reason": "Preinstalled by Lenovo; updates, battery charge limits and device settings. Keep it if you use them."
+    },
+    {
+      "id": "LenovoCompanyLimited.LenovoVantageService",
+      "kind": "appx",
+      "name": "Lenovo Vantage Service",
+      "vendor": "Lenovo",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Background service for Lenovo Vantage; remove it only together with Lenovo Vantage."
+    },
+    {
+      "id": "E0469640.SmartAppearance",
+      "kind": "appx",
+      "name": "Lenovo Smart Appearance",
+      "vendor": "Lenovo",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by Lenovo; webcam effects. Optional."
+    },
+    {
+      "id": "AcerIncorporated.AcerCareCenterS",
+      "kind": "appx",
+      "name": "Acer Care Center",
+      "vendor": "Acer",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by Acer; updates and maintenance. Keep it unless you update drivers another way."
+    },
+    {
+      "id": "AcerIncorporated.AcerRegistration",
+      "kind": "appx",
+      "name": "Acer Registration",
+      "vendor": "Acer",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by Acer; product registration. Optional."
+    },
+    {
+      "id": "B9ECED6F.ASUSPCAssistant",
+      "kind": "appx",
+      "name": "MyASUS",
+      "vendor": "ASUS",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by ASUS; updates, battery and device settings. Keep it if you use them."
+    },
+    {
+      "id": "B9ECED6F.Glidex",
+      "kind": "appx",
+      "name": "GlideX",
+      "vendor": "ASUS",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by ASUS; screen sharing with other devices. Optional."
+    },
+    {
+      "id": "B9ECED6F.ScreenPadMaster",
+      "kind": "appx",
+      "name": "ScreenPad Master",
+      "vendor": "ASUS",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by ASUS; controls the ScreenPad touchpad display. Keep it on ScreenPad laptops."
+    },
+    {
+      "id": "9426MICRO-STARINTERNATION.MSICenter",
+      "kind": "appx",
+      "name": "MSI Center",
+      "vendor": "MSI",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by MSI; fan, performance and lighting controls. Keep it if you use them."
+    },
+    {
+      "id": "9426MICRO-STARINTERNATION.BusinessCenter",
+      "kind": "appx",
+      "name": "MSI Center Pro",
+      "vendor": "MSI",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by MSI on business PCs; device settings. Optional."
+    },
+    {
+      "id": "LGElectronics.LGMonitorApp",
+      "kind": "appx",
+      "name": "LG Monitor App",
+      "vendor": "LG",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by LG; monitor settings. Optional."
+    },
+    {
+      "id": "SAMSUNGELECTRONICSCO.LTD.SamsungWelcome",
+      "kind": "appx",
+      "name": "Samsung Welcome",
+      "vendor": "Samsung",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by Samsung; first-run welcome app. Optional."
+    },
+    {
+      "id": "SAMSUNGELECTRONICSCO.LTD.Bixby",
+      "kind": "appx",
+      "name": "Bixby",
+      "vendor": "Samsung",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by Samsung; voice assistant. Optional."
+    },
+    {
+      "id": "SAMSUNGELECTRONICSCO.LTD.PCGallery",
+      "kind": "appx",
+      "name": "Samsung Gallery",
+      "vendor": "Samsung",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by Samsung; photo gallery. Your photos stay on the PC."
+    },
+    {
+      "id": "SAMSUNGELECTRONICSCO.LTD.PENUP",
+      "kind": "appx",
+      "name": "PENUP",
+      "vendor": "Samsung",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by Samsung; drawing community app. Optional."
+    },
+    {
+      "id": "SAMSUNGELECTRONICSCO.LTD.SamsungStudio",
+      "kind": "appx",
+      "name": "Samsung Studio",
+      "vendor": "Samsung",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by Samsung; video editor. Optional."
+    },
+    {
+      "id": "SAMSUNGELECTRONICSCO.LTD.SamsungScreenRecording",
+      "kind": "appx",
+      "name": "Samsung Screen Recorder",
+      "vendor": "Samsung",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by Samsung; screen recorder. Optional."
+    },
+    {
+      "id": "SAMSUNGELECTRONICSCO.LTD.SmartThingsWindows",
+      "kind": "appx",
+      "name": "SmartThings",
+      "vendor": "Samsung",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by Samsung; smart home control. Optional."
+    },
+    {
+      "id": "SAMSUNGELECTRONICSCoLtd.SamsungNotes",
+      "kind": "appx",
+      "name": "Samsung Notes",
+      "vendor": "Samsung",
+      "category": "oem",
+      "rating": "advanced",
+      "store_id": "9NBLGGH43VHV",
+      "reason": "Preinstalled by Samsung; keep it if you have notes.",
+      "data_warning": "Sync or export your notes first. Removing the app can delete notes stored on this PC."
+    },
+    {
+      "id": "SAMSUNGELECTRONICSCoLtd.SamsungQuickShare",
+      "kind": "appx",
+      "name": "Quick Share",
+      "vendor": "Samsung",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by Samsung; sends files to nearby devices. Optional."
+    },
+    {
+      "id": "SAMSUNGELECTRONICSCoLtd.SamsungFlux",
+      "kind": "appx",
+      "name": "Samsung Flow",
+      "vendor": "Samsung",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by Samsung; links a Galaxy phone. Optional."
+    },
+    {
+      "id": "SAMSUNGELECTRONICSCoLtd.MultiControl",
+      "kind": "appx",
+      "name": "Multi Control",
+      "vendor": "Samsung",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by Samsung; shares keyboard and mouse with a Galaxy device. Optional."
+    },
+    {
+      "id": "SAMSUNGELECTRONICSCoLtd.SecondScreen",
+      "kind": "appx",
+      "name": "Second Screen",
+      "vendor": "Samsung",
+      "category": "oem",
+      "rating": "advanced",
+      "reason": "Preinstalled by Samsung; uses a Galaxy Tab as a second display. Optional."
+    },
+    {
       "id": "Dropbox.Dropbox",
       "kind": "win32",
       "name": "Dropbox",
@@ -578,6 +1453,33 @@
       "category": "system",
       "rating": "never",
       "reason": "Lock screen app; core shell component."
+    },
+    {
+      "id": "Microsoft.WindowsTerminal",
+      "kind": "appx",
+      "name": "Windows Terminal",
+      "vendor": "Microsoft",
+      "category": "system",
+      "rating": "never",
+      "reason": "Default command-line host on Windows 11; command windows and scripts open in it."
+    },
+    {
+      "id": "Microsoft.XboxIdentityProvider",
+      "kind": "appx",
+      "name": "Xbox Identity Provider",
+      "vendor": "Microsoft",
+      "category": "system",
+      "rating": "never",
+      "reason": "Xbox sign-in used by Microsoft Store games and Game Pass; removing it breaks game sign-in."
+    },
+    {
+      "id": "Microsoft.Xbox.TCUI",
+      "kind": "appx",
+      "name": "Xbox TCUI",
+      "vendor": "Microsoft",
+      "category": "system",
+      "rating": "never",
+      "reason": "Xbox sign-in, friends and invite screens used by many PC games."
     }
   ]
 }

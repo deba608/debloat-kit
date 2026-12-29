@@ -308,7 +308,7 @@ The protected lists and restore details are in the [Android](docs/android.md) an
 Catalogs are plain JSON, reviewed in pull requests and checked by tests:
 
 - **Android** - [70 packages: 34 `safe`, 25 `advanced`, 2 `unsafe`, 9 `never`](debloat/data/android_packages.json) from AOSP/Google, Samsung, Xiaomi and common preloads. The review also uses a pinned, checksum-verified copy of the [UAD-ng list](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation) for ratings and dependencies.
-- **Windows** - [61 apps: 53 Store packages and 8 classic programs; 30 `safe`, 19 `advanced`, 12 `never`](debloat/data/windows_apps.json), with exact winget IDs and Store product IDs where known.
+- **Windows** - [159 apps: 151 Store packages and 8 classic programs; 59 `safe`, 85 `advanced`, 15 `never`](debloat/data/windows_apps.json), with exact winget IDs and Store product IDs where known.
 - **Windows ad settings** - [15 per-user values](debloat/data/windows_ad_settings.json), each with a plain-English label.
 
 On a computer, backups live in `~/.debloat-kit/` (`%USERPROFILE%\.debloat-kit\` on Windows), or wherever `DEBLOAT_HOME` points. A backup is written before the first change and updated after each app, so an interrupted run can still be restored. Phones are recognized by their hardware serial and PCs by their Windows machine ID, so history survives switching between USB and Wi-Fi or renaming the PC. The Android phone app keeps its backups in its own storage on the phone; clearing that storage or uninstalling the app deletes them.
