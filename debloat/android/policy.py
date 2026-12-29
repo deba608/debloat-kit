@@ -13,6 +13,7 @@ from .planner import is_protected
 
 RULES = json.loads((files("debloat") / "data" / "android_rules.json").read_text(encoding="utf8"))
 KNOWN = {k: {p.lower() for p in v} for k, v in RULES.items()}
+UNKNOWN = "Unknown. Keep installed."  # reason for packages no rule or list describes
 # Pinned so a review gives the same ratings until the pin is moved on purpose.
 # Review with python tools/update_uad_pin.py --check before applying --reviewed FULL_COMMIT.
 UAD_COMMIT = "3ad76093ac019a39a71a0bb36c34fcd348031762"  # 2026-12-23
@@ -507,7 +508,7 @@ def classify(info, uad):
                     desc[:150] or (entry.reason if entry else "Promotions and maker offers"),
                 )
             elif not overlay:
-                add("Keep", "keep", "Unknown. Keep installed.")
+                add("Keep", "keep", UNKNOWN)
                 continue
             if overlay and (not rows or rows[-1]["package"] != pkg or rows[-1]["group"] == "Personal"):
                 add("A3", "restrict", "Prevent pop-ups over apps")

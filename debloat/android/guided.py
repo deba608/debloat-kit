@@ -15,7 +15,7 @@ from .actions import Actions
 from .adb import AdbError
 from .catalog import load_catalog
 from .local import LocalAdb
-from .policy import REMOVE, RULES, classify, dependencies, load_uad
+from .policy import REMOVE, RULES, UNKNOWN, classify, dependencies, load_uad
 from .records import record_id
 from .screens import screens
 from .survey import LAUNCH, log_rows, reader, report, revalidate, rollback_help, survey
@@ -123,11 +123,20 @@ def prepare(adb, device, folder, args=None, round_no=1):
         # review even when none of its packages are installed.
         file_apps = getattr(args, "file_apps", None)
         restricted = bool(only) or file_apps is not None
+        # Protected and never-remove packages were refused when the file was read. Packages
+        # nothing describes are refused too. What this phone keeps (a default role holder,
+        # say) depends on the phone, so it is skipped and listed instead.
         imported = set(file_apps or ()) & info["installed"]
-        refused = imported - {r["package"] for r in rows if r["group"] != "Keep"}
-        if refused:
-            raise AdbError("Unknown or protected package(s) in the file: " + ", ".join(sorted(refused)))
-        only |= imported
+        kept = {r["package"]: r["reason"] for r in rows if r["package"] in imported and r["group"] == "Keep"}
+        unknown = sorted(p for p, reason in kept.items() if reason == UNKNOWN)
+        if unknown:
+            raise AdbError("Unknown package(s) in the file: " + ", ".join(unknown) + ". Nothing was loaded.")
+        if file_apps is not None:
+            info["file_skipped"] = dict(
+                missing=sorted(set(file_apps) - info["installed"]),
+                kept=[f"{package} ({kept[package]})" for package in sorted(kept)],
+            )
+        only |= imported - set(kept)
         ratings = {key.lower(): item.get("removal") for key, item in data.items()}
         for r in rows:
             p = r["package"]
@@ -236,6 +245,11 @@ def review_text(info, data, rows, folder, on_phone=False):
         "† Undo cannot restore this app. Reinstall it from Play Store.",
         "Only A is selected by go. Removing an app can sign you out. Data is kept by default.",
     ]
+    skipped = info.get("file_skipped") or {}
+    if skipped.get("missing"):
+        lines.append("Not on this phone, skipped from the file: " + ", ".join(skipped["missing"]))
+    if skipped.get("kept"):
+        lines.append("Kept on this phone, skipped from the file: " + ", ".join(skipped["kept"]))
     if not data:
         lines.append(
             "UAD-ng unavailable. Local ratings are unverified. Remote dependency checks unavailable."

@@ -289,6 +289,7 @@ def cmd_plan(args) -> int:
                     profile=args.profile,
                     categories=sorted(set(args.category or ())),
                     came_back=back,
+                    **({"file_skipped": info["file_skipped"]} if "file_skipped" in info else {}),
                     planned=[r for r in rows if r["code"].startswith("A")],
                     skipped=[r for r in rows if not r["code"].startswith("A")],
                 ),

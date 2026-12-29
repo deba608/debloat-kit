@@ -16,6 +16,12 @@ class StaticTests(unittest.TestCase):
         self.assertIn("This phone", TEXT["js/views.js"])
         self.assertIn("state.history.note", TEXT["js/views.js"])
 
+    def test_page_selection_limit_matches_server(self):
+        from debloat.selection import MAX_BYTES
+        found = re.search(r"const MAX_SELECTION_BYTES = (\d+);", TEXT["js/main.js"])
+        self.assertIsNotNone(found)
+        self.assertEqual(int(found.group(1)), MAX_BYTES)
+
     def test_no_html_injection(self):
         for name, text in TEXT.items():
             for banned in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "DOMParser"):

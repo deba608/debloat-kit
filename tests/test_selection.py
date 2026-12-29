@@ -233,6 +233,29 @@ class SelectionCliTests(unittest.TestCase):
             self.assertIn("com.facebook.katana", selection.read(saved, "android").apps)
         self.assertEqual(phone.uninstall_calls, [])
 
+    def test_android_file_skips_what_this_phone_keeps_instead_of_refusing(self):
+        # A package one phone offers can be kept on another (a default role holder, say).
+        from unittest.mock import patch
+        from tests.fakes import FakeAdb, run_cli
+        kept = "com.google.android.apps.photos"
+        phone = FakeAdb(installed={"com.facebook.katana", kept})
+        path = self.save("android", ["com.facebook.katana", kept, "com.not.installed"])
+        with patch("debloat.android.commands.get_adb", return_value=phone), \
+                patch("debloat.android.guided.load_uad", return_value={}):
+            code, out, err = run_cli(["android", "plan", "--profile", "advanced", "--from-file", path])
+            self.assertEqual(code, 0, err)
+            self.assertIn("Not on this phone, skipped from the file: com.not.installed", out)
+            self.assertIn(f"Kept on this phone, skipped from the file: {kept} (", out)
+            code, out, err = run_cli(["android", "plan", "--json", "--profile", "advanced", "--from-file", path])
+            data = json.loads(out)
+            self.assertEqual(data["file_skipped"]["missing"], ["com.not.installed"])
+            self.assertEqual([item.split(" ")[0] for item in data["file_skipped"]["kept"]], [kept])
+            offered = {row["package"] for row in data["planned"] + data["skipped"] if row["group"] != "Keep"}
+            self.assertEqual(offered, {"com.facebook.katana"})
+            code, out, err = run_cli(["android", "plan", "--json"])
+            self.assertNotIn("file_skipped", json.loads(out))
+        self.assertEqual(phone.uninstall_calls, [])
+
 
 if __name__ == "__main__":
     unittest.main()

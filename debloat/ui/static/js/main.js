@@ -29,6 +29,7 @@ const state = {
 };
 
 let following = 0; // only the newest follow() loop may draw
+const MAX_SELECTION_BYTES = 512000; // selection.MAX_BYTES; tests keep the two equal
 let visit = 0; // goes up on every move, so a slow reply cannot replace a newer screen
 
 function draw() {
@@ -266,7 +267,7 @@ const actions = {
   loadChoices: (part, file) => {
     const mine = ++visit;
     return attempt(async () => {
-      if (file.size > 512000) throw new Error("Selection file exceeds 512000 bytes.");
+      if (file.size > MAX_SELECTION_BYTES) throw new Error(`Selection file exceeds ${MAX_SELECTION_BYTES} bytes.`);
       const bytes = await file.arrayBuffer();
       if (mine !== visit) return;
       let text;
