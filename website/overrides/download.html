@@ -11,10 +11,12 @@
     "@type": "SoftwareApplication",
     "name": "Debloat Kit",
     "applicationCategory": "UtilitiesApplication",
-    "operatingSystem": "Windows 10, Windows 11, macOS, Linux{% if config.extra.android_apk %}, Android{% endif %}",
+    "operatingSystem": "Windows 10, Windows 11, macOS, Linux{% if config.extra.android_apk %}, Android 11 or newer{% endif %}",
     "softwareVersion": "{{ v }}",
+    "description": "{{ page.meta.description }}",
     "url": "{{ page.canonical_url }}",
     "downloadUrl": ["{{ base }}.exe", "{{ base }}-macos-arm64", "{{ base }}-linux-x86_64"{% if config.extra.android_apk %}, "{{ base }}-android.apk"{% endif %}],
+    "softwareRequirements": "Windows 10 or 11 (64-bit), macOS on Apple silicon, or 64-bit Linux with glibc 2.39 or newer. Android 11 or newer with Shizuku, or ADB for a connected phone.",
     "license": "https://opensource.org/licenses/MIT",
     "isAccessibleForFree": true,
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }

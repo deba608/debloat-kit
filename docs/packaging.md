@@ -1,8 +1,8 @@
 ---
-title: "Build the Windows, macOS and Linux apps and check releases"
+title: "Build Debloat Kit for Windows, macOS and Linux"
 ---
 
-# Building the app
+# Build Debloat Kit from source
 
 The Windows, macOS and Linux builds open the local browser interface: on Windows for this PC and Android phones, on macOS and Linux for Android phones. Python is included. ADB, PowerShell and winget are external tools. The [v2.1.4 Windows x64 executable](https://github.com/deba608/debloat-kit/releases/tag/v2.1.4) is **unsigned**. Removal and restore have been tested with simulated devices. The Android removal and restore test passed on an OPPO CPH2363. The user confirmed post-restart phone checks and Windows VM checks. See the [validation record](validation-android-workflow.md) for evidence and remaining candidate verification.
 

@@ -1,8 +1,8 @@
 ---
-title: "Debloat an Android phone without root: ADB guide"
+title: "Debloat Android Without Root: Shizuku and ADB Guide"
 ---
 
-# Android Guide - from zero to debloated
+# Debloat an Android phone without root
 
 This guide takes you from a stock Android phone with no tools installed to a reviewed selection of apps to remove. It uses **ADB** (Android Debug Bridge) and **Debloat Kit**, with **no root**, **no bootloader unlock**, and **no changes to the system partition**.
 
@@ -70,7 +70,7 @@ Shizuku stops when the phone restarts. Open Shizuku and tap **Start**, with no n
 ### Remove apps
 
 <figure class="dk-shot dk-shot--phone" markdown>
-![The Apps review in the Android app: tips, a search box, filters and a Continue with 1 app button](assets/screenshot-phone-apps.png){ width="390" }
+![The Apps review in the Android app: tips, a search box, filters and a Continue with 1 app button](assets/screenshot-phone-apps.png){ width="390" loading="lazy" decoding="async" }
 </figure>
 
 1. Choose **Review apps**. Only lock-screen feeds, ads and stores start selected. Every app shows a rating and a reason, and core system apps, Debloat Kit and Shizuku are never offered.
@@ -79,7 +79,7 @@ Shizuku stops when the phone restarts. Open Shizuku and tap **Start**, with no n
 4. The apps are removed. Debloat Kit then asks before it restarts the phone:
 
 <figure class="dk-shot dk-shot--phone" markdown>
-![The restart question in the Android app, with Restart now, Remove more apps first and Restart later buttons](assets/screenshot-phone-restart.png){ width="390" }
+![The restart question in the Android app, with Restart now, Remove more apps first and Restart later buttons](assets/screenshot-phone-restart.png){ width="390" loading="lazy" decoding="async" }
 </figure>
 
 - **Restart now** saves the check, then restarts the phone. Debloat Kit closes during the restart.

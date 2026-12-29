@@ -6,19 +6,20 @@
 {% block extrahead %}
   {{ super() }}
   <meta property="og:type" content="website">
+  <link rel="preload" as="image" href="{{ 'assets/screenshot-apps.png' | url }}?v={{ config.extra.v }}" fetchpriority="high">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "Debloat Kit",
     "applicationCategory": "UtilitiesApplication",
-    "operatingSystem": "Windows 10, Windows 11, macOS, Linux",
+    "operatingSystem": "Android 11 or newer, Windows 10, Windows 11, macOS, Linux",
     "softwareVersion": "{{ v }}",
     "description": "{{ config.site_description }}",
     "url": "{{ config.site_url }}",
     "downloadUrl": "{{ config.site_url }}download/",
     "installUrl": "{{ config.site_url }}download/",
-    "softwareRequirements": "Windows 10 or 11 (64-bit), macOS on Apple silicon, or 64-bit Linux with glibc 2.39 or newer. ADB for Android phones.",
+    "softwareRequirements": "Windows 10 or 11 (64-bit), macOS on Apple silicon, or 64-bit Linux with glibc 2.39 or newer. Android 11 or newer with Shizuku, or ADB for a connected phone.",
     "screenshot": "{{ config.site_url }}assets/screenshot-apps.png",
     "isAccessibleForFree": true,
     "author": { "@type": "Person", "name": "deba608", "url": "https://github.com/deba608" },
@@ -29,10 +30,21 @@
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Debloat Kit",
+    "url": "{{ config.site_url }}",
+    "description": "{{ config.site_description }}",
+    "inLanguage": "en",
+    "publisher": { "@type": "Person", "name": "deba608", "url": "https://github.com/deba608" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
     "@type": "FAQPage",
     "mainEntity": [
       {"@type": "Question", "name": "Will this break my phone or PC?", "acceptedAnswer": {"@type": "Answer", "text": "Only catalog apps rated safe (or advanced, if you ask) can be removed, and core system packages are refused even when named. Removal is per user, so nothing is deleted from the system partition and everything can be restored."}},
-      {"@type": "Question", "name": "Do I need root or administrator rights?", "acceptedAnswer": {"@type": "Answer", "text": "No. Android uses ADB over USB or Wireless debugging. Windows Store apps and ad settings change only your user account."}},
+      {"@type": "Question", "name": "Do I need root or administrator rights?", "acceptedAnswer": {"@type": "Answer", "text": "No. The Android phone app uses Shizuku, and the computer app uses ADB over USB or Wireless debugging. Windows Store apps and ad settings change only your user account. Classic Windows programs are uninstalled through winget and may show their own UAC prompt."}},
       {"@type": "Question", "name": "How do I get an app back?", "acceptedAnswer": {"@type": "Answer", "text": "Open History and choose Restore, or run debloat android restore --all or debloat windows restore --all."}},
       {"@type": "Question", "name": "Why does Windows SmartScreen warn about the download?", "acceptedAnswer": {"@type": "Answer", "text": "The executable is not code-signed yet. Check its SHA-256 against the checksum file from the same release, then choose More info and Run anyway."}},
       {"@type": "Question", "name": "Does it work on Linux or macOS?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, for Android phones. Download the macOS app for Apple silicon Macs or the Linux app for 64-bit Linux. Removing Windows apps and turning off Windows ads need Windows."}},
@@ -47,7 +59,7 @@
 
   <section class="dk-hero">
     <div class="dk-wrap">
-      <h1>Your phone and PC came with apps you never asked&nbsp;for.</h1>
+      <h1>Remove bloatware and built-in ads from Android and Windows</h1>
       <p class="dk-lead">Debloat Kit removes preinstalled bloatware and turns off the ads built into Windows and Android. You review every change first, a backup is saved, and anything can come back. No root needed.</p>
       {{ get(v, config.extra.repo, 'download/' | url) }}
       <p class="dk-meta">Version {{ v }}, free and open source. <a href="{{ 'download/' | url }}">Check the download</a> before opening it, or <a href="{{ 'android/' | url }}">set up an Android phone</a> first. Phones also need <a href="{{ 'download/#adb-for-android-phones' | url }}">ADB</a>, which the app can install for you.</p>
@@ -55,7 +67,7 @@
         {%- for name in config.extra.bloat %}<span style="--i: {{ loop.index0 }}">{{ name }}</span> {% endfor -%}
       </p>
       <figure class="dk-shot dk-shot--hero">
-        <img src="{{ 'assets/screenshot-apps.png' | url }}?v={{ config.extra.v }}" width="1896" height="927" alt="Debloat Kit's Apps page on Windows 11: optional apps such as Phone Link, Xbox and Media Player, each with a checkbox, its app ID, a short reason and how it can be restored">
+        <img src="{{ 'assets/screenshot-apps.png' | url }}?v={{ config.extra.v }}" width="1896" height="927" fetchpriority="high" decoding="async" alt="Debloat Kit's Apps page on Windows 11: optional apps such as Phone Link, Xbox and Media Player, each with a checkbox, its app ID, a short reason and how it can be restored">
       </figure>
     </div>
   </section>
@@ -89,7 +101,7 @@
       <a class="dk-link" href="{{ 'windows/#ad-blocking' | url }}">How ad blocking works</a>
     </div>
     <figure class="dk-shot">
-      <img src="{{ 'assets/screenshot-block-ads.png' | url }}?v={{ config.extra.v }}" width="1280" height="820" alt="Block ads page for Windows: settings grouped under Start and Settings, each with a checkbox, and an Apply 14 changes button">
+      <img src="{{ 'assets/screenshot-block-ads.png' | url }}?v={{ config.extra.v }}" width="1280" height="820" loading="lazy" decoding="async" alt="Block ads page for Windows: settings grouped under Start and Settings, each with a checkbox, and an Apply 14 changes button">
     </figure>
   </section>
 
@@ -102,7 +114,7 @@
       <a class="dk-link" href="{{ 'android/#phone-app' | url }}">Set up the phone app</a>
     </div>
     <figure class="dk-shot dk-shot--phone">
-      <img src="{{ 'assets/screenshot-phone-restart.png' | url }}?v={{ config.extra.v }}" width="780" height="1688" loading="lazy" alt="Debloat Kit on an Android phone asking to restart, with Restart now, Review more apps first and Stop here buttons">
+      <img src="{{ 'assets/screenshot-phone-restart.png' | url }}?v={{ config.extra.v }}" width="780" height="1688" loading="lazy" decoding="async" alt="Debloat Kit on an Android phone asking to restart, with Restart now, Review more apps first and Stop here buttons">
     </figure>
   </section>
   {% endif %}
@@ -137,7 +149,7 @@
     </details>
     <details>
       <summary>Do I need root or administrator rights?</summary>
-      <p>No. Android uses ADB over USB or Wireless debugging. Windows Store apps and ad settings change only your user account. Classic Windows programs are uninstalled through winget and may show their own UAC prompt.</p>
+      <p>No. The Android phone app uses Shizuku, and the computer app uses ADB over USB or Wireless debugging. Windows Store apps and ad settings change only your user account. Classic Windows programs are uninstalled through winget and may show their own UAC prompt.</p>
     </details>
     <details>
       <summary>How do I get an app back?</summary>

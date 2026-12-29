@@ -1,0 +1,13 @@
+{% extends "main.html" %}
+
+{% block htmltitle %}<title>Page not found - Debloat Kit</title>{% endblock %}
+
+{% block extrahead %}
+  {{ super() }}
+  <meta name="robots" content="noindex, follow">
+{% endblock %}
+
+{% block content %}
+  <h1>Page not found</h1>
+  <p>The page you asked for is not here. Go to the <a href="{{ '' | url }}">Debloat Kit home page</a>, choose a guide from the navigation, or search for an Android, Windows or download topic.</p>
+{% endblock %}

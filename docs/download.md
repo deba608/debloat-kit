@@ -1,5 +1,5 @@
 ---
-title: Download Debloat Kit for Android, Windows, macOS and Linux
+title: Download Debloat Kit for Android, Windows, macOS & Linux
 template: download.html
 hide:
   - navigation

@@ -1,8 +1,8 @@
 ---
-title: "Remove Windows 10 and 11 bloatware and built-in ads"
+title: "Remove Windows 10 & 11 Bloatware and Built-in Ads"
 ---
 
-# Windows Guide - from zero to a cleaner PC
+# Remove Windows 10 and 11 bloatware and ads
 
 This guide takes you from a stock Windows 10 or 11 PC to a cleaner PC with fewer preinstalled apps - using **Debloat Kit** for catalog apps, and showing you the manual options for everything else. Reversible current-user ad settings, no "optimizer" scripts, no disabled services, no broken updates.
 
