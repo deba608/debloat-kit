@@ -58,7 +58,15 @@ Then:
 | [`debloat/data/windows_apps.json`](debloat/data/windows_apps.json) | Windows Store and classic apps with winget and Store IDs |
 | [`debloat/data/windows_ad_settings.json`](debloat/data/windows_ad_settings.json) | Windows ad and suggestion settings |
 
-The Android review also reads the community UAD-ng list from a pinned commit. To move the pin, run `python tools/update_uad_pin.py` and include the result in your pull request.
+### Review UAD-ng updates
+
+Run `python tools/update_uad_pin.py --check` from the root. The default is also read-only. Add `--json` for a structured report. A successful comparison exits 0 with status `changed` or `unchanged`. A failed download, invalid list or baseline checksum mismatch exits 1 with status `error`.
+
+1. Compare the candidate with the verified pin. Review every addition, removal, rating and dependency change, including `neededBy`. Inspect changed descriptions upstream because the Android policy uses them. Check local catalog ratings, protected packages and rules even when the overall package count stays constant.
+2. Investigate any `conflict` or `relaxed` flag. Preserve local protections. Record the decision and any changed upstream license terms in the pull request. Keep upstream descriptions out of the MIT catalog.
+3. After review, run `python tools/update_uad_pin.py --reviewed FULL_COMMIT` with the full candidate SHA. If upstream moved, compare again. Review the pin diff, update the changelog and run `python -m unittest discover -s tests -t .`. Verify the Android bundle and its notice before release.
+
+The monthly GitHub workflow checks the default branch and updates one bot issue per candidate, including closed issues without reopening them. It never commits a pin. The APK carries the list revision and source in `debloat/data/UAD-NOTICE.txt` and the upstream license in `assets/UAD-LICENSE.txt`.
 
 ## Releases
 

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Maintenance
+
+- The UAD-ng updater now compares packages, ratings and dependencies before a reviewed pin change. Monthly checks flag candidates for review. Android builds include the upstream license and source revision.
+
 ### Added
 
 - Save and load your choices. `plan --save FILE` and `--from-file FILE` work for Windows and Android apps, and `windows ads plan --save` / `windows ads apply --from-file` for Windows ad settings. The **Apps** and **Block ads** pages for Windows have **Save choices** and **Load choices**. Loading only ticks choices; unknown IDs refuse the file, and apps that are not installed or protected are skipped.
