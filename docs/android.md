@@ -386,6 +386,8 @@ Keep the session folder and the backups under `~/.debloat-kit` (or `DEBLOAT_HOME
 
 ### 5. `restore` - undo
 
+After an interruption, reconnect the same phone and check **History**. **Outcome unknown** means the tool could not record the result. Check the app on the phone before trying recovery. Current installation status alone cannot establish what the interrupted run did. For a missing system app, review the targeted restore command below. For downloaded apps use the original store. If a backup is damaged, keep it and check History or another backup from that phone.
+
 ```bash
 # What did this phone have removed?
 debloat android restore --list

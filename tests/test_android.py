@@ -663,12 +663,29 @@ class AndroidCliTests(unittest.TestCase):
         self.assertEqual(len(self.read_backup()["failed"]), 1)
         self.assertEqual(len(self.read_backup()["not_attempted"]), 2)
 
+    def test_cannot_record_start_stops_before_uninstall(self):
+        from debloat import state as state_store
+        real = state_store.save_backup
+
+        def fail_start(backup, path=None):
+            if path is not None:
+                raise state_store.StateError("Could not record start")
+            return real(backup, path)
+
+        fake = FakeAdb(installed={"com.facebook.katana"})
+        with patch("debloat.state.save_backup", fail_start):
+            code, _, _ = self.approved(fake)
+        self.assertEqual(code, 1)
+        self.assertFalse(fake.uninstall_calls)
+        self.assertEqual(self.recorded(), [])
+        self.assertEqual([r["package"] for r in self.read_backup()["not_attempted"]], ["com.facebook.katana"])
+
     def test_backup_write_failure_keeps_state_record(self):
         from debloat import state as state_store
         real = state_store.save_backup
 
         def fail_update(backup, path=None):
-            if path is not None:
+            if backup["removed"]:
                 raise state_store.StateError("Could not write backup")
             return real(backup, path)
 
@@ -693,6 +710,17 @@ class AndroidCliTests(unittest.TestCase):
         backup = self.read_backup()
         self.assertEqual([row["package"] for row in backup["failed"]], [first])
         self.assertEqual([row["package"] for row in backup["not_attempted"]], rest)
+
+    def test_restore_rejects_wrong_phone_and_incomplete_backup_before_install(self):
+        path = Path(self.tmp.name) / "restore.json"
+        row = {"package": "com.facebook.katana"}
+        for device_id, rows in (("OTHER", [row]), ("SERIAL1", [row, None])):
+            fake = FakeAdb()
+            path.write_text(json.dumps({"platform": "android", "device_id": device_id, "removed": rows}))
+            code, _, err = self.run_with(fake, ["android", "restore", "--backup", str(path)])
+            self.assertEqual(code, 1)
+            self.assertIn("backup", err.lower())
+            self.assertFalse(fake.installed)
 
     def test_restore_named_package_and_backup_file(self):
         fake = FakeAdb(installed={"com.facebook.katana"})

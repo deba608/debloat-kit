@@ -68,7 +68,7 @@ def _read_json(path: Path) -> dict:
         return json.loads(_retry(lambda: path.read_text(encoding="utf-8")))
     except FileNotFoundError:
         raise
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise StateError(f"Could not read {path}: {exc}") from exc
 
 
@@ -201,11 +201,21 @@ def save_backup(backup: dict, path: Path | None = None) -> Path:
     return Path(path)
 
 
-def load_backup(path: str | Path) -> dict:
+def load_backup(path: str | Path, *, restore_platform: str | None = None) -> dict:
     try:
         backup = _read_json(Path(path))
     except FileNotFoundError as exc:
         raise StateError(f"Backup file not found: {path}") from exc
     if not isinstance(backup, dict) or "removed" not in backup:
         raise StateError(f"Not a Debloat Kit backup file: {path}")
+    # History can salvage individual rows. An explicit restore must validate the entire list first.
+    if restore_platform and backup.get("platform") in (None, restore_platform):
+        rows = backup["removed"]
+        identity = "package" if restore_platform == "android" else "id"
+        if not isinstance(rows, list) or any(
+            not isinstance(row, dict) or not isinstance(row.get(identity), str) or not row[identity].strip()
+            or (restore_platform == "windows" and row.get("kind") not in ("appx", "win32"))
+            for row in rows
+        ):
+            raise StateError("Damaged backup. Check History or choose another backup before restoring.")
     return backup

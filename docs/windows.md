@@ -275,6 +275,8 @@ After `apply`:
 
 ### 5. `restore` - undo
 
+If a run stopped unexpectedly, open **History** and compare **Outcome unknown** entries with Settings > Apps > Installed apps. Check the app before reinstalling it. A missing entry in a damaged backup cannot prove that the app was removed. Keep the original file and use a readable record in History or another backup. History automatically lists only this PC’s records. An explicitly selected Windows backup can come from another PC, so review its app list first.
+
 ```powershell
 # What has Debloat Kit removed on this PC?
 debloat windows restore --list

@@ -393,7 +393,7 @@ def prompt(kind, text, choices=None):
     return dict(kind=kind, text=text, choices=choices or [])
 
 
-def history(device, selected):
+def history(device, selected, actions=None):
     plan = [dict(package=r["package"], name=r["name"], rating=r["group"]) for r in selected]
     key = record_id(device)
     store = state.load_state()
@@ -405,6 +405,14 @@ def history(device, selected):
 
     def attempted(row):
         backup["not_attempted"] = [x for x in backup["not_attempted"] if x["package"] != row["package"]]
+
+    def started(row):
+        # Until the outcome is durable, History must treat this row as unresolved.
+        attempted(row)
+        state.save_backup(backup, path)
+
+    if actions is not None:
+        actions.on_start = started
 
     def failure(row, message):
         attempted(row)
@@ -420,6 +428,7 @@ def history(device, selected):
     def success(row):
         attempted(row)
         if row["action"] != "uninstall":
+            backup.setdefault("changed", []).append(dict(package=row["package"], name=row["name"], action=row["action"]))
             state.save_backup(backup, path)
             return
         record = dict(
@@ -679,7 +688,7 @@ def workflow(adb, device, folder, args=None):
             info["round_no"] = round_no
             info["uad"] = data
             actions = Actions(adb, device, folder, info)
-            actions.on_success, actions.on_failure, actions.on_restore = history(device, selected)
+            actions.on_success, actions.on_failure, actions.on_restore = history(device, selected, actions)
             options = dict(o1=o1, o2=list(o2 or []), a4=sorted(r["package"] for r in selected if r["group"] == "A4"))
             report_round = pending[0]["round_no"] if pending else round_no
 

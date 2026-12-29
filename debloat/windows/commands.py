@@ -432,7 +432,7 @@ def cmd_restore(args) -> int:
                 )
             records.append({"kind": entry.kind, "id": entry.id, "name": entry.name})
     elif args.backup:
-        backup = state_store.load_backup(args.backup)
+        backup = state_store.load_backup(args.backup, restore_platform="windows")
         if backup.get("platform") not in (None, "windows"):
             raise CliError(f"{args.backup} is a {backup.get('platform')} backup, not a Windows backup.")
         records = [

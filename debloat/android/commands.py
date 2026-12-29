@@ -326,7 +326,7 @@ def cmd_restore(args) -> int:
             raise CliError("Pass package names on their own, or use --all/--backup without package names.")
         targets = list(dict.fromkeys(args.packages))
     elif args.backup:
-        backup = state_store.load_backup(args.backup)
+        backup = state_store.load_backup(args.backup, restore_platform="android")
         if backup.get("platform") not in (None, "android"):
             raise CliError(f"{args.backup} is a {backup.get('platform')} backup, not an Android backup.")
         if backup.get("device_id") not in (key, *aliases(device)):

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .. import state as state_store
 from .model import Target
@@ -16,6 +16,7 @@ class HistoryRun:
     failed: list[dict]
     not_attempted: list[dict]
     unknown: list[dict]  # planned, but the run was cut off before it recorded them
+    changed: list[dict] = field(default_factory=list)
 
 
 def _unaccounted(planned: list[dict], *recorded: list[dict]) -> list[dict]:
@@ -25,9 +26,10 @@ def _unaccounted(planned: list[dict], *recorded: list[dict]) -> list[dict]:
 
 def _rows(backup: dict, key: str) -> list[dict]:
     rows = backup.get(key, [])
-    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
-        raise ValueError(f"'{key}' is not a list of records")
-    return rows
+    if not isinstance(rows, list):
+        return []
+    identity = "package" if backup["platform"] == "android" else "id"
+    return [row for row in rows if isinstance(row, dict) and isinstance(row.get(identity), str) and row[identity]]
 
 
 def list_history(target: Target, installed: set[str] | None = None) -> list[HistoryRun]:
@@ -48,10 +50,16 @@ def list_history(target: Target, installed: set[str] | None = None) -> list[Hist
                 continue
             outcomes = [_rows(backup, key) for key in ("removed", "failed", "not_attempted")]
             planned = _rows(backup, "planned")
-            unknown = _unaccounted(planned, *outcomes)
+            changed = _rows(backup, "changed")
+            unknown = _unaccounted(planned, *outcomes, changed)
+            if not any(outcomes) and not unknown and not changed:
+                continue
+            for row in unknown:
+                app_id = row.get("package") or row["id"]
+                row["installed"] = None if installed is None else app_id.lower() in installed
             for row in outcomes[1]:  # failures are saved without a name
                 row.setdefault("name", next((p.get("name", "") for p in planned if record_key(p) == record_key(row)), ""))
-            runs.append(HistoryRun(str(backup.get("created_at", "")), *outcomes, unknown))
+            runs.append(HistoryRun(str(backup.get("created_at", "")), *outcomes, unknown, changed))
         except (state_store.StateError, ValueError):
             continue
     runs.sort(key=lambda run: run.created_at, reverse=True)

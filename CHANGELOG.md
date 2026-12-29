@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Guided Android runs now flag interrupted changes in History. History shows current app presence when available and keeps readable entries from partially damaged backups. Explicit restores reject malformed removal lists before installing anything.
 - App removal runs started in the same second now keep separate backups, preserving interrupted runs in History.
 
 ## [2.1.4] - 2026-12-28

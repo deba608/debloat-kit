@@ -33,6 +33,7 @@ class Actions:
         self.off = "hide" if self.sdk < 23 else "disable"
         self.blocked = ""
         self.successes = []
+        self.on_start = None
         self.on_success = None
         self.on_failure = None
         self.on_restore = None
@@ -328,6 +329,8 @@ class Actions:
             if action in ("disable", "hide"):
                 action = self.off
             row["action"] = action
+            if self.on_start:
+                self.on_start(row)
             try:
                 if action in ("restrict", "mute", "background"):
                     self._restrict(p, action)

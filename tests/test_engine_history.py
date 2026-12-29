@@ -12,6 +12,49 @@ KATANA, APPMANAGER = "com.facebook.katana", "com.facebook.appmanager"
 
 
 class HistoryTests(EngineTestCase):
+    def test_unresolved_inventory_is_evidence_only(self):
+        _, backend = self.crash("after")
+        for inventory, expected in ((None, None), ({APPMANAGER}, False), ({KATANA}, True)):
+            run, = list_history(backend.target, inventory)
+            self.assertIs(run.unknown[0]["installed"], expected)
+            self.assertEqual(run.removed, [])
+        self.assertEqual(self.recorded(), [])
+
+    def test_fresh_reader_does_not_replay_or_mix_targets(self):
+        self.crash("after")
+        before = {p: p.read_bytes() for p in self.home.rglob("*.json")}
+        reader = """
+import json
+from debloat import state
+from debloat.engine import AndroidBackend, list_history
+from tests.fakes import FakeAdb
+
+inventory = json.loads((state.home_dir() / "inventory").read_text())
+adb = FakeAdb(installed=inventory)
+backend = AndroidBackend(adb, adb.device_list[0])
+run, = list_history(backend.target, backend.installed_ids())
+print(json.dumps([run.unknown, adb.uninstall_calls]))
+"""
+        other = state_store.create_backup("android", "OTHER", {}, "safe", [{"package": APPMANAGER}])
+        path = state_store.save_backup(other)
+        before[path] = path.read_bytes()
+        raw = subprocess.check_output([sys.executable, "-c", reader], cwd=ROOT, timeout=20)
+        rows, calls = json.loads(raw)
+        self.assertEqual([(r["package"], r["installed"]) for r in rows], [(KATANA, False)])
+        self.assertEqual(calls, [])
+        self.assertEqual(before, {p: p.read_bytes() for p in self.home.rglob("*.json")})
+
+    def test_malformed_row_does_not_hide_valid_removal(self):
+        backend = self.remove([KATANA], "2026-01-01T10:00:00+00:00")
+        path = next(state_store.backup_dir().glob("*.json"))
+        data = self.backup()
+        data["removed"].extend([{}, {"package": []}, "invalid"])
+        path.write_text(json.dumps(data), encoding="utf-8")
+        state_store.state_path().unlink()
+        run, = list_history(backend.target, {APPMANAGER})
+        self.assertEqual([r["package"] for r in run.removed], [KATANA])
+        self.assertTrue(run.removed[0]["restorable"])
+
     def crash(self, phase):
         # Persist fake inventory and exit without unwinding the runner or its lock.
         child = """

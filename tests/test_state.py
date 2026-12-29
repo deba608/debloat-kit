@@ -10,6 +10,12 @@ from debloat import state as state_store
 
 
 class StateTests(unittest.TestCase):
+    def test_invalid_utf8_backup_reports_a_state_error(self):
+        path = Path(self.tmp.name) / "broken.json"
+        path.write_bytes(b'{"removed":["\xff')
+        with self.assertRaises(state_store.StateError):
+            state_store.load_backup(path)
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.env = patch.dict(os.environ, {"DEBLOAT_HOME": self.tmp.name})

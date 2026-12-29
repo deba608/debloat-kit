@@ -657,7 +657,12 @@ export function history(state, actions) {
     const rows = [
       ...run.removed.map(removedLine),
       ...run.failed.map(plain("Failed", "bad", "!")),
-      ...run.unknown.map(plain("Not known: the run was cut off", "hand", "?")),
+      ...(run.changed || []).map((record) => plain(`Applied: ${record.action}`)(record)),
+      ...run.unknown.map((record) => {
+        const now = record.installed == null ? "Reconnect and check the device" :
+          record.installed ? "Installed now" : "Missing now. Review recovery options before reinstalling";
+        return line("hand", "?", recordName(record), recordId(record), "Outcome unknown", now);
+      }),
       ...run.not_attempted.map(plain("Not attempted")),
     ];
     return rows.length ? group(title, `${run.removed.length} removed`, rows) : "";

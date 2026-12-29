@@ -9,6 +9,7 @@ from unittest.mock import patch
 from debloat.android import guided, pending
 from debloat.android.adb import Device
 from debloat.android.local import LocalAdb
+from debloat.engine import AndroidBackend, list_history
 from tests.fakes import FakeAdb
 
 APPS = {"com.glance.internet", "com.facebook.appmanager"}
@@ -168,6 +169,25 @@ class GuidedPhoneTests(unittest.TestCase):
     def test_saved_check_leaves_out_the_uad_list(self):
         self.start_round()
         self.assertNotIn("uad", pending.load()["info"])
+
+    def test_exit_after_phone_change_keeps_outcome_unresolved(self):
+        with patch.object(guided.Actions, "log", side_effect=SystemExit):
+            with self.assertRaises(SystemExit):
+                self.start_round()
+        self.assertNotIn("com.glance.internet", self.phone.installed)
+        target = AndroidBackend(self.adb, self.device).target
+        run, = list_history(target)
+        self.assertEqual([r["package"] for r in run.unknown], ["com.glance.internet"])
+        self.assertEqual(run.not_attempted, [])
+        self.assertEqual(run.removed, [])
+
+    def test_completed_disable_is_neither_unknown_nor_removed(self):
+        row = dict(package="com.glance.internet", name="Glance", group="A1", action="disable")
+        success, _, _ = guided.history(self.device, [row])
+        success(row)
+        run, = list_history(AndroidBackend(self.adb, self.device).target)
+        self.assertEqual([r["action"] for r in run.changed], ["disable"])
+        self.assertFalse(run.unknown or run.removed or run.not_attempted)
 
     def test_undo_saved_before_the_app_is_recorded(self):
         def killed(*row):
