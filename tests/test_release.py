@@ -49,6 +49,23 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn('--signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"', script)
         self.assertLess(script.index("gh attestation verify"), script.index("--draft=false"))
 
+    def test_no_tracked_text_file_is_stored_with_crlf(self):
+        """source_tree.sh normalises to LF, so a CRLF blob can never match its own tag."""
+        import subprocess
+        root = Path(__file__).resolve().parents[1]
+        try:
+            listing = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], check=True,
+                                     capture_output=True, text=True).stdout
+        except (OSError, subprocess.CalledProcessError):
+            self.skipTest("needs a Git checkout")
+        offenders = []
+        for name in filter(None, listing.split("\0")):
+            blob = subprocess.run(["git", "-C", str(root), "cat-file", "-p", f"HEAD:{name}"],
+                                  check=True, capture_output=True).stdout
+            if b"\r\n" in blob and b"\0" not in blob:  # NUL means Git treats it as binary
+                offenders.append(name)
+        self.assertEqual(offenders, [], "commit these with LF endings; see .gitattributes")
+
     def test_source_tree_matches_the_commit_of_the_same_files(self):
         import os
         import subprocess

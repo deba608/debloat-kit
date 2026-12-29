@@ -1,1 +1,6 @@
+# tools/source_tree.sh records the release tree with core.autocrlf=true, which
+# stores text as LF. A text file committed with CRLF would therefore never match
+# its own tag and would fail the release provenance check, so pin line endings.
+* text=auto
 *.sh text eol=lf
+*.bat text eol=lf
