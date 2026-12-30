@@ -11,6 +11,15 @@
         ],
         "createdAt": "2026-12-27T05:04:08.324Z",
         "reason": "Claude triage: only motion is the indeterminate .loader-bar loading indicator (app.css slide keyframe), shown during loads and disabled under prefers-reduced-motion; no marquee content exists"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "debloat/ui/static/index.html"
+        ],
+        "createdAt": "2026-12-30T16:40:32.748Z",
+        "reason": "Claude decided: the dot marks live phone polling in views.js, labelled 'This page updates by itself when the phone connects', and only animates outside reduced motion"
       }
     ]
   }
