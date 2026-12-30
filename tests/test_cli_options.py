@@ -175,7 +175,9 @@ class FileCompletionTests(unittest.TestCase):
         if not ps:
             self.skipTest("PowerShell unavailable")
         path = self.folder / "complete.ps1"
-        lines = ",".join(f"'{line}'" for line in self.LINES)
+        # With nothing typed yet, PowerShell must not offer flags as the file name.
+        empty = [line.removesuffix("my") for line in self.LINES]
+        lines = ",".join(f"'{line}'" for line in [*self.LINES, *empty])
         path.write_text(script("powershell") + "\nforeach ($line in @(" + lines + r''')) {
     $result = [System.Management.Automation.CommandCompletion]::CompleteInput($line, $line.Length, $null)
     ConvertTo-Json -Compress -InputObject @($result.CompletionMatches | ForEach-Object { $_.CompletionText })
@@ -185,8 +187,9 @@ class FileCompletionTests(unittest.TestCase):
                                 capture_output=True, text=True, check=False)
         self.assertEqual(result.returncode, 0, result.stderr)
         rows = [json.loads(line) for line in result.stdout.splitlines()]
-        self.assertEqual(len(rows), len(self.LINES))
-        for line, row in zip(self.LINES, rows):
+        self.assertEqual(len(rows), 2 * len(self.LINES))
+        for line, row in zip([*self.LINES, *empty], rows):
             with self.subTest(line=line):
-                self.assertEqual(len(row), 1)
-                self.assertIn("my choices.json", row[0])
+                self.assertIn("my choices.json", " ".join(row))
+                self.assertEqual(any(name.startswith("--") for name in row), False)
+                self.assertEqual("other.json" in " ".join(row), line in empty)
