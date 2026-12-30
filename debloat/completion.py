@@ -62,7 +62,12 @@ _BASH = r"""_debloat_complete() {
         case "$prev" in
             --category|--profile) key="$platform:$prev" ;;
             --only|--exclude) key="$platform:ids" ;;
-            --device|--backup|--server) COMPREPLY=(); return ;;
+            --device|--server) COMPREPLY=(); return ;;
+            --from-file|--save|--backup)
+                COMPREPLY=()
+                compopt -o filenames 2>/dev/null
+                while IFS= read -r words; do COMPREPLY+=("$words"); done < <(compgen -f -- "$cur")
+                return ;;
             *) key="$platform:${COMP_WORDS[2]}" ;;
         esac
     fi
@@ -100,7 +105,10 @@ _POWERSHELL = r"""Register-ArgumentCompleter -Native -CommandName debloat -Scrip
         if ($tokens[2].Extent.Text -eq 'ads' -and $tokens.Count -gt 3) {
             $key = $platform + ':ads:' + $tokens[3].Extent.Text
         }
-        if ($previous -in '--device','--backup','--server') { return }
+        if ($previous -in '--device','--server') { return }
+        if ($previous -in '--from-file','--save','--backup') {
+            return [System.Management.Automation.CompletionCompleters]::CompleteFilename($wordToComplete)
+        }
     }
     if ($options.ContainsKey($key)) {
         $options[$key].Split(' ') | Where-Object { $_.StartsWith($wordToComplete, [StringComparison]::OrdinalIgnoreCase) }

@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - The browser page starts in the system's light or dark theme and follows it when it changes. A theme picked with the button is remembered the next time the page opens.
+- PowerShell and Bash completion offers file names after `--from-file`, `--save` and `--backup`.
 - Winget results are read from its exit codes, so "already installed" and "not found" are recognized in every Windows language.
 - Removal records and backups are written through to the disk before they replace the old file, so a power cut cannot leave an empty record.
 

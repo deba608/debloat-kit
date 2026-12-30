@@ -126,7 +126,7 @@ debloat completion powershell | Out-String | Invoke-Expression
 source <(debloat completion bash)
 ```
 
-Press Tab after `debloat windows plan --category ` or `debloat android plan --profile `. App IDs come from the bundled catalogs. Completion never scans a device. To load it at startup, add the matching line to your PowerShell profile or `~/.bashrc`.
+Press Tab after `debloat windows plan --category ` or `debloat android plan --profile `. App IDs come from the bundled catalogs. After `--from-file`, `--save` or `--backup`, Tab offers file names. Completion never scans a device. To load it at startup, add the matching line to your PowerShell profile or `~/.bashrc`.
 
 ## Ratings
 

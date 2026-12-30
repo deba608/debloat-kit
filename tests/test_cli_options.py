@@ -130,3 +130,63 @@ foreach ($line in $lines) {
         self.assertIn("--json", rows[2])
         self.assertNotIn("--server", rows[2])
         self.assertNotIn("--replace", rows[3])
+
+
+class FileCompletionTests(unittest.TestCase):
+    """Options that take a file must offer file names, never flags."""
+
+    LINES = (
+        "debloat windows plan --from-file my",
+        "debloat android plan --save my",
+        "debloat windows restore --backup my",
+        "debloat windows ads plan --from-file my",
+    )
+
+    def setUp(self):
+        from pathlib import Path
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
+        (self.folder / "my choices.json").write_text("{}", encoding="utf-8")
+        (self.folder / "other.json").write_text("{}", encoding="utf-8")
+
+    def test_bash_offers_files(self):
+        import shutil
+        import subprocess
+        from debloat.completion import script
+        bash = shutil.which("bash")
+        # On Windows, bash can be the WSL launcher without any Linux installed.
+        if not bash or subprocess.run([bash, "-c", "exit 0"], capture_output=True, check=False).returncode:
+            self.skipTest("Bash unavailable")
+        calls = "".join(
+            f"COMP_WORDS=({line}); COMP_CWORD={len(line.split()) - 1}; _debloat_complete; "
+            "printf '%s|' \"${COMPREPLY[@]}\"; echo\n" for line in self.LINES
+        )
+        result = subprocess.run([bash], input=(script("bash") + "\n" + calls).encode(), cwd=self.folder,
+                                capture_output=True, check=False)
+        self.assertEqual((result.returncode, result.stderr), (0, b""))
+        self.assertEqual(result.stdout.decode().split("\n")[:-1], ["my choices.json|"] * len(self.LINES))
+
+    def test_powershell_offers_files(self):
+        import shutil
+        import subprocess
+        from debloat.completion import script
+        ps = shutil.which("powershell") or shutil.which("pwsh")
+        if not ps:
+            self.skipTest("PowerShell unavailable")
+        path = self.folder / "complete.ps1"
+        lines = ",".join(f"'{line}'" for line in self.LINES)
+        path.write_text(script("powershell") + "\nforeach ($line in @(" + lines + r''')) {
+    $result = [System.Management.Automation.CommandCompletion]::CompleteInput($line, $line.Length, $null)
+    ConvertTo-Json -Compress -InputObject @($result.CompletionMatches | ForEach-Object { $_.CompletionText })
+}
+''', encoding="utf-8")
+        result = subprocess.run([ps, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(path)], cwd=self.folder,
+                                capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rows = [json.loads(line) for line in result.stdout.splitlines()]
+        self.assertEqual(len(rows), len(self.LINES))
+        for line, row in zip(self.LINES, rows):
+            with self.subTest(line=line):
+                self.assertEqual(len(row), 1)
+                self.assertIn("my choices.json", row[0])
