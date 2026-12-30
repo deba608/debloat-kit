@@ -79,6 +79,7 @@ class Api:
         self._review_lock = threading.Lock()
         self._guide = None
         self._guide_page = None
+        self._guide_device = ""
         self._handlers = {
             "/api/ads": self._ads,
             "/api/ads/apply": self._ads_apply,
@@ -151,6 +152,13 @@ class Api:
         if body.get("device_id") != backend.target.device_id:
             raise ApiError(400, "That device is no longer available. Choose it again.")
         return backend
+
+    def _open_round(self) -> dict | None:
+        """The step of a round that already changed the phone and still needs its restart, check or undo."""
+        page = self._guide_page
+        if page and (page["kind"] not in ("review", "confirm", "report") or page.get("waiting")):
+            return page
+        return None
 
     def _ads_status(self, backend, body):
         if isinstance(backend, AndroidBackend):
@@ -236,7 +244,8 @@ class Api:
         adb = self._make_adb()
         wireless = adb.discover() if adb.available else {"pair": [], "connect": []}
         system = {"win32": "windows", "darwin": "mac"}.get(sys.platform, "linux")
-        return {"devices": [device, *self._phones()], "wireless": wireless, "system": system}
+        return {"devices": [device, *self._phones()], "wireless": wireless, "system": system,
+                "page": self._open_round(), "page_device": self._guide_device}
 
     @staticmethod
     def _check_owner(adb):
@@ -338,6 +347,10 @@ class Api:
             if body.get("platform") != "android":
                 raise ApiError(400, "Choose a phone first.")
             backend = self._backend(body)
+            waiting = self._open_round()
+            if waiting and not self.phone and body.get("device_id") == self._guide_device:
+                return waiting  # starting over would drop the check and undo for changes already made
+            self._guide_device = body["device_id"]
             if self._guide:
                 self._guide[1].close()
                 self._guide = None

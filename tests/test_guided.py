@@ -225,3 +225,82 @@ class GroupSelectionTests(unittest.TestCase):
         info = dict(installed={"com.music", "com.news"}, sdk=33)
         chosen, *_ = choose("P1 + C1 + C2", rows, info)
         self.assertEqual([r["code"] for r in chosen], ["P1", "C2"])
+
+
+class UndoAcrossRoundsTests(unittest.TestCase):
+    """The same app changed in two rounds that share one restart must return to its first state."""
+
+    def limiter(self):
+        from subprocess import CompletedProcess
+        from tests.fakes import FakeAdb
+
+        class Limits(FakeAdb):
+            modes = {"RUN_IN_BACKGROUND": "allow", "RUN_ANY_IN_BACKGROUND": "allow"}
+            bucket = "10"
+
+            def shell(self, serial, cmd, check=False):
+                words = cmd.split()
+                if cmd.startswith("cmd appops get com.sample.music") and words[4] in self.modes:
+                    return CompletedProcess([], 0, f"{words[4]}: {self.modes[words[4]]}", "")
+                if cmd.startswith("cmd appops set com.sample.music"):
+                    self.modes = {**self.modes, words[4]: words[5]}
+                    return CompletedProcess([], 0, "", "")
+                if cmd.startswith("am get-standby-bucket"):
+                    return CompletedProcess([], 0, self.bucket, "")
+                if cmd.startswith("am set-standby-bucket"):
+                    self.bucket = {"active": "10", "restricted": "45"}[words[3]]
+                    return CompletedProcess([], 0, "", "")
+                return super().shell(serial, cmd, check)
+
+        return Limits(installed={"com.sample.music", "com.glance.internet"}, system={"com.glance.internet"})
+
+    def limit_twice(self, run):
+        next(run)
+        for last in (False, True):
+            self.assertEqual(run.send("C1")["kind"], "confirm")
+            self.assertEqual(run.send("apply")["kind"], "restart")
+            if not last:
+                self.assertEqual(run.send("more")["kind"], "review")
+
+    def assert_original(self, phone):
+        self.assertEqual(phone.modes, {"RUN_IN_BACKGROUND": "allow", "RUN_ANY_IN_BACKGROUND": "allow"})
+        self.assertEqual(phone.bucket, "10")
+
+    def test_desktop_undo_restores_the_first_state(self):
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch("debloat.android.guided.load_uad", return_value={}),
+            patch.dict("os.environ", {"DEBLOAT_HOME": folder}),
+        ):
+            phone = self.limiter()
+            run = workflow(phone, phone.device_list[0], Path(folder))
+            self.limit_twice(run)
+            self.assertEqual(run.send("restart")["kind"], "health")
+            phone.rebooted = False
+            with self.assertRaises(StopIteration):
+                run.send("undo")
+            self.assert_original(phone)
+
+    def test_phone_undo_after_restart_restores_the_first_state(self):
+        from debloat.android import guided, pending
+        from debloat.android.local import LocalAdb
+        from tests.ui_demo import DemoBridge
+
+        with (
+            tempfile.TemporaryDirectory() as home,
+            patch("debloat.android.guided.load_uad", return_value={}),
+            patch.dict("os.environ", {"DEBLOAT_HOME": home}),
+        ):
+            phone = self.limiter()
+            adb = LocalAdb(DemoBridge(phone))
+            device = Device("local", "device", "samsung", "SM-G991B", "14")
+            folder = Path(home) / "session"
+            folder.mkdir()
+            run = workflow(adb, device, folder)
+            self.limit_twice(run)
+            run.close()
+            run = guided.resume(adb, device, pending.load())
+            self.assertEqual(next(run)["kind"], "health")
+            with self.assertRaises(StopIteration):
+                run.send("undo")
+            self.assert_original(phone)

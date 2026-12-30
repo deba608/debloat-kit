@@ -2,14 +2,16 @@
 
 import os
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
 from debloat import state
-from debloat.engine import WindowsBackend
+from debloat.engine import WindowsBackend, run_apply
+from debloat.ui.api import Api
 from debloat.windows import ads, system
 from debloat.windows.records import record_id
-from tests.fakes import FakeHost
+from tests.fakes import FakeAdb, FakeHost, run_cli
 
 GUID = "4f1c2e0a-7b6d-4c11-9e2f-0a1b2c3d4e5f"
 
@@ -74,6 +76,32 @@ class WindowsRecordTests(unittest.TestCase):
     @unittest.skipUnless(os.name == "nt", "Windows only")
     def test_machine_guid_reads_registry(self):
         self.assertRegex(system.machine_guid(), r"^[0-9a-f-]{36}$")
+
+
+    def test_damaged_state_does_not_block_reading(self):
+        host = NamedHost(appx=["Microsoft.BingNews"])
+        state.state_path().parent.mkdir(parents=True, exist_ok=True)
+        state.state_path().write_text("{broken", encoding="utf-8")
+        api = Api(threading.Event(), make_host=lambda: host, make_adb=FakeAdb)
+        body = {"platform": "windows", "device_id": GUID}
+        for route in ("/api/devices", "/api/apps", "/api/history"):
+            with self.subTest(route):
+                status, reply = api.handle(route, body)
+                self.assertEqual(status, 200, reply)
+        self.assertIn("damaged", reply["warning"])
+        with patch("debloat.windows.commands.get_host", return_value=host):
+            self.assertEqual(run_cli(["windows", "scan"])[0], 0)
+
+    def test_damaged_state_still_blocks_changes(self):
+        host = NamedHost(appx=["Microsoft.BingNews"])
+        state.state_path().parent.mkdir(parents=True, exist_ok=True)
+        state.state_path().write_text("{broken", encoding="utf-8")
+        with self.assertRaises(state.StateError):
+            run_apply(WindowsBackend(host), ["Microsoft.BingNews"], "safe")
+        with self.assertRaises(state.StateError):
+            ads.apply(host)
+        self.assertEqual((host.remove_calls, host.registry), ([], {}))
+        self.assertEqual(state.state_path().read_text(encoding="utf-8"), "{broken")
 
 
 if __name__ == "__main__":

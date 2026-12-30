@@ -217,13 +217,19 @@ async function start(folder, attach = false) {
     async () => {
       wait("Checking devices");
       if (typeof folder === "string") await post("/api/adb-folder", { folder });
-      const { devices, wireless, system, phone, pending, page, warning } = await post("/api/devices");
+      const { devices, wireless, system, phone, pending, page, page_device: pageDevice, warning } = await post("/api/devices");
       const device = phone ? devices.find((item) => item.ready) : null;
       Object.assign(state, { devices, wireless, system, phone, device, selected: null, query: "", showLocked: false });
       const job = await currentJob();
       if (device && !job?.running) {
         if (pending) return androidStep();
         if (attach && page) return show("android", { page });
+      }
+      if (!phone && attach && page && !job?.running) {
+        // The page was reloaded in the middle of a round: go back to its restart, check or undo.
+        state.device = devices.find((item) => item.platform === "android" && item.device_id === pageDevice)
+          || { platform: "android", device_id: pageDevice, label: "Android phone", detail: "" };
+        return show("android", { page });
       }
       if (job && (job.running || job.job_id !== sessionStorage.getItem(DONE))) return follow(job);
       return show("device", { error: warning || "" });

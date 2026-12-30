@@ -88,6 +88,8 @@ def check(browser, mode, expected):
                     see("Restart your phone")
                     page.get_by_role("button", name="Restart and check").click()
                     see("Check your phone")
+                    page.reload()  # the check and its undo must survive a reload
+                    see("Check your phone")
                     for box in page.locator(".checks input[type=checkbox]").all():
                         box.check()
                     click("Everything works")

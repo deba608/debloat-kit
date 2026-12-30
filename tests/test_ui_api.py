@@ -476,3 +476,47 @@ class SelectionFileTests(ApiTestCase):
 
     def test_android_targets_are_refused(self):
         self.fails(400, "/api/selection/save", platform="android", device_id="SERIAL1", apps=[])
+
+
+class ReloadTests(ApiTestCase):
+    """Reloading the desktop page must not lose a round that still needs its restart and check."""
+
+    phone = {"platform": "android", "device_id": "SERIAL1"}
+
+    def setUp(self):
+        super().setUp()
+        patcher = patch("debloat.android.guided.load_uad", return_value={})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.addCleanup(lambda: self.api._guide and self.api._guide[1].close())
+        self.adb.installed.add("com.glance.internet")
+        self.adb.system.add("com.glance.internet")
+
+    def answer(self, page, reply):
+        return self.ok("/api/android", **self.phone, step=page["step"], reply=reply)
+
+    def applied(self):
+        page = self.ok("/api/android", **self.phone)
+        page = self.answer(self.answer(page, "com.glance.internet"), "apply")
+        self.assertEqual(page["kind"], "restart")
+        return page
+
+    def test_reload_returns_the_waiting_step(self):
+        self.assertIsNone(self.ok("/api/devices")["page"])
+        page = self.applied()
+        reply = self.ok("/api/devices")
+        self.assertEqual((reply["page"], reply["page_device"]), (page, "SERIAL1"))
+        self.assertEqual(self.answer(reply["page"], "restart")["kind"], "health")
+
+    def test_opening_the_phone_again_keeps_the_round(self):
+        page = self.applied()
+        self.assertEqual(self.ok("/api/android", **self.phone), page)
+        review = self.answer(page, "more")
+        self.assertEqual(self.ok("/api/android", **self.phone), review)
+        confirm = self.answer(review, "com.facebook.katana")
+        self.assertEqual(self.ok("/api/android", **self.phone), confirm)
+
+    def test_a_review_without_changes_is_not_kept(self):
+        page = self.ok("/api/android", **self.phone)
+        self.assertIsNone(self.ok("/api/devices")["page"])
+        self.assertNotEqual(self.ok("/api/android", **self.phone)["step"], page["step"])

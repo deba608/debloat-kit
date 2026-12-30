@@ -112,7 +112,10 @@ def adopt_buckets(platform: str, device_id: str, device_info: dict, is_alias) ->
     merged. A bucket whose undo record (``ads``) would clash with one already kept is
     left where it is, so no backup is ever dropped. Returns True if anything moved.
     """
-    state = load_state()
+    try:
+        state = load_state()
+    except StateError:
+        return False  # reading must still work; anything that saves loads the state again and stops there
     devices = state.get("devices", {})
     moved = False
     for key, old in list(devices.items()):

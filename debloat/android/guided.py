@@ -543,7 +543,7 @@ def _combined(actions, info, rounds):
     successes, undo, buckets, attempts = [], [], set(), []
     for item in [*rounds, dict(actions=actions, info=info)]:
         successes += item["actions"].successes
-        undo += item["actions"]._undo
+        undo = item["actions"]._undo + undo  # newest first, so an app changed twice ends at its first state
         buckets |= item["actions"]._buckets
         attempts += item["info"].get("phone_attempts", [])
         merged["delete_data"] = merged.get("delete_data") or item["info"].get("delete_data")
@@ -708,6 +708,7 @@ def workflow(adb, device, folder, args=None):
                        for r in selected],
                 notes=[line for line in details[len(selected):]],
                 issue=issue.strip(),
+                waiting=len(pending),
                 downloaded=any(r["downloaded"] and r["action"] == "uninstall" for r in selected),
             )
             if answer.strip().lower() not in options[:-1]:
@@ -803,7 +804,7 @@ def workflow(adb, device, folder, args=None):
                 # Check, undo and report every round since the last restart together.
                 for earlier in reversed(pending):
                     actions.successes[:0] = earlier["actions"].successes
-                    actions._undo[:0] = earlier["actions"]._undo
+                    actions._undo += earlier["actions"]._undo  # newest round first
                     actions._buckets |= earlier["actions"]._buckets
                     info["delete_data"] = info.get("delete_data") or earlier["info"].get("delete_data")
                 info["log_start"] = pending[0]["info"]["log_start"]

@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Android undo after **Remove more apps first** puts back the first state of an app that was changed in more than one round.
+- Reloading the browser page, or opening the phone again, returns to a round that still needs its restart, check or undo. Before, that step was lost and Windows removals stayed blocked.
+- A damaged `state.json` no longer stops the Windows and phone pages, `scan` and `plan`. History explains the problem, and changes are still refused.
+
 ## [2.2.0] - 2026-12-29
 
 ### Maintenance
