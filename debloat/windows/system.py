@@ -158,6 +158,8 @@ class WindowsHost:
             )
         except FileNotFoundError as exc:
             raise WinHostError(f"Executable not found: {cmd[0]}") from exc
+        except OSError as exc:  # for example, access denied or a broken winget alias
+            raise WinHostError(f"Could not run {cmd[0]}: {exc}") from exc
         except subprocess.TimeoutExpired as exc:
             raise WinHostError(f"Command timed out after {timeout or self.timeout}s: {cmd[0]}") from exc
 

@@ -208,7 +208,8 @@ def revalidate(adb, device, info):
     policy = managed(read)
     current = inventory(read)
     current.update(protect(read, info["sdk"], current["installed"], policy))
-    if any(info[k] != v for k, v in current.items()):
+    # An app update moves its files. That changes neither which apps are installed nor what may be removed.
+    if any(info[k] != v for k, v in current.items() if k not in ("paths", "preloaded")):
         raise AdbError("Apps or protected roles changed since review. Start again.")
 
 

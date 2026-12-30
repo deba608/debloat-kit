@@ -172,10 +172,12 @@ def apply(host, ids=None) -> list[SettingRow]:
                 same = (existing["key"], existing["name"], existing["off"]) == (item.key, item.name, item.off)
                 if same and row.current == existing["off"]:
                     continue
+                if selected is not None and item.id not in selected:
+                    if row.status != "reverted":
+                        row.status = "kept"
+                    continue
                 if not same or row.status != "reverted":
                     row.status, row.message = "left", "An outstanding backup exists; restore it before changing this value."
-                    continue
-                if selected is not None and item.id not in selected:
                     continue
                 # Windows put the original value back. Turn it off again; the saved original stays for undo.
                 try:

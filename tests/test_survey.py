@@ -208,3 +208,16 @@ class SurveyTests(unittest.TestCase):
         info = survey(*self.args)
         self.assertFalse(info["go"])
         self.assertNotIn("Android Go", info["summary"])
+
+    def test_app_update_after_review_is_allowed_but_removal_is_not(self):
+        paths = PM + " -f -u"
+        self.phone.answers[paths] = self.phone.answers[paths].replace(
+            "/data/app/base.apk=com.music", "/product/data-app/base.apk=com.music")
+        info = survey(*self.args)
+        self.assertIn("com.music", info["preloaded"])
+        self.phone.answers[paths] = self.phone.answers[paths].replace(
+            "/product/data-app/base.apk=com.music", "/data/app/new/base.apk=com.music")
+        revalidate(self.phone, self.args[1], info)
+        self.phone.answers[PM] = self.phone.answers[PM].replace("\npackage:com.photos", "")
+        with self.assertRaisesRegex(AdbError, "changed since review"):
+            revalidate(self.phone, self.args[1], info)

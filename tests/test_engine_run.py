@@ -331,5 +331,20 @@ class LockTests(EngineTestCase):
                 time.sleep(0.01)
 
 
+class BlockedToolTests(EngineTestCase):
+    def test_denied_powershell_is_recorded_as_a_failure(self):
+        """Windows can refuse to start a tool. That must not abort the run without an outcome."""
+        from debloat.windows.system import WindowsHost
+
+        host = FakeHost(appx=["Microsoft.BingNews", "Clipchamp.Clipchamp"])
+        real = WindowsHost(powershell=sys.executable, winget=sys.executable)
+        host.remove_appx = real.remove_appx
+        with patch.object(WindowsHost, "is_windows", True), \
+                patch("debloat.windows.system.subprocess.run", side_effect=PermissionError(13, "Access is denied")):
+            result = run_apply(WindowsBackend(host), ["Microsoft.BingNews", "Clipchamp.Clipchamp"], "safe")
+        self.assertEqual(len(result.failed), 2)
+        self.assertIn("Access is denied", result.failed[0]["error"])
+
+
 if __name__ == "__main__":
     unittest.main()

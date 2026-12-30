@@ -274,3 +274,19 @@ class WindowsAdsSelectionTests(unittest.TestCase):
             code, out, err = run_cli(["windows", "ads", "apply", "--yes", "--only", "bogus"])
             self.assertEqual(code, 1)
             self.assertIn("bogus", err)
+
+    def test_unselected_outside_change_does_not_fail_the_apply(self):
+        ref = next((item.key, item.name) for item in ads.load_settings() if item.id == self.ids[0])
+        ads.apply(self.host, [self.ids[0]])
+        self.host.registry[ref] = 7
+        rows = {row.setting.id: row.status for row in ads.apply(self.host, [self.ids[1]])}
+        self.assertEqual((rows[self.ids[0]], rows[self.ids[1]]), ("kept", "changed"))
+        self.assertEqual(self.host.registry[ref], 7)
+
+    def test_selected_outside_change_is_still_reported(self):
+        ref = next((item.key, item.name) for item in ads.load_settings() if item.id == self.ids[0])
+        ads.apply(self.host, [self.ids[0]])
+        self.host.registry[ref] = 7
+        for ids in (None, [self.ids[0]]):
+            rows = {row.setting.id: row.status for row in ads.apply(self.host, ids)}
+            self.assertEqual(rows[self.ids[0]], "left")
