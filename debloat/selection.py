@@ -62,7 +62,8 @@ def parse(text: str, platform: str) -> Selection:
     try:
         if len(text.encode("utf-8")) > MAX_BYTES:
             raise SelectionError(f"Selection file exceeds {MAX_BYTES} bytes.")
-        data = json.loads(text, object_pairs_hook=_unique_fields)
+        # Some Windows editors start UTF-8 files with a byte order mark.
+        data = json.loads(text.removeprefix("\ufeff"), object_pairs_hook=_unique_fields)
     except (ValueError, RecursionError) as exc:
         raise SelectionError(f"This is not a Debloat Kit selection file: {exc}") from exc
     if not isinstance(data, dict) or data.get("format") != FORMAT:

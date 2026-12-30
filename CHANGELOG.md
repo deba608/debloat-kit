@@ -14,6 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - When Windows refuses to start PowerShell or winget, the app is recorded as failed and the run goes on, instead of stopping without an outcome.
 - Applying Windows ad settings no longer reports a failure because of a setting you did not select that was changed outside Debloat Kit.
 - An app update between the Android review and the confirmation no longer cancels the session.
+- Selection files saved as UTF-8 with a byte order mark load in the CLI and the browser page.
+- `debloat android pair` without a code asks for one with a clear message when it cannot prompt, instead of crashing.
 
 ## [2.2.0] - 2026-12-29
 

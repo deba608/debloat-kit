@@ -156,7 +156,10 @@ def cmd_pair(args) -> int:
         address, code = None, address  # 'pair 123456': find the address on the network
     address = adb.find_address("pair", address)
     print(f"Pairing with {address}")
-    code = code or input("Pairing code shown on the phone: ")
+    try:
+        code = code or input("Pairing code shown on the phone: ")
+    except EOFError:
+        raise CliError("Add the 6-digit pairing code shown on the phone: debloat android pair IP:PORT CODE.") from None
     print(adb.pair(address, code))
     phone = _wait_for_connect(adb, address.rsplit(":", 1)[0])
     if phone:

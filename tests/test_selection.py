@@ -27,6 +27,15 @@ class SelectionTests(unittest.TestCase):
         self.assertNotIn("ads", json.loads(raw))
         self.assertEqual(selection.parse(raw, "android").apps, ("com.facebook.katana",))
 
+    def test_byte_order_mark_is_accepted(self):
+        """Some Windows editors and PowerShell 5 save UTF-8 with a byte order mark."""
+        raw = selection.dump("windows", ["Microsoft.BingNews"])
+        self.assertEqual(selection.parse("\ufeff" + raw, "windows").apps, ("Microsoft.BingNews",))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "choices.json"
+            path.write_bytes(b"\xef\xbb\xbf" + raw.encode("utf-8"))
+            self.assertEqual(selection.read(path, "windows").apps, ("Microsoft.BingNews",))
+
     def test_file_has_no_device_details(self):
         self.assertEqual(set(json.loads(selection.dump("windows", ["A.App"], []))),
                          {"format", "version", "platform", "apps", "ads"})

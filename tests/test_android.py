@@ -343,6 +343,14 @@ class AndroidCliTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("Several phones", err)
 
+    def test_pair_without_a_code_or_input_explains_what_to_do(self):
+        fake = FakeAdb()
+        with patch("builtins.input", side_effect=EOFError):
+            code, _, err = self.run_with(fake, ["android", "pair", "192.168.1.50:37123"])
+        self.assertEqual(code, 1)
+        self.assertIn("pairing code", err)
+        self.assertFalse(hasattr(fake, "paired"))
+
     def test_pair_and_connect_commands(self):
         fake = FakeAdb()
         clock = iter(range(0, 1000, 20))
