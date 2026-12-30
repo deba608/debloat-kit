@@ -10,13 +10,13 @@ from types import SimpleNamespace
 
 from .. import state
 from ..engine.lock import RunLock
-from . import pending as checkpoint
+from . import changes, pending as checkpoint
 from .actions import Actions
 from .adb import AdbError
 from .catalog import load_catalog
 from .local import LocalAdb
 from .policy import REMOVE, RULES, UNKNOWN, classify, dependencies, load_uad
-from .records import record_id
+from .records import aliases, record_id
 from .screens import screens
 from .survey import LAUNCH, log_rows, reader, report, revalidate, rollback_help, survey
 
@@ -441,8 +441,17 @@ def history(device, selected, actions=None):
         attempted(row)
         state.save_backup(backup, path)
 
+    def undone(entries):
+        try:
+            changes.mark_commands_undone((key, *aliases(device)), entries)
+            if "changed" in backup:
+                backup["changed"] = state.load_backup(path)["changed"]
+        except state.StateError:
+            pass  # the phone is already back; a leftover Undo in History only repeats the same commands
+
     if actions is not None:
         actions.on_start = started
+        actions.on_undone = undone
 
     def failure(row, message):
         attempted(row)
@@ -458,7 +467,10 @@ def history(device, selected, actions=None):
     def success(row):
         attempted(row)
         if row["action"] != "uninstall":
-            backup.setdefault("changed", []).append(dict(package=row["package"], name=row["name"], action=row["action"]))
+            change = dict(package=row["package"], name=row["name"], action=row["action"])
+            if actions is not None and actions._undo and actions._undo[0][0] == row["package"]:
+                change["undo"] = list(actions._undo[0][1])  # so History can still undo it after this session
+            backup.setdefault("changed", []).append(change)
             state.save_backup(backup, path)
             return
         record = dict(
@@ -601,7 +613,7 @@ def resume(adb, device, saved):
     except (KeyError, TypeError, ValueError, AttributeError):
         checkpoint.set_aside()
         return PHONE_UNREADABLE
-    actions.on_success, actions.on_failure, actions.on_restore = history(device, [])
+    actions.on_success, actions.on_failure, actions.on_restore = history(device, [], actions)
     options = saved["options"]
     folder = actions.folder
 

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from .. import undo
+from ..android import changes
+from ..android.actions import Refusal, check_undo, run_shell
 from ..android.adb import Adb, AdbError, Device
 from ..android.catalog import AndroidPackage, load_catalog
 from ..android.planner import build_plan, undo_status
@@ -100,6 +102,35 @@ class AndroidBackend:
         if record["package"] not in self._installed:
             return "uncertain", "Could not verify installation for user 0. Check the phone and retry.", ""
         return "restored", message, ""
+
+    def open_changes(self, packages: list[str] | None = None) -> list[dict]:
+        """Apps with changes that can be undone, each with its records newest first."""
+        apps: dict[str, dict] = {}
+        for path, index, row in changes.outstanding((self.target.device_id, *self.target.aliases)):
+            package = row["package"]
+            app = apps.setdefault(package, {"package": package, "name": str(row.get("name") or package), "records": []})
+            app["records"].append((path, index, row))
+        return [apps[p] for p in (dict.fromkeys(packages) if packages is not None else apps) if p in apps]
+
+    def undo_changes(self, app: dict) -> tuple[str, str]:
+        """Reverse every open change to one app, newest first, so it ends in its original state."""
+        try:
+            hidden = any(row["action"] == "hide" for _, _, row in app["records"])
+            if not hidden and app["package"] not in self.adb.installed_packages(self.device.serial):
+                return "failed", "This app is not installed. Restore or reinstall it first."
+            for path, index, row in app["records"]:
+                errors = []
+                for command in row["undo"]:
+                    try:
+                        check_undo(command, run_shell(self.adb, self.device.serial, command))
+                    except Refusal as exc:
+                        errors.append(str(exc))
+                if errors:
+                    return "failed", "\n".join(dict.fromkeys(errors))
+                changes.mark_undone(path, index)
+        except AdbError as exc:
+            return "uncertain", f"Check the phone and retry. {exc}"
+        return "undone", ""
 
     def installed_ids(self) -> set[str] | None:
         try:

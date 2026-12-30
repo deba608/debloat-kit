@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 
 from .. import state as state_store
+from ..android import changes
 from .model import AppItem, Target
 from .runner import record_key
 
@@ -16,7 +17,7 @@ class HistoryRun:
     failed: list[dict]
     not_attempted: list[dict]
     unknown: list[dict]  # planned, but the run was cut off before it recorded them
-    changed: list[dict] = field(default_factory=list)
+    changed: list[dict] = field(default_factory=list)  # each record gains "undoable"
 
 
 def _unaccounted(planned: list[dict], *recorded: list[dict]) -> list[dict]:
@@ -84,7 +85,23 @@ def list_history(target: Target, installed: set[str] | None = None) -> list[Hist
             gone = key in in_state if present is None else not present
             run.removed[position] = {**row, "restorable": gone and key not in offered, "installed": present}
             offered.append(key)
+    _mark_undoable(runs, installed or set())
     return runs
+
+
+def _mark_undoable(runs: list[HistoryRun], installed: set[str]) -> None:
+    """Offer one undo per app, on its newest open change. It reverses the older ones too."""
+    offered = set()
+    for run in runs:
+        for position in reversed(range(len(run.changed))):
+            row = run.changed[position]
+            package = row.get("package", "")
+            # A hidden app does not count as installed until it is unhidden.
+            undoable = (changes.can_undo(row) and package not in offered
+                        and (package.lower() in installed or row["action"] == "hide"))
+            if undoable:
+                offered.add(package)
+            run.changed[position] = {**{key: value for key, value in row.items() if key != "undo"}, "undoable": undoable}
 
 
 def came_back(target: Target, installed: set[str] | None) -> dict[str, str]:

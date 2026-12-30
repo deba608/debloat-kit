@@ -24,6 +24,48 @@ class Refusal(Exception):
     """A package-level failure. Other approved actions may continue."""
 
 
+def run_shell(adb, serial, command, timeout=None):
+    try:
+        if timeout:
+            proc = adb.run("-s", serial, "shell", command, check=False, timeout=timeout)
+        else:
+            proc = adb.shell(serial, command, check=False)
+    except AdbError as exc:
+        raise AdbError(str(exc).replace(serial, "[device]")) from None
+    output = "\n".join(
+        line
+        for line in f"{proc.stdout or ''}\n{proc.stderr or ''}".splitlines()
+        if not line.startswith("* daemon ")
+    ).strip()
+    if re.search(
+        r"no devices|device .*not found|device (?:offline|unauthorized)|"
+        r"error: (?:closed|disconnected)|transport error",
+        output,
+        re.I,
+    ):
+        raise AdbError("Phone disconnected. Check USB debugging before continuing.")
+    if proc.returncode or re.search(
+        r"(?im)^\s*(?:Error:|Failure|Exception|java\.\w+\.\w*Exception)", output
+    ):
+        raise Refusal(output.replace(serial, "[device]") or f"ADB exit {proc.returncode}")
+    return output
+
+
+def check_undo(command, result):
+    """Raise Refusal unless Android confirmed this undo command."""
+    if command.startswith("cmd package install-existing"):
+        if not re.search("installed for user:? 0|Success", result):
+            raise Refusal(result or "No install confirmation")
+    elif command.startswith("pm enable"):
+        if "new state: enabled" not in result:
+            raise Refusal(result or "No enable confirmation")
+    elif command.startswith("pm unhide"):
+        if "new hidden state: false" not in result:
+            raise Refusal(result or "No unhide confirmation")
+    elif result not in ("", "Success"):
+        raise Refusal(result)
+
+
 class Actions:
     def __init__(self, adb, device, folder: Path, info: dict, *, resuming=False):
         self.adb, self.serial = adb, device.serial
@@ -37,6 +79,7 @@ class Actions:
         self.on_success = None
         self.on_failure = None
         self.on_restore = None
+        self.on_undone = None  # called with the (package, commands) entries that recover reversed
         self.on_undo = None  # called as soon as undo data exists, before the app is recorded
         self.lost = (
             "Status unknown. Check the app on the phone, then review History."
@@ -134,30 +177,7 @@ class Actions:
         self._save([], text)
 
     def _shell(self, command, timeout=None):
-        try:
-            if timeout:
-                proc = self.adb.run("-s", self.serial, "shell", command, check=False, timeout=timeout)
-            else:
-                proc = self.adb.shell(self.serial, command, check=False)
-        except AdbError as exc:
-            raise AdbError(str(exc).replace(self.serial, "[device]")) from None
-        output = "\n".join(
-            line
-            for line in f"{proc.stdout or ''}\n{proc.stderr or ''}".splitlines()
-            if not line.startswith("* daemon ")
-        ).strip()
-        if re.search(
-            r"no devices|device .*not found|device (?:offline|unauthorized)|"
-            r"error: (?:closed|disconnected)|transport error",
-            output,
-            re.I,
-        ):
-            raise AdbError("Phone disconnected. Check USB debugging before continuing.")
-        if proc.returncode or re.search(
-            r"(?im)^\s*(?:Error:|Failure|Exception|java\.\w+\.\w*Exception)", output
-        ):
-            raise Refusal(output.replace(self.serial, "[device]") or f"ADB exit {proc.returncode}")
-        return output
+        return run_shell(self.adb, self.serial, command, timeout)
 
     def _silent(self, command):
         reply = self._shell(command)
@@ -451,29 +471,21 @@ class Actions:
 
     def recover(self, packages=None):
         """After approval, undo only this round. Never execute files from disk."""
-        failures = []
+        failures, undone = [], []
         for p, commands in self._undo:
             if packages is not None and p not in packages:
                 continue
             if not commands:
                 print(f"Reinstall {p} from Google Play.")
                 continue
+            before = len(failures)
             for command in commands:
                 try:
                     result = self._shell(command)
-                    if command.startswith("cmd package install-existing"):
-                        if not re.search("installed for user:? 0|Success", result):
-                            raise Refusal(result or "No install confirmation")
-                        if self.on_restore and p not in self.adb.installed_packages(self.serial):
-                            raise Refusal("Could not verify installation for user 0. Check the phone and retry.")
-                    elif command.startswith("pm enable"):
-                        if "new state: enabled" not in result:
-                            raise Refusal(result or "No enable confirmation")
-                    elif command.startswith("pm unhide"):
-                        if "new hidden state: false" not in result:
-                            raise Refusal(result or "No unhide confirmation")
-                    elif result not in ("", "Success"):
-                        raise Refusal(result)
+                    check_undo(command, result)
+                    if (command.startswith("cmd package install-existing") and self.on_restore
+                            and p not in self.adb.installed_packages(self.serial)):
+                        raise Refusal("Could not verify installation for user 0. Check the phone and retry.")
                 except Refusal as exc:
                     failures.append(f"{p}: {exc}")
                     self.log(p, "Recovery", "restore", str(exc))
@@ -481,6 +493,10 @@ class Actions:
                     self.log(p, "Recovery", "restore", "Success")
                     if self.on_restore and command.startswith("cmd package install-existing"):
                         self.on_restore(p)
+            if len(failures) == before:
+                undone.append((p, commands))
+        if self.on_undone:
+            self.on_undone(undone)
         if failures:
             raise AdbError("Check rollback manually. " + "\n".join(failures))
         if packages is None:

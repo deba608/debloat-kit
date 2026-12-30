@@ -41,11 +41,11 @@ def save(actions, report_round, options, restored=None):
     state._write_json(pending_path(), _encode(data))
 
 
-def _safe_package(package):
+def safe_package(package):
     return isinstance(package, str) and re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_.]*", package) and not is_protected(package)
 
 
-def _undo_command(package, command, actions):
+def is_undo_command(package, command, actions):
     # Never execute a script read from disk. Recognize each inverse by its reviewed action and package.
     p = re.escape(package)
     notification = r"android\.permission\.POST_NOTIFICATIONS"
@@ -67,7 +67,7 @@ def _undo_command(package, command, actions):
         ops.update({"RUN_IN_BACKGROUND", "RUN_ANY_IN_BACKGROUND"})
     if "mute" in actions:
         ops.add("POST_NOTIFICATION")
-    return any(re.fullmatch(rf"cmd appops set {p} {op} (?:allow|ignore|deny|default|foreground|errored)", command)
+    return any(re.fullmatch(rf"(?:cmd )?appops set {p} {op} (?:allow|ignore|deny|default|foreground|errored)", command)
                for op in ops)
 
 
@@ -85,16 +85,16 @@ def _validate(data):
     for row in [*data["successes"], *data["info"].get("phone_attempts", [])]:
         if row["action"] not in {"uninstall", "hide", "disable", "mute", "background", "restrict"}:
             raise ValueError("Invalid action")
-        if not _safe_package(row["package"]) or not isinstance(row["group"], str):
+        if not safe_package(row["package"]) or not isinstance(row["group"], str):
             raise ValueError("Invalid reviewed package")
         approved.setdefault(row["package"], set()).add(row["action"])
-    if not all(_safe_package(p) for p in [*data["buckets"], *data["restored"], *options["o2"]]):
+    if not all(safe_package(p) for p in [*data["buckets"], *data["restored"], *options["o2"]]):
         raise ValueError("Invalid package")
     for p in options["o2"]:
         approved.setdefault(p, set()).add("optimize")
     for package, commands in data["undo"]:
         if package not in approved or not isinstance(commands, list) or not all(
-            _undo_command(package, cmd, approved[package]) for cmd in commands
+            is_undo_command(package, cmd, approved[package]) for cmd in commands
         ):
             raise ValueError("Unknown recovery command")
 

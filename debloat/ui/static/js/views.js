@@ -594,6 +594,7 @@ export function review(state, actions) {
 const OUTCOMES = {
   removed: ["gone", "-", "Removed"],
   restored: ["back", "+", "Restored"],
+  undone: ["back", "+", "Undone"],
   already_installed: ["back", "+", "Already installed"],
   manual: ["hand", "!", "Reinstall by hand"],
   uncertain: ["hand", "?", "Could not verify"],
@@ -615,7 +616,7 @@ export function progress(state, actions) {
   const done = finished(job);
   const last = job.events.at(-1);
   const current = last && last.type === "app_started" ? last : null;
-  const verb = job.kind === "apply" ? "Removing" : "Restoring";
+  const verb = { apply: "Removing", undo: "Undoing" }[job.kind] || "Restoring";
   const title = current ? `${verb} ${current.index + 1} of ${job.total}: ${current.name || current.app_id}` : `${verb} ${plural(job.total)}`;
   const rows = done.map(outcome);
   if (current) rows.push(line("", "~", current.name || current.app_id, current.app_id, `${verb} now`));
@@ -638,16 +639,16 @@ export function results(state, actions) {
   const done = finished(job);
   const pick = (...statuses) => done.filter((event) => statuses.includes(event.status));
   const removed = pick("removed");
-  const restored = pick("restored", "already_installed");
+  const restored = pick("restored", "already_installed", "undone");
   const manual = pick("manual");
   const uncertain = pick("uncertain");
   const failed = pick("failed");
   const good = job.kind === "apply" ? removed : restored;
-  const word = job.kind === "apply" ? "Removed" : "Restored";
+  const word = { apply: "Removed", undo: "Undone" }[job.kind] || "Restored";
   const stopped = { user: "You stopped the run.", disconnected: "The device was disconnected. Reconnect it, then try again." }[job.stopped];
   return {
     view: [
-      intro(`${word} ${good.length} of ${plural(job.total)}`, stopped),
+      intro(`${job.kind === "undo" ? "Changes undone for" : word} ${good.length} of ${plural(job.total)}`, stopped),
       errorNote(state),
       removed.length && state.device.platform === "android"
         ? note("Restart the phone", "After restarting, test calls and messages.") : "",
@@ -656,7 +657,7 @@ export function results(state, actions) {
       uncertain.length ? group("Could not verify", "Check the phone before retrying.", uncertain.map(outcome)) : "",
       manual.length ? group(`Reinstall by hand (${manual.length})`, "These could not be restored automatically.", manual.map(outcome)) : "",
       removed.length ? group(`Removed (${removed.length})`, "", removed.map(outcome)) : "",
-      restored.length ? group(`Restored (${restored.length})`, "", restored.map(outcome)) : "",
+      restored.length ? group(`${word} (${restored.length})`, "", restored.map(outcome)) : "",
       job.not_attempted.length
         ? group(`Not attempted (${job.not_attempted.length})`, "Nothing happened to these.", job.not_attempted.map((record) => line("", "", recordName(record), recordId(record), "Not attempted")))
         : "",
@@ -688,6 +689,13 @@ export function history(state, actions) {
     const restore = button("Restore", () => actions.restore([id]), "", { "aria-label": `Restore ${recordName(record)}` });
     return line("gone", "-", recordName(record), id, restore);
   };
+  const changes = { disable: "Turned off", hide: "Hidden", mute: "Notifications off", background: "Background limited", restrict: "Pop-ups limited" };
+  const changedLine = (record) => {
+    const what = changes[record.action] || `Applied: ${record.action}`;
+    if (!record.undoable) return line("", "", recordName(record), recordId(record), record.undone_at ? "Undone" : what, record.undone_at ? what : "");
+    const undo = button("Undo", () => actions.undoChanges([recordId(record)]), "", { "aria-label": `Undo changes to ${recordName(record)}` });
+    return line("", "", recordName(record), recordId(record), undo, what);
+  };
   const plain = (text, look = "", sign = "") => (record) => line(look, sign, recordName(record), recordId(record), text, record.error || "");
   const sections = runs.map((run) => {
     const date = new Date(run.created_at);
@@ -695,7 +703,7 @@ export function history(state, actions) {
     const rows = [
       ...run.removed.map(removedLine),
       ...run.failed.map(plain("Failed", "bad", "!")),
-      ...(run.changed || []).map((record) => plain(`Applied: ${record.action}`)(record)),
+      ...run.changed.map(changedLine),
       ...run.unknown.map((record) => {
         const now = record.installed == null ? "Reconnect and check the device" :
           record.installed ? "Installed now" : "Missing now. Review recovery options before reinstalling";
@@ -703,12 +711,15 @@ export function history(state, actions) {
       }),
       ...run.not_attempted.map(plain("Not attempted")),
     ];
-    return rows.length ? group(title, `${run.removed.length} removed`, rows) : "";
+    const counts = [run.removed.length || !run.changed.length ? `${run.removed.length} removed` : "",
+      run.changed.length ? `${run.changed.length} changed` : ""].filter(Boolean).join(", ");
+    return rows.length ? group(title, counts, rows) : "";
   });
   const restorable = [...gone];
   const view = [
     runs.length
-      ? intro("History", "Apps that Debloat Kit removed from this device.")
+      ? intro("History", state.device.platform === "android" ? "Apps that Debloat Kit removed or changed on this phone."
+        : "Apps that Debloat Kit removed from this device.")
       : intro("Nothing removed yet", "Apps you remove will be listed here, so you can bring them back."),
     errorNote(state),
     state.history.note ? h("p", { class: "quiet" }, state.history.note) : "",

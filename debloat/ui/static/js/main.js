@@ -390,6 +390,21 @@ const actions = {
     } });
   },
 
+  undoChanges: (ids) => {
+    const undo = () => attempt(
+      () => {
+        wait("Undoing the changes");
+        return startJob("/api/undo", { ...target(), ids, confirmed: true }, (error) => openHistory(error));
+      },
+      (error) => show("device", { device: null, error }),
+    );
+    if (!state.phone) return undo();
+    show("confirmChange", { change: {
+      title: "Undo the changes to this app?",
+      details: ids, label: "Undo", confirm: undo, cancel: () => show("history"),
+    } });
+  },
+
   done: () => {
     sessionStorage.setItem(DONE, state.job.job_id);
     return attempt(() => loadApps(), (error) => show("device", { device: null, error }));

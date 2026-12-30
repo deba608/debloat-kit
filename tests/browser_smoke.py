@@ -11,6 +11,7 @@ from playwright.sync_api import sync_playwright
 from debloat.ui.api import Api
 from debloat.ui.server import make_server
 from debloat.ui.session import Session
+from tests.fakes import LimitAdb
 from tests.ui_demo import DemoHost, demo_phone
 
 
@@ -166,6 +167,45 @@ def check_theme(browser):
     print("theme OK")
 
 
+def check_history_undo(browser):
+    """A background limit can be undone from History after its session ended."""
+    with tempfile.TemporaryDirectory() as home:
+        os.environ["DEBLOAT_HOME"] = home
+        phone, session = LimitAdb(), Session()
+        api = Api(threading.Event(), make_host=DemoHost, make_adb=lambda: phone)
+        with make_server(session, api) as server, patch("debloat.android.guided.load_uad", return_value={}):
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            page = browser.new_page(viewport={"width": 360, "height": 780})
+            page.set_default_timeout(5000)
+            page.goto(f"http://127.0.0.1:{server.server_port}/#{session.launch_token}")
+
+            def click(name):
+                page.get_by_role("button", name=name, exact=True).click()
+
+            page.get_by_role("button", name="Use phone", exact=True).last.click()
+            page.get_by_text("Background limits").first.wait_for()
+            for box in page.locator("main input[type=checkbox]:checked").all():
+                box.uncheck()
+            page.locator("label.row", has_text=LimitAdb.APP).last.locator("input").check()
+            click("Continue with 1 app")
+            click("Apply")
+            page.get_by_role("button", name="Stop without checking").click()
+            page.get_by_text("Session ended").first.wait_for()
+            assert phone.limited()
+            click("History")
+            page.get_by_text("1 changed", exact=True).wait_for()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.get_by_role("button", name="Undo changes to").click()
+            page.get_by_role("heading", name="Changes undone for 1 of 1 app").wait_for()
+            assert set(phone.modes.values()) == {"allow"} and phone.bucket == "10"
+            click("History")
+            page.get_by_text("Undone", exact=True).wait_for()
+            assert not page.get_by_role("button", name="Undo changes to").count()
+            page.close()
+            server.shutdown()
+    print("history undo OK")
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.environ.get("DEBLOAT_TEST_BROWSER", "chrome"))
@@ -175,4 +215,5 @@ if __name__ == "__main__":
                                ("two", "Multiple phones"), ("disconnect", "Use phone")]:
             check(browser, mode, expected)
         check_theme(browser)
+        check_history_undo(browser)
         browser.close()

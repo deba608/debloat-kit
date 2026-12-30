@@ -238,3 +238,47 @@ def run_cli(argv):
     with redirect_stdout(out), redirect_stderr(err):
         code = cli.main(argv)
     return code, out.getvalue(), err.getvalue()
+
+
+class LimitAdb(FakeAdb):
+    """A phone whose downloaded music app can be limited in the background and turned off."""
+
+    APP = "com.sample.music"
+
+    def __init__(self):
+        super().__init__(installed={self.APP, "com.glance.internet"}, system={"com.glance.internet"})
+        self.modes = {"RUN_IN_BACKGROUND": "allow", "RUN_ANY_IN_BACKGROUND": "allow"}
+        self.bucket = "10"
+        self.disabled = False
+        self.refuse = ""  # commands starting with this fail
+        self.unplugged = False
+        self.changes = []
+
+    def limited(self):
+        return set(self.modes.values()) == {"ignore"} and self.bucket == "45"
+
+    def shell(self, serial, cmd, check=False):
+        from subprocess import CompletedProcess
+
+        if self.unplugged:
+            raise AdbError("Phone disconnected.")
+        if self.refuse and cmd.startswith(self.refuse):
+            return CompletedProcess([], 1, "", "Error: refused")
+        words = cmd.split()
+        if cmd.startswith(f"cmd appops get {self.APP}") and words[4] in self.modes:
+            return CompletedProcess([], 0, f"{words[4]}: {self.modes[words[4]]}", "")
+        if cmd.startswith("am get-standby-bucket"):
+            return CompletedProcess([], 0, self.bucket, "")
+        if cmd.startswith(f"cmd appops set {self.APP}"):
+            self.modes[words[4]] = words[5]
+        elif cmd.startswith("am set-standby-bucket"):
+            self.bucket = {"active": "10", "restricted": "45"}[words[3]]
+        elif cmd.startswith(("pm enable", "pm disable-user")):
+            self.disabled = "disable" in words[1]
+            state = "disabled-user" if self.disabled else "enabled"
+            self.changes.append(cmd)
+            return CompletedProcess([], 0, f"Package {words[-1]} new state: {state}", "")
+        else:
+            return super().shell(serial, cmd, check)
+        self.changes.append(cmd)
+        return CompletedProcess([], 0, "", "")

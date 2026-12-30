@@ -16,7 +16,9 @@ from ..android.guided import session_folder, workflow
 from ..android.adb import Adb, AdbError, is_wireless
 from ..android.policy import REMOVE
 from .. import selection as selection_file, settings, state as state_store
-from ..engine import AndroidBackend, BusyError, SelectionError, WindowsBackend, list_history, run_apply, run_restore
+from ..engine import (
+    AndroidBackend, BusyError, SelectionError, WindowsBackend, list_history, run_apply, run_restore, run_undo,
+)
 from ..errors import DebloatError
 from ..windows.system import WindowsHost
 from ..windows import ads as windows_ads
@@ -97,6 +99,7 @@ class Api:
             "/api/job/stop": self._stop,
             "/api/history": self._history,
             "/api/restore": self._restore,
+            "/api/undo": self._undo,
             "/api/selection/save": self._selection_save,
             "/api/selection/load": self._selection_load,
             "/api/heartbeat": lambda body: {},
@@ -114,7 +117,7 @@ class Api:
                 if route in {"/api/adb-install", "/api/adb-folder", "/api/adb-wireless",
                              "/api/selection/save", "/api/selection/load", "/api/quit", "/api/apply", "/api/review", "/api/apps"}:
                     raise ApiError(400, "Not available on the phone app.")
-                if route in {"/api/restore", "/api/ads/apply", "/api/ads/restore"}:
+                if route in {"/api/restore", "/api/undo", "/api/ads/apply", "/api/ads/restore"}:
                     if body.get("confirmed") is not True:
                         raise ApiError(400, "Confirm the change on this phone first.")
             return 200, self._handlers[route](body)
@@ -513,6 +516,18 @@ class Api:
         records = [recorded[app_id] for app_id in dict.fromkeys(ids)]
         job = self.jobs.start(
             "restore", backend.target, lambda on_event, should_stop: run_restore(backend, records, on_event, should_stop)
+        )
+        return {"job_id": job.job_id}
+
+    @_exclusive
+    def _undo(self, body: dict) -> dict:
+        """Undo apps Debloat Kit turned off, hid, muted or limited on a phone."""
+        ids = list(dict.fromkeys(_id_list(body.get("ids"))))
+        backend = self._backend(body)
+        if not isinstance(backend, AndroidBackend) or len(backend.open_changes(ids)) != len(ids):
+            raise ApiError(400, "Only changes made by Debloat Kit that are still open can be undone here.")
+        job = self.jobs.start(
+            "undo", backend.target, lambda on_event, should_stop: run_undo(backend, ids, on_event, should_stop)
         )
         return {"job_id": job.job_id}
 

@@ -231,28 +231,9 @@ class UndoAcrossRoundsTests(unittest.TestCase):
     """The same app changed in two rounds that share one restart must return to its first state."""
 
     def limiter(self):
-        from subprocess import CompletedProcess
-        from tests.fakes import FakeAdb
+        from tests.fakes import LimitAdb
 
-        class Limits(FakeAdb):
-            modes = {"RUN_IN_BACKGROUND": "allow", "RUN_ANY_IN_BACKGROUND": "allow"}
-            bucket = "10"
-
-            def shell(self, serial, cmd, check=False):
-                words = cmd.split()
-                if cmd.startswith("cmd appops get com.sample.music") and words[4] in self.modes:
-                    return CompletedProcess([], 0, f"{words[4]}: {self.modes[words[4]]}", "")
-                if cmd.startswith("cmd appops set com.sample.music"):
-                    self.modes = {**self.modes, words[4]: words[5]}
-                    return CompletedProcess([], 0, "", "")
-                if cmd.startswith("am get-standby-bucket"):
-                    return CompletedProcess([], 0, self.bucket, "")
-                if cmd.startswith("am set-standby-bucket"):
-                    self.bucket = {"active": "10", "restricted": "45"}[words[3]]
-                    return CompletedProcess([], 0, "", "")
-                return super().shell(serial, cmd, check)
-
-        return Limits(installed={"com.sample.music", "com.glance.internet"}, system={"com.glance.internet"})
+        return LimitAdb()
 
     def limit_twice(self, run):
         next(run)

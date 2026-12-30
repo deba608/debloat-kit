@@ -193,7 +193,7 @@ On Windows, macOS or Linux, `debloat ui` opens a page that only this PC can reac
 | --- | --- |
 | **Devices** | Choose this PC or a connected phone. |
 | **Apps** | Tick what to remove, review the list, then remove it. |
-| **History** | See past removals and bring apps back. |
+| **History** | See past removals and bring apps back. On Android, also undo apps that were turned off, muted or limited. |
 | **Block ads** | Choose which ad settings to turn off, one by one. |
 
 Debloat Kit closes itself about two minutes after you close the page. On Android, **Keep data** is the default; choosing **Delete data** erases that app's data and cache for good.

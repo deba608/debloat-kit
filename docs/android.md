@@ -100,7 +100,7 @@ Some phone makers put sponsored tiles in their app store settings. Debloat Kit c
 
 ### History and Block ads
 
-**History** lists what was removed, with **Restore**. Debloat Kit asks before it restores anything. Clearing Debloat Kit's storage or uninstalling the app deletes its history and any waiting check, so restore what you need first.
+**History** lists what was removed, with **Restore**, and apps that were turned off, muted or limited, with **Undo**. Debloat Kit asks before it restores or undoes anything. Clearing Debloat Kit's storage or uninstalling the app deletes its history and any waiting check, so restore what you need first.
 
 **Block ads** sets Private DNS, after a confirmation, and can put your earlier setting back.
 
@@ -451,6 +451,12 @@ debloat android plan --profile safe --json
 - Android package names are **case-sensitive**; copy them from `scan`.
 
 Multiple phones connected? Add `--device <serial>` to `scan`, `plan`, `apply`, and `restore` (the serial is shown by `debloat android doctor` or `adb devices`).
+
+### Undo turned off, muted or limited apps later
+
+In the browser page or the phone app, open **History** and choose **Undo** beside the app. It works after the restart check is finished. One **Undo** reverses every open change to that app, newest first, so it returns to how it was before Debloat Kit changed it. If Android refuses, the change stays listed so you can try again.
+
+**Undo** needs the app to be installed. Changes made with version 2.2.0 or earlier have no saved undo data in History; on a computer, use the rollback script from that session. A change that Android only partly accepted is listed as **Failed** without **Undo**.
 
 ### Apps that came back
 

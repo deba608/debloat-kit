@@ -165,6 +165,38 @@ def run_apply(
         return result
 
 
+def run_undo(
+    backend,
+    packages: list[str],
+    on_event: Callable[[Event], None] = _ignore,
+    should_stop: Callable[[], bool] = _never,
+) -> RunResult:
+    """Undo changes other than removals. Each record is closed as soon as it is reversed."""
+    with RunLock():
+        apps = backend.open_changes(packages)
+        total = len(apps)
+        rows = [{"package": app["package"], "name": app["name"]} for app in apps]
+        result = RunResult()
+        on_event(Event("started", -1, total))
+        for index, (app, row) in enumerate(zip(apps, rows)):
+            on_event(Event("app_started", index, total, row["package"], row["name"]))
+            status, message = backend.undo_changes(app)
+            if status == "undone":
+                result.done.append({**row, "status": status})
+            else:
+                result.failed.append({**row, "status": status, "error": message})
+                if not backend.connected():
+                    result.stopped = "disconnected"
+            if not result.stopped and index + 1 < total and should_stop():
+                result.stopped = "user"
+            on_event(Event("app_done", index, total, row["package"], row["name"], status, message))
+            if result.stopped:
+                result.not_attempted = rows[index + 1:]
+                break
+        on_event(Event("finished", -1, total))
+        return result
+
+
 def run_restore(
     backend: Backend,
     records: list[dict],
