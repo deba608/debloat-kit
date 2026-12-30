@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Winget results are read from its exit codes, so "already installed" and "not found" are recognized in every Windows language.
+- Removal records and backups are written through to the disk before they replace the old file, so a power cut cannot leave an empty record.
+
 ### Fixed
 
 - Android undo after **Remove more apps first** puts back the first state of an app that was changed in more than one round.

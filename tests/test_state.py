@@ -39,6 +39,30 @@ class StateTests(unittest.TestCase):
             state_store.save_state({"version": 1, "devices": {}})
         self.assertEqual((len(calls), state_store.load_state()["version"]), (3, 1))
 
+    def test_save_reaches_the_disk_before_it_replaces_the_old_file(self):
+        """A power cut after the replace must not leave an empty state.json."""
+        order, real_sync, real_replace = [], os.fsync, os.replace
+
+        def sync(handle):
+            order.append(("sync", os.fstat(handle).st_size))
+            real_sync(handle)
+
+        def replace(source, target):
+            order.append(("replace", os.path.getsize(source)))
+            real_replace(source, target)
+
+        with patch("debloat.state.os.fsync", sync), patch("debloat.state.os.replace", replace):
+            state_store.save_state({"version": 1, "devices": {}})
+        size = state_store.state_path().stat().st_size
+        self.assertEqual(order, [("sync", size), ("replace", size)])
+
+    def test_failed_disk_write_keeps_the_old_file(self):
+        state_store.save_state({"version": 1, "devices": {"old": {}}})
+        with patch("debloat.state.os.fsync", side_effect=OSError("disk error")):
+            with self.assertRaises(state_store.StateError):
+                state_store.save_state({"version": 1, "devices": {}})
+        self.assertEqual(state_store.load_state()["devices"], {"old": {}})
+
     def test_save_gives_up_after_bounded_retries(self):
         with patch("debloat.state.os.replace", side_effect=PermissionError("denied")) as replace, patch(
             "debloat.state.time.sleep"

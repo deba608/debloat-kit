@@ -41,6 +41,14 @@ APPX_NAME_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 WINGET_ID_RE = re.compile(r"^[A-Za-z0-9._+-]+$")
 STORE_ID_RE = re.compile(r"^[A-Z0-9]{12}$")
 ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+# winget translates its messages, so results are read from its documented exit codes:
+# https://github.com/microsoft/winget-cli/blob/master/doc/windows/package-manager/winget/returnCodes.md
+WINGET_NOT_FOUND = 0x8A150014
+WINGET_ALREADY_INSTALLED = {
+    0x8A15002B,  # no applicable update
+    0x8A150061,  # package already installed
+    0x8A15010D,  # another version already installed
+}
 PS_PREFIX = (
     "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; "
     "$OutputEncoding = [Console]::OutputEncoding; "
@@ -97,6 +105,10 @@ def _parse_json(text: str, default):
 
 def _combined(proc: subprocess.CompletedProcess) -> str:
     return ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()
+
+
+def _winget_code(proc: subprocess.CompletedProcess) -> int:
+    return proc.returncode & 0xFFFFFFFF
 
 
 def _registry_ref(key: str, name: str) -> tuple[str, str]:
@@ -363,8 +375,7 @@ class WindowsHost:
             timeout=600,
         )
         output = _summarize(_combined(proc))
-        lowered = output.lower()
-        if "no installed package found" in lowered or "no package found matching" in lowered:
+        if _winget_code(proc) == WINGET_NOT_FOUND:
             return False, "winget could not find this app installed (it may already be removed or was installed outside winget)."
         if proc.returncode == 0:
             return True, "Uninstalled"
@@ -394,10 +405,9 @@ class WindowsHost:
             timeout=900,
         )
         output = _summarize(_combined(proc))
-        lowered = output.lower()
         if proc.returncode == 0:
             return True, "Installed from Microsoft Store"
-        if "already installed" in lowered:
+        if _winget_code(proc) in WINGET_ALREADY_INSTALLED:
             return True, "Already installed"
         return False, output or f"winget exited with code {proc.returncode}"
 
@@ -422,9 +432,8 @@ class WindowsHost:
             timeout=900,
         )
         output = _summarize(_combined(proc))
-        lowered = output.lower()
         if proc.returncode == 0:
             return True, "Installed with winget"
-        if "already installed" in lowered or "no available upgrade found" in lowered:
+        if _winget_code(proc) in WINGET_ALREADY_INSTALLED:
             return True, "Already installed"
         return False, output or f"winget exited with code {proc.returncode}"

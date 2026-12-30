@@ -490,5 +490,36 @@ class WindowsCliTests(unittest.TestCase):
         self.assertIn("Nothing selected", err)
 
 
+class WingetExitCodeTests(unittest.TestCase):
+    """winget translates its messages, so only its exit code says what happened."""
+
+    def answer(self, method, code, output="Eine Meldung von winget."):
+        host = WindowsHost("ps", "winget")
+        app = "9NBLGGH4NNS1" if method == "install_appx" else "Some.App"
+        done = subprocess.CompletedProcess([], code, output, "")
+        with patch("debloat.windows.system._exe_exists", return_value=True), \
+                patch("debloat.windows.system.subprocess.run", return_value=done):
+            return getattr(host, method)(app)
+
+    def test_missing_app_is_explained_in_any_language(self):
+        for code in (0x8A150014, 0x8A150014 - 2**32):  # Windows reports it unsigned; accept both forms
+            with self.subTest(code=code):
+                ok, message = self.answer("uninstall_win32", code)
+                self.assertFalse(ok)
+                self.assertIn("could not find this app installed", message)
+
+    def test_already_installed_counts_as_restored_in_any_language(self):
+        for method in ("install_win32", "install_appx"):
+            for code in (0x8A15002B, 0x8A150061, 0x8A15010D):
+                with self.subTest(method=method, code=hex(code)):
+                    self.assertEqual(self.answer(method, code), (True, "Already installed"))
+
+    def test_message_text_does_not_hide_a_failure(self):
+        for method in ("install_win32", "install_appx"):
+            with self.subTest(method=method):
+                text = "A dependency is already installed. Installer failed."
+                self.assertEqual(self.answer(method, 1, text), (False, text))
+
+
 if __name__ == "__main__":
     unittest.main()

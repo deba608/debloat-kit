@@ -57,7 +57,10 @@ def _write_json(path: Path, data: dict) -> None:
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(path.suffix + ".tmp")
-        tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        with tmp.open("w", encoding="utf-8") as file:
+            file.write(json.dumps(data, indent=2) + "\n")
+            file.flush()
+            os.fsync(file.fileno())  # or a power cut could leave an empty file under the real name
         _retry(lambda: os.replace(tmp, path))
     except OSError as exc:
         raise StateError(f"Could not write {path}: {exc}") from exc
