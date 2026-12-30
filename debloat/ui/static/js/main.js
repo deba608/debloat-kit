@@ -455,15 +455,31 @@ find("nav-ads").addEventListener("click", () => {
   attempt(() => openAds(), (error) => show("device", { device: null, error }));
 });
 
-find("theme").addEventListener("click", () => {
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
+const systemTheme = () => (systemDark.matches ? "dark" : "light");
+
+function setTheme(next) {
   const root = document.documentElement;
-  const light = root.dataset.theme === "dark";
-  const next = light ? "light" : "dark";
   const swap = () => { root.dataset.theme = next; };
   if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(swap);
   else swap();
-  find("theme").querySelector("span").textContent = light ? "Dark theme" : "Light theme";
-  sessionStorage.setItem("debloat-theme", next);
+  nameThemeButton(next);
+}
+
+function nameThemeButton(theme) {
+  find("theme").querySelector("span").textContent = theme === "dark" ? "Light theme" : "Dark theme";
+}
+
+// theme.js reads this cookie. Choosing the system's own theme forgets the choice, so the page follows the system again.
+find("theme").addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  const age = next === systemTheme() ? 0 : 31536000;
+  document.cookie = `debloat-theme=${next}; path=/; max-age=${age}; SameSite=Strict`;
+  setTheme(next);
+});
+
+systemDark.addEventListener("change", () => {
+  if (!document.cookie.includes("debloat-theme=")) setTheme(systemTheme());
 });
 
 find("quit").addEventListener("click", () =>
@@ -513,7 +529,7 @@ setInterval(async () => {
   if (state.screen === "closed") start();
 }, 5000);
 
-if (sessionStorage.getItem("debloat-theme") === "dark") find("theme").click();
+nameThemeButton(document.documentElement.dataset.theme);
 draw();
 attempt(async () => {
   await signIn();

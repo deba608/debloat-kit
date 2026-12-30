@@ -108,6 +108,48 @@ def check(browser, mode, expected):
         print(mode, "OK")
 
 
+def check_theme(browser):
+    """Every start of the page uses a new port, so a choice must not depend on the address."""
+    def visit(context, theme, button):
+        session = Session()
+        api = Api(threading.Event(), make_host=DemoHost, make_adb=lambda: demo_phone("empty"))
+        with make_server(session, api) as server:
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            page = context.new_page()
+            page.set_default_timeout(5000)
+            page.add_init_script("""new MutationObserver((seen, watcher) => {
+                if (!document.body) return;
+                window.bodyTheme = document.documentElement.dataset.theme;
+                watcher.disconnect();
+            }).observe(document, { childList: true, subtree: true });""")
+            page.goto(f"http://127.0.0.1:{server.server_port}/#{session.launch_token}")
+            page.get_by_role("button", name=button, exact=True).wait_for()
+            shown = page.locator("html").get_attribute("data-theme")
+            assert shown == theme, shown
+            assert page.evaluate("window.bodyTheme") == theme, "the page must not flash the other theme"
+            yield page
+            page.close()
+            server.shutdown()
+
+    with tempfile.TemporaryDirectory() as home:
+        os.environ["DEBLOAT_HOME"] = home
+        context = browser.new_context(color_scheme="dark")
+        for page in visit(context, "dark", "Light theme"):  # follows the system
+            page.emulate_media(color_scheme="light")
+            page.locator('html[data-theme="light"]').wait_for()
+            page.emulate_media(color_scheme="dark")
+            page.locator('html[data-theme="dark"]').wait_for()
+            page.get_by_role("button", name="Light theme", exact=True).click()
+            page.locator('html[data-theme="light"]').wait_for()
+        for page in visit(context, "light", "Dark theme"):  # remembers the choice
+            page.get_by_role("button", name="Dark theme", exact=True).click()
+            page.locator('html[data-theme="dark"]').wait_for()
+            page.emulate_media(color_scheme="light")  # back on the system theme, so it follows again
+            page.locator('html[data-theme="light"]').wait_for()
+        context.close()
+    print("theme OK")
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.environ.get("DEBLOAT_TEST_BROWSER", "chrome"))
@@ -116,4 +158,5 @@ if __name__ == "__main__":
                                ("unauthorized", "Phone unauthorized"), ("offline", "Phone is offline"),
                                ("two", "Multiple phones"), ("disconnect", "Use phone")]:
             check(browser, mode, expected)
+        check_theme(browser)
         browser.close()

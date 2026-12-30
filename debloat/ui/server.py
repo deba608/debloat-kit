@@ -26,6 +26,7 @@ STATIC_FILES = {
     "/logo-mark.svg": ("logo-mark.svg", "image/svg+xml"),
     "/js/api.js": ("js/api.js", _JS),
     "/js/main.js": ("js/main.js", _JS),
+    "/js/theme.js": ("js/theme.js", _JS),
     "/js/views.js": ("js/views.js", _JS),
 }
 
