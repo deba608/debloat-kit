@@ -771,6 +771,7 @@ Back to the [guide hub](guide.md) · Android guide: [android.md](android.md) · 
 
 ```powershell
 debloat windows ads plan
+debloat windows ads plan --check
 debloat windows ads apply
 debloat windows ads restore
 ```
@@ -797,6 +798,9 @@ turned off is back at its saved original value, `ads plan` and the **Block ads**
 page show it as turned back on (`reverted`). `ads apply` turns it off again
 (`reapplied`) and keeps the saved original for undo; `--only` limits which ones.
 A value changed to anything else counts as your own change and is left alone.
+
+To check from Task Scheduler, run `debloat windows ads plan --check`. It changes nothing and
+exits with code 1 when a setting is back on. It also exits with code 1 when the check itself fails.
 
 A setting can carry `min_build` and `max_build` (Windows build numbers,
 inclusive). Outside that range it shows as `not_on_this_windows` and is never

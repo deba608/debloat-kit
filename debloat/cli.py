@@ -217,6 +217,8 @@ def build_parser() -> argparse.ArgumentParser:
                        help="only this setting ID (repeatable; see ads plan --json)")
         if name == "plan":
             _add_save_option(p)
+            p.add_argument("--check", action="store_true",
+                           help="exit with code 1 when a setting Debloat Kit turned off is back on")
         if name in ("plan", "apply"):
             p.add_argument("--from-file", metavar="FILE",
                            help="only the ad settings in a saved selection file (see ads plan --save)")

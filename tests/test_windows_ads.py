@@ -290,3 +290,51 @@ class WindowsAdsSelectionTests(unittest.TestCase):
         for ids in (None, [self.ids[0]]):
             rows = {row.setting.id: row.status for row in ads.apply(self.host, ids)}
             self.assertEqual(rows[self.ids[0]], "left")
+
+
+class AdsPlanCheckTests(unittest.TestCase):
+    """plan --check is for Task Scheduler: only its exit code says that a setting came back."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.host = FakeHost()
+        for patcher in (patch.dict(os.environ, DEBLOAT_HOME=temp.name),
+                        patch("debloat.windows.commands.get_host", return_value=self.host)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.first, self.second = ads.load_settings()[:2]
+        ads.apply(self.host, [self.first.id, self.second.id])
+
+    def plan(self, *extra):
+        from tests.fakes import run_cli
+        return run_cli(["windows", "ads", "plan", *extra])
+
+    def turn_back_on(self):
+        del self.host.registry[self.first.key, self.first.name]
+
+    def test_passes_while_settings_stay_off(self):
+        self.assertEqual(self.plan("--check")[0], 0)
+
+    def test_fails_when_a_setting_came_back_and_changes_nothing(self):
+        self.turn_back_on()
+        before = dict(self.host.registry)
+        code, out, _ = self.plan("--check")
+        self.assertEqual(code, 1)
+        self.assertIn("1 setting was turned back on", out)
+        self.assertEqual(self.host.registry, before)
+        self.assertEqual(self.plan()[0], 0)
+
+    def test_checks_only_the_named_settings_and_keeps_json_valid(self):
+        import json
+        self.turn_back_on()
+        self.assertEqual(self.plan("--check", "--only", self.second.id)[0], 0)
+        code, out, _ = self.plan("--check", "--json", "--only", self.first.id)
+        self.assertEqual((code, json.loads(out)["rows"][0]["status"]), (1, "reverted"))
+
+    def test_completion_offers_check_for_windows_only(self):
+        from debloat.completion import _words
+        options = _words()
+        self.assertIn("--check", options["windows:ads:plan"].split())
+        for key in ("windows:ads:apply", "android:ads:plan"):
+            self.assertNotIn("--check", options[key].split())

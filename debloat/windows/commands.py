@@ -36,6 +36,7 @@ def _ads_text(rows):
 def cmd_ads_plan(args) -> int:
     rows = ads.plan(_host_for_command(), args.only)
     mine = [row.setting.id for row in rows if row.ours]
+    reverted = sum(row.status == "reverted" for row in rows)
     if getattr(args, "save", None):
         selection.write(args.save, "windows", [], mine)
     if args.json:
@@ -44,13 +45,12 @@ def cmd_ads_plan(args) -> int:
         _ads_text(rows)
         if getattr(args, "save", None):
             print(f"Saved {len(mine)} setting(s) turned off by Debloat Kit to {args.save}.")
-        reverted = sum(row.status == "reverted" for row in rows)
         if reverted:
             was = "setting was" if reverted == 1 else "settings were"
             print(f"{reverted} {was} turned back on after Debloat Kit turned them off, often by a Windows update. "
                   "Run 'debloat windows ads apply' to turn them off again.")
         print("Read-only preview. Nothing has been changed.")
-    return 0
+    return 1 if args.check and reverted else 0
 
 
 def _ads_result(rows, json_output):

@@ -33,7 +33,7 @@ def _words() -> dict[str, str]:
             if phone and action != "restore":
                 flags += " --server"
             if not phone and action == "plan":
-                flags += " --save"
+                flags += " --save --check"
             if not phone:
                 flags += " --only"
             if not phone and action in ("plan", "apply"):
