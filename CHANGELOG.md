@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Save choices** and **Load choices** on the Android review in the browser page. Files work with `debloat android plan --save` and `--from-file`. Loading only ticks apps.
 - `debloat windows ads plan --check` exits with code 1 when a setting Debloat Kit turned off is back on, for use in Task Scheduler. It changes nothing.
 
 ### Changed

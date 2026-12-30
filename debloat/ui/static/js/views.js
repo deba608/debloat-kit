@@ -766,8 +766,8 @@ function guideText(text) {
   return out;
 }
 
-// A step is issued once by the server. Never persist Android choices across reviews.
-export function android({ page, phone }, actions) {
+// A step is issued once by the server. Never persist Android choices across reviews; only a file the person loads may tick them.
+export function android({ page, phone, loaded, notice }, actions) {
   const titles = { retry: "Check disabled apps", optimize: "Optimize apps", review: "Review Android apps", confirm: "Remove apps?", refused: "Some apps declined changes",
     restart: "Restart your phone", health: "Check your phone", manual: "Finish in Settings",
     report: "Your Android report", done: "Session ended" };
@@ -806,6 +806,8 @@ export function android({ page, phone }, actions) {
       view.push(note(`${rounds} applied and waiting for a restart`, "Add more apps here, or cancel. One restart and one check will cover everything."));
     }
     if (page.issue) view.push(note("Check your choices", page.issue, true));
+    if (notice) view.push(noticeNote({ notice }));
+    const removing = (r) => ["uninstall", "disable", "hide"].includes(r.action);
     const boxes = [];
     const count = h("p", { class: "count" });
     const go = button("", () => {}, "main");
@@ -929,13 +931,13 @@ export function android({ page, phone }, actions) {
         if (key === "K") {
           li = line("", "", r.name, r.package, "Kept");
         } else {
-          box = h("input", { type: "checkbox", checked: key === "A", "aria-label": r.name, onchange: update });
-          boxes.push([box, r.code]);
+          box = h("input", { type: "checkbox", checked: loaded ? removing(r) && loaded.has(r.package) : key === "A", "aria-label": r.name, onchange: update });
+          boxes.push([box, r.code, r]);
           mine.push(box);
           current?.boxes.push(box);
           li = appRow(box, title(r), r.package, action(r.action), r.reason, r.check ? "Check this one first." : "");
           if (key === "C") limits.push([box, li, r.package]);
-          else if (["uninstall", "disable", "hide"].includes(r.action)) {
+          else if (removing(r)) {
             removals.set(r.package, [...(removals.get(r.package) || []), box]);
           }
         }
@@ -1006,7 +1008,10 @@ export function android({ page, phone }, actions) {
     };
     update();
     refresh();
-    bar.push(count, h("div", { class: "actions" }, button("Cancel", () => actions.answer("cancel")), go));
+    // A file lists apps to remove, so ticked background limits are left out. The phone app cannot open or save files.
+    const ticked = () => boxes.filter(([box, , r]) => box.checked && removing(r)).map(([, , r]) => r.package);
+    const files = phone ? [] : fileButtons("apps", ticked, actions);
+    bar.push(count, h("div", { class: "actions" }, ...files, button("Cancel", () => actions.answer("cancel")), go));
     return { view, bar };
   }
 

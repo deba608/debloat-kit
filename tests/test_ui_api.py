@@ -474,8 +474,54 @@ class SelectionFileTests(ApiTestCase):
         self.assertEqual(reply["ids"], ["advertising-id"])
         self.assertEqual(self.host.registry, {})
 
-    def test_android_targets_are_refused(self):
-        self.fails(400, "/api/selection/save", platform="android", device_id="SERIAL1", apps=[])
+    PHONE = {"platform": "android", "device_id": "SERIAL1"}
+
+    def open_phone(self):
+        patcher = patch("debloat.android.guided.load_uad", return_value={})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.addCleanup(lambda: self.api._guide and self.api._guide[1].close())
+        return self.ok("/api/android", **self.PHONE)
+
+    def test_android_choices_round_trip(self):
+        from debloat import selection
+        page = self.open_phone()
+        reply = self.ok("/api/selection/save", **self.PHONE, apps=["com.facebook.katana"])
+        self.assertEqual(reply["filename"], "debloat-kit-android-apps.json")
+        self.assertEqual(selection.parse(reply["text"], "android").apps, ("com.facebook.katana",))
+        text = selection.dump("android", ["com.facebook.katana", "com.not.installed"])
+        loaded = self.ok("/api/selection/load", **self.PHONE, part="apps", text=text)
+        self.assertEqual(loaded, {"ids": ["com.facebook.katana"], "skipped": ["com.not.installed"]})
+        self.assertEqual(self.adb.uninstall_calls, [])
+        self.assertEqual(self.api._guide_page["step"], page["step"])  # the review stays answerable
+
+    def test_android_load_skips_apps_the_review_only_limits(self):
+        from debloat import selection
+        self.open_phone()
+        self.api._guide_page["rows"] = [
+            {"package": "com.a.limit", "code": "C1", "group": "C", "action": "background"},
+            {"package": "com.a.kept", "code": "K1", "group": "Keep", "action": "keep"},
+            {"package": "com.a.off", "code": "V1", "group": "Advanced", "action": "disable"},
+        ]
+        text = selection.dump("android", ["com.a.limit", "com.a.kept", "com.a.off"])
+        reply = self.ok("/api/selection/load", **self.PHONE, part="apps", text=text)
+        self.assertEqual(reply, {"ids": ["com.a.off"], "skipped": ["com.a.limit", "com.a.kept"]})
+
+    def test_android_load_refuses_wrong_files_and_needs_an_open_review(self):
+        from debloat import selection
+        good = selection.dump("android", ["com.facebook.katana"])
+        self.fails(409, "/api/selection/load", **self.PHONE, part="apps", text=good)
+        self.open_phone()
+        self.fails(409, "/api/selection/load", platform="android", device_id="OTHER", part="apps", text=good)
+        for text in (selection.dump("windows", [NEWS]), selection.dump("android", ["com.android.systemui"]), "{"):
+            self.fails(400, "/api/selection/load", **self.PHONE, part="apps", text=text)
+        self.fails(400, "/api/selection/load", **self.PHONE, part="ads", text=good)
+        self.fails(400, "/api/selection/save", **self.PHONE, apps=[], ads=["advertising-id"])
+
+    def test_phone_app_has_no_selection_files(self):
+        api = Api(threading.Event(), make_host=lambda: self.host, make_adb=lambda: self.adb, phone=True)
+        for route in ("/api/selection/save", "/api/selection/load"):
+            self.assertEqual(api.handle(route, {"platform": "android", "device_id": "local"})[0], 400)
 
 
 class ReloadTests(ApiTestCase):

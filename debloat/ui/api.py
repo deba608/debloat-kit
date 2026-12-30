@@ -14,6 +14,7 @@ from ..android import guided
 from ..android import ads as android_ads
 from ..android.guided import session_folder, workflow
 from ..android.adb import Adb, AdbError, is_wireless
+from ..android.policy import REMOVE
 from .. import selection as selection_file, settings, state as state_store
 from ..engine import AndroidBackend, BusyError, SelectionError, WindowsBackend, list_history, run_apply, run_restore
 from ..errors import DebloatError
@@ -111,7 +112,7 @@ class Api:
         try:
             if self.phone:
                 if route in {"/api/adb-install", "/api/adb-folder", "/api/adb-wireless",
-                             "/api/quit", "/api/apply", "/api/review", "/api/apps"}:
+                             "/api/selection/save", "/api/selection/load", "/api/quit", "/api/apply", "/api/review", "/api/apps"}:
                     raise ApiError(400, "Not available on the phone app.")
                 if route in {"/api/restore", "/api/ads/apply", "/api/ads/restore"}:
                     if body.get("confirmed") is not True:
@@ -388,10 +389,11 @@ class Api:
         return self._guide_page
 
     @staticmethod
-    def _windows_only(body: dict) -> None:
-        if body.get("platform") != "windows":
-            raise ApiError(400, "Saving and loading choices on this page works for Windows. "
-                                "For a phone, use 'debloat android plan --save' and '--from-file'.")
+    def _file_platform(body: dict) -> str:
+        platform = body.get("platform")
+        if platform not in selection_file.PLATFORMS:
+            raise ApiError(400, "Choose a device first.")
+        return platform
 
     @staticmethod
     def _names(value: object, field: str) -> list[str]:
@@ -403,29 +405,38 @@ class Api:
 
     def _selection_save(self, body: dict) -> dict:
         """Return a selection file for the page to download. Nothing on the PC changes."""
-        self._windows_only(body)
+        platform = self._file_platform(body)
         apps, ads = self._names(body.get("apps"), "apps"), self._names(body.get("ads"), "ads")
+        if ads and platform != "windows":
+            raise ApiError(400, "Only Windows files can hold ad settings.")
         part = "ad-settings" if ads and not apps else "apps"
         try:
-            text = selection_file.dump("windows", apps, ads)
+            text = selection_file.dump(platform, apps, ads)
         except selection_file.SelectionError as exc:
             raise ApiError(400, str(exc)) from exc
-        return {"text": text, "filename": f"debloat-kit-windows-{part}.json"}
+        return {"text": text, "filename": f"debloat-kit-{platform}-{part}.json"}
 
     def _selection_load(self, body: dict) -> dict:
         """Check a selection file and return the IDs to tick. Nothing on the PC changes."""
-        self._windows_only(body)
+        platform = self._file_platform(body)
         part, text = body.get("part"), body.get("text")
-        if part not in ("apps", "ads") or not isinstance(text, str):
+        if part not in (("apps", "ads") if platform == "windows" else ("apps",)) or not isinstance(text, str):
             raise ApiError(400, "Choose a selection file to load.")
         try:
-            loaded = selection_file.validate(selection_file.parse(text, "windows"))
+            loaded = selection_file.validate(selection_file.parse(text, platform))
         except selection_file.SelectionError as exc:
             raise ApiError(400, str(exc)) from exc
         if part == "ads":
             return {"ids": list(loaded.ads), "skipped": []}
         wanted = loaded.apps
-        open_ids = {item.id for item in self._backend(body).items() if item.selectable}
+        if platform == "android":
+            page = self._guide_page
+            if not page or page["kind"] != "review" or body.get("device_id") != self._guide_device:
+                raise ApiError(409, "Open the review for this phone first.")
+            # A file lists apps to remove. It cannot ask for a background limit.
+            open_ids = {row["package"] for row in page["rows"] if row["group"] != "Keep" and row["action"] in REMOVE}
+        else:
+            open_ids = {item.id for item in self._backend(body).items() if item.selectable}
         return {"ids": [item for item in wanted if item in open_ids],
                 "skipped": [item for item in wanted if item not in open_ids]}
 

@@ -263,11 +263,19 @@ const skippedText = (skipped) => skipped.length
   ? ` Skipped ${skipped.length} unavailable here: ${skipped.join(", ")}.`
   : "";
 
+/** Show a file problem without a redraw, so the live checkboxes keep every manual edit. */
+function fileError(error) {
+  find("selection-error")?.remove();
+  const alert = views.h("div", { id: "selection-error", class: "note bad", role: "alert" }, error);
+  find("view").querySelector("h1").after(alert);
+  alert.scrollIntoView({ block: "nearest" });
+}
+
 const actions = {
   saveChoices: (part, ids) => attempt(async () => {
     const reply = await post("/api/selection/save", { ...target(), apps: part === "apps" ? ids : [], ads: part === "ads" ? ids : [] });
     download(reply.text, reply.filename);
-  }, (error) => show(state.screen, { error })),
+  }, fileError),
 
   /** Tick what a saved file lists. Nothing changes until Review or Apply. */
   loadChoices: (part, file) => {
@@ -285,17 +293,13 @@ const actions = {
       const reply = await post("/api/selection/load", { ...target(), part, text });
       if (mine !== visit) return;
       const notice = `Ticked ${reply.ids.length} from ${file.name}. Nothing changes until you confirm.${skippedText(reply.skipped)}`;
-      if (part === "apps") {
+      if (state.screen === "android") show("android", { loaded: new Set(reply.ids), notice });
+      else if (part === "apps") {
         show("apps", { selected: new Set(reply.ids), notice });
         actions.remember();
       } else show("ads", { loaded: new Set(reply.ids), notice });
     }, (error) => {
-      if (mine !== visit) return;
-      // Keep the live checkboxes, including manual edits since the previous import.
-      find("selection-error")?.remove();
-      const alert = views.h("div", { id: "selection-error", class: "note bad", role: "alert" }, error);
-      find("view").querySelector("h1").after(alert);
-      alert.scrollIntoView({ block: "nearest" });
+      if (mine === visit) fileError(error);
     });
   },
 

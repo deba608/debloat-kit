@@ -71,6 +71,22 @@ def check(browser, mode, expected):
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 if mode=="before":
                     phone.system.clear()
+                if mode == "two":
+                    boxes = page.locator("main input[type=checkbox]")
+                    with page.expect_download() as saved:
+                        click("Save choices")
+                    file = saved.value.path()
+                    assert saved.value.suggested_filename == "debloat-kit-android-apps.json"
+                    for box in boxes.all():
+                        box.set_checked(False)
+                    picker = page.get_by_label("Selection file")
+                    picker.set_input_files({"name": "bad.json", "mimeType": "application/json", "buffer": b"{"})
+                    page.get_by_role("alert").wait_for()
+                    assert page.locator("main input[type=checkbox]:checked").count() == 0
+                    picker.set_input_files({"name": "my.json", "mimeType": "application/json", "buffer": file.read_bytes()})
+                    see("Ticked 1 from my.json")
+                    assert page.locator("main input[type=checkbox]:checked").count() == 1
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 click("Continue with 1 app")
                 see("Remove 1 app?")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
