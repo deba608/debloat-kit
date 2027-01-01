@@ -16,6 +16,12 @@ class StaticTests(unittest.TestCase):
         self.assertIn("This phone", TEXT["js/views.js"])
         self.assertIn("state.history.note", TEXT["js/views.js"])
 
+    def test_phone_layout_classes_are_set_not_flipped(self):
+        # The PC server sends no "phone" field, and classList.toggle(name, undefined) flips the class.
+        main = TEXT["js/main.js"]
+        for name in ("phone-app", "in-task"):
+            self.assertIn(f'classList.toggle("{name}", Boolean(', main)
+
     def test_page_selection_limit_matches_server(self):
         from debloat.selection import MAX_BYTES
         found = re.search(r"const MAX_SELECTION_BYTES = (\d+);", TEXT["js/main.js"])

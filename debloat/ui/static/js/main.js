@@ -48,6 +48,10 @@ function draw() {
 
   const locked = ["loading", "progress", "closed"].includes(state.screen);
   const inRound = state.screen === "android" && !["review", "confirm", "done", "report"].includes(state.page.kind);
+  // The phone app lays the page out like a phone app: tab bar at the bottom, hidden while a task runs.
+  // Boolean(): toggle() with undefined flips the class instead of removing it.
+  document.documentElement.classList.toggle("phone-app", Boolean(state.phone));
+  document.documentElement.classList.toggle("in-task", Boolean(state.phone && (locked || inRound)));
   if (state.phone) {
     find("nav-device").lastChild.textContent = "This phone";
     find("back").lastChild.textContent = "This phone";

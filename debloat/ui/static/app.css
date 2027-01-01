@@ -10,20 +10,20 @@
   --fill: rgba(118, 118, 128, .12);
   --fill-strong: rgba(118, 118, 128, .2);
   --ink: #1d1d1f;
-  --secondary: #6e6e73;
-  --tertiary: #8e8e93;
+  --secondary: #5e5e63;
+  --tertiary: #6e6e73;
   --line: rgba(60, 60, 67, .14);
   --hairline: rgba(60, 60, 67, .1);
-  --blue: #007aff;
-  --accent: #007aff;
+  --blue: #0066cc;
+  --accent: #0071e3;
   --accent-ink: #fff;
   --active: rgba(0, 122, 255, .12);
   --selection: rgba(0, 122, 255, .07);
-  --green: #1f8a43;
+  --green: #1a7f3c;
   --green-dot: #34c759;
   --amber: #a05a00;
   --red: #d70015;
-  --red-fill: #ff3b30;
+  --red-fill: #d70015;
   --rail: 236px;
   --content: 860px;
   --radius: 10px;
@@ -43,18 +43,18 @@
   --fill-strong: rgba(118, 118, 128, .36);
   --ink: #f5f5f7;
   --secondary: #a1a1a6;
-  --tertiary: #8e8e93;
+  --tertiary: #98989d;
   --line: rgba(255, 255, 255, .12);
   --hairline: rgba(255, 255, 255, .08);
   --blue: #409cff;
-  --accent: #0a84ff;
+  --accent: #0071e3;
   --active: rgba(10, 132, 255, .22);
   --selection: rgba(10, 132, 255, .14);
   --green: #32d74b;
   --green-dot: #30d158;
   --amber: #ffb340;
   --red: #ff6961;
-  --red-fill: #ff453a;
+  --red-fill: #c4281c;
   --shadow: 0 0 0 .5px rgba(255, 255, 255, .07), 0 1px 2px rgba(0, 0, 0, .3);
   --shadow-button: 0 0 0 .5px rgba(255, 255, 255, .1), 0 1px 1.5px rgba(0, 0, 0, .35);
   --shadow-raised: 0 0 0 .5px rgba(255, 255, 255, .08), 0 6px 18px rgba(0, 0, 0, .35);
@@ -531,7 +531,7 @@ input[type="checkbox"].switch:checked::after { transform: translateX(16px); }
 @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
 
 /* macOS motion: Apple-style spring curves */
-:root { --spring: cubic-bezier(.32, .72, 0, 1); --ease-out: cubic-bezier(.25, .9, .3, 1); --bounce: cubic-bezier(.34, 1.36, .64, 1); }
+:root { --spring: cubic-bezier(.32, .72, 0, 1); --ease-out: cubic-bezier(.25, .9, .3, 1); --bounce: cubic-bezier(.22, 1, .36, 1); }
 .enter { animation: enter .42s var(--spring) both; transform-origin: 50% 0; }
 .enter > * { animation: rise .5s var(--spring) both; }
 .enter > *:nth-child(2) { animation-delay: .03s; } .enter > *:nth-child(3) { animation-delay: .06s; }
@@ -589,3 +589,127 @@ label.row, label.option { transition: background-color .2s var(--ease-out), box-
 /* Sidebar device card: laptop for this PC, phone otherwise */
 .device .for-pc,.device[data-platform="windows"] .for-phone { display: none; }
 .device[data-platform="windows"] .for-pc { display: block; }
+
+/* Phone home: picture, title and a short list of facts */
+.hero { display: grid; justify-items: center; gap: 10px; margin: 4px 0 22px; text-align: center; }
+.hero img { width: min(150px, 45%); height: auto; }
+.hero .intro { margin: 0; }
+.facts { margin-top: 8px; }
+.fact { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 11px 16px; }
+.fact strong { font-weight: 400; color: var(--secondary); text-align: right; }
+.fact strong.status { font-weight: 550; }
+@media (hover: none) { .choice:hover, .path:hover:enabled, .choice:hover img { transform: none; } }
+
+/* Phone app: iPhone layout. Content sits on solid cards; only the bars are glass. */
+html.phone-app {
+  font-size: 17px;
+  --canvas: #f2f2f7;
+  --radius: 12px;
+  --radius-sm: 10px;
+  --glass: rgba(255, 255, 255, .6);
+  --glass-edge: rgba(255, 255, 255, .75);
+  --glass-shadow: 0 10px 30px rgba(0, 0, 0, .12), 0 1px 3px rgba(0, 0, 0, .06);
+  --glass-blur: saturate(180%) blur(24px);
+  --tabbar: 62px;
+}
+html.phone-app[data-theme="dark"] {
+  --canvas: #000;
+  --surface: #1c1c1e;
+  --button: #2c2c2e;
+  --glass: rgba(36, 36, 38, .58);
+  --glass-edge: rgba(255, 255, 255, .14);
+  --glass-shadow: 0 10px 30px rgba(0, 0, 0, .55);
+}
+@media (prefers-reduced-transparency: reduce) {
+  html.phone-app { --glass: var(--surface); --glass-blur: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html.phone-app { --glass: var(--surface); }
+}
+html.phone-app body {
+  padding: 0 0 calc(var(--tabbar) + 20px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(110% 45% at 100% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%),
+    radial-gradient(90% 40% at 0% 100%, color-mix(in srgb, #af52de 9%, transparent), transparent 70%),
+    var(--canvas);
+  background-attachment: fixed;
+}
+html.phone-app.in-task body { padding-bottom: env(safe-area-inset-bottom); }
+
+/* Navigation bar */
+.phone-app .top {
+  position: sticky; top: 0; z-index: 4; width: auto; flex-flow: row nowrap; align-items: center; gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
+  background: none; -webkit-backdrop-filter: none; backdrop-filter: none; overflow: visible;
+  border: 0; box-shadow: inset 0 -.5px 0 var(--line);
+}
+/* The blur sits on a layer behind the bar: a blur on the bar itself would pin the fixed tab bar inside it. */
+.phone-app .top::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+}
+.phone-app .brand { margin: 0 auto 0 0; font-size: 1rem; gap: 8px; }
+.phone-app .brand img { width: 26px; height: 26px; }
+.phone-app .top .device, .phone-app .back-link { display: none !important; }
+.phone-app .rail-foot { margin: 0; padding: 0; border: 0; display: flex; }
+.phone-app .rail-foot button {
+  width: 40px; min-height: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 50%;
+  color: var(--ink); background: var(--fill);
+}
+.phone-app .rail-foot button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.phone-app .plain svg { display: block; width: 19px; height: 19px; }
+
+/* Floating glass tab bar */
+.phone-app .top nav {
+  position: fixed; z-index: 5; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(calc(100% - 24px), 440px); order: 0;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 5px;
+  background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-edge), var(--glass-shadow);
+}
+.phone-app .top nav button {
+  flex-direction: column; justify-content: center; gap: 2px; min-height: 52px; padding: 4px 2px; border-radius: 999px;
+  font-size: .62rem; font-weight: 600; white-space: nowrap; color: var(--secondary); background: none; box-shadow: none;
+}
+.phone-app .top nav svg { width: 23px; height: 23px; color: currentColor; }
+.phone-app .top nav button:hover:enabled { background: none; }
+.phone-app .top nav button[aria-current="page"],
+.phone-app .top nav button[aria-current="page"]:hover:enabled {
+  color: var(--blue); background: color-mix(in srgb, var(--ink) 8%, transparent); box-shadow: none;
+}
+.phone-app .top nav button[aria-current="page"] svg { color: currentColor; }
+.phone-app .top nav button:disabled { opacity: .35; }
+html.phone-app.in-task .top nav { display: none; }
+
+/* Large titles and roomier lists */
+.phone-app main { width: min(100%, 640px); padding: 18px 16px 24px; }
+.phone-app h1 { font-size: 2rem; letter-spacing: -.025em; }
+.phone-app .intro p { font-size: .9rem; }
+.phone-app .heading { margin-bottom: 18px; }
+.phone-app .group header, .phone-app .group summary { margin-inline: 16px; }
+.phone-app .group summary { min-height: 44px; }
+.phone-app .row { grid-template-columns: 24px minmax(0, 1fr); column-gap: 12px; padding: 12px 16px; }
+.phone-app .side { grid-area: auto; grid-column: 2; text-align: left; }
+.phone-app .lines.checks > li + li::before, .phone-app .lines > li:has(> label.row) + li::before { left: 52px; }
+.phone-app input[type="checkbox"]:not(.switch) { width: 22px; height: 22px; margin: 0; border-radius: 50%; }
+.phone-app input[type="checkbox"]:not(.switch)::after { width: 10px; height: 5px; }
+.phone-app .hints { display: none; }
+.phone-app button { min-height: 44px; }
+.phone-app button.link { min-height: 32px; }
+.phone-app .chip { min-height: 32px; }
+
+/* Glass action bar above the tab bar */
+.phone-app .bar {
+  bottom: calc(var(--tabbar) + 20px + env(safe-area-inset-bottom));
+  width: min(calc(100% - 24px), 616px); margin: 0 auto; padding: 10px; gap: 8px 12px; border: 0; border-radius: 24px;
+  background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-edge), var(--glass-shadow);
+}
+html.phone-app.in-task .bar { bottom: calc(12px + env(safe-area-inset-bottom)); }
+.phone-app .bar { padding: 8px; gap: 4px 12px; border-radius: 22px; }
+.phone-app .bar .count { padding: 2px 8px 0; font-size: .8rem; color: var(--secondary); }
+.phone-app .bar .actions { width: 100%; margin: 0; gap: 6px; }
+.phone-app .bar button { flex: 1; min-height: 44px; padding: 4px 10px; border-radius: 15px; font-size: .9rem; font-weight: 600; white-space: nowrap; overflow-wrap: normal; }
+.phone-app .chips { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.phone-app .chip { flex: none; }

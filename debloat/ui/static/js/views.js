@@ -370,9 +370,20 @@ function wirelessHelp(state, actions, found, standalone = false) {
 export function device(state, actions) {
   if (state.phone) {
     const item = state.devices[0];
+    const ready = Boolean(item?.ready);
+    const fact = (label, value, kind = "") => h("li", { class: "fact" }, h("span", {}, label), h("strong", { class: kind }, value));
     return {
-      view: [intro("This phone", item?.detail), errorNote(state),
-        item?.problem ? note("Phone unavailable", item.problem) : ""],
+      view: [
+        h("div", { class: "hero" },
+          h("img", { src: "/phone.svg", alt: "", width: 220, height: 130 }),
+          intro("This phone", ready ? "Review its apps before removing anything." : "")),
+        errorNote(state),
+        item?.problem ? note("Phone unavailable", item.problem) : "",
+        item ? h("ul", { class: "lines facts", "aria-label": "Phone" },
+          fact("Status", ready ? "Ready" : "Not available", ready ? "status ready" : "status"),
+          item.detail ? fact("System", item.detail) : "") : "",
+        ready ? h("p", { class: "quiet" }, "Nothing is removed until you confirm. Use History to try reinstalling removed apps.") : "",
+      ],
       bar: [h("div", { class: "actions" }, item?.ready
         ? button("Review apps", () => actions.choose(item), "main")
         : button("Check again", actions.start))],
