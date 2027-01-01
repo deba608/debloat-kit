@@ -162,7 +162,10 @@ class FileCompletionTests(unittest.TestCase):
             f"COMP_WORDS=({line}); COMP_CWORD={len(line.split()) - 1}; _debloat_complete; "
             "printf '%s|' \"${COMPREPLY[@]}\"; echo\n" for line in self.LINES
         )
-        result = subprocess.run([bash], input=(script("bash") + "\n" + calls).encode(), cwd=self.folder,
+        # WSL can keep its launch directory locked after bash exits. Enter the
+        # fixture inside bash so Windows can remove it immediately on cleanup.
+        source = 'cd -- "$1" || exit 1\n' + script("bash") + "\n" + calls
+        result = subprocess.run([bash, "-s", "--", self.folder.name], input=source.encode(), cwd=self.folder.parent,
                                 capture_output=True, check=False)
         self.assertEqual((result.returncode, result.stderr), (0, b""))
         self.assertEqual(result.stdout.decode().split("\n")[:-1], ["my choices.json|"] * len(self.LINES))
