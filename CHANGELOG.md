@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- Python releases now build and test the wheel before a separate, approval-gated PyPI upload.
+- The [Python CLI on PyPI](https://pypi.org/project/debloat-kit/2.2.1/) is available with `pipx install debloat-kit`. Run `debloat ui` to open the browser interface.
 
 - Windows users can install Debloat Kit from the [project Scoop bucket](https://github.com/deba608/scoop-bucket). Scoop verifies the release executable against the manifest checksum.
 

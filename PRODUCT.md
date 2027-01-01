@@ -32,7 +32,7 @@ The Windows, macOS and Linux apps open a local browser page (Devices, Apps, Hist
 - Windows: Store apps through `Remove-AppxPackage`, classic apps through winget; 15 per-user ad and suggestion settings under HKCU.
 - Never: root, system partition changes, services, Defender, Windows Update, machine-wide registry or policy changes.
 - The Android APK is signed. The Windows and macOS downloads are unsigned. Windows may show SmartScreen warnings.
-- Distribution includes GitHub Releases, the Windows [Scoop bucket](https://github.com/deba608/scoop-bucket) and Android updates via Obtainium. WinGet is under review. The Python CLI installs from source while PyPI publication is pending.
+- Distribution includes GitHub Releases, the Windows [Scoop bucket](https://github.com/deba608/scoop-bucket) and Android updates via Obtainium. WinGet is under review. Install the Python CLI from [PyPI](https://pypi.org/project/debloat-kit/) with `pipx install debloat-kit`.
 
 ## Brand Commitments
 

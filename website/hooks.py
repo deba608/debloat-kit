@@ -21,7 +21,7 @@ ASSETS = ("logo.svg", "logo-dark.svg", "logo-mark.svg", "social-preview.png",
           "screenshot-phone-restart.png")
 SITE_FILES = ("site.css", "site.js")
 DESCRIPTIONS = {
-    "download.md": "Get Debloat Kit for Windows, Android, macOS or Linux. Install with Scoop, set up Android updates with Obtainium or use the Python CLI.",
+    "download.md": "Get Debloat Kit for Windows, Android, macOS or Linux. Install with Scoop, set up Android updates with Obtainium or install the Python CLI from PyPI.",
     "android.md": "Review and remove preinstalled Android apps without root using Shizuku or ADB. See what you can restore and how to keep History when updating.",
     "windows.md": "Download Debloat Kit or install with Scoop. Review Windows 10 and 11 apps, disable suggestions and check recovery options before making changes.",
     "guide.md": "How Debloat Kit works: app ratings, previews, backups and undo. See the safety rules that keep Android phones and Windows PCs recoverable.",

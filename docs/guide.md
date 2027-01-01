@@ -41,26 +41,16 @@ It is **catalog-driven**. The tool only acts on entries that have been reviewed,
 
 For the standalone Windows, macOS or Linux app, [verify and open it](download.md). From source, run `python -m debloat ui` in the repository. Choose **Use this PC** or [set up Android](android.md#android-in-the-browser). The address is local to this computer and expires when the server closes.
 
-You can run the tool straight from a clone without installing it:
+Install the [PyPI package](https://pypi.org/project/debloat-kit/) with [pipx](https://pipx.pypa.io/stable/installation/) and Python 3.10 or newer. Run these commands in your terminal (PowerShell on Windows).
 
 ```bash
-git clone https://github.com/deba608/debloat-kit.git
-cd debloat-kit
-python -m debloat --version
-```
-
-Or install the `debloat` command (recommended if you want to use it from any folder):
-
-```bash
-# Recommended: isolated install
-pipx install .
-
-# Or per-user install
-python -m pip install --user .
+pipx install debloat-kit
 debloat --version
 ```
 
-Debloat Kit is not on PyPI yet - install it from the cloned folder. If `debloat` is not recognized after installing, use `python -m debloat` instead (or add your Python scripts folder to `PATH`).
+Run `debloat ui` to open the browser interface. To upgrade, run `pipx upgrade debloat-kit`. If the command is missing, run `pipx ensurepath` and reopen your terminal.
+
+For development, see [the source installation instructions](../README.md#from-source).
 
 On Windows, run these commands in **PowerShell**. On macOS/Linux, use your normal terminal.
 

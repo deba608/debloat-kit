@@ -18,11 +18,13 @@
   <img src="https://img.shields.io/badge/platform-Android%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-lightgrey" alt="platform: Android, Windows, macOS and Linux">
   <img src="https://img.shields.io/badge/root-not%20required-brightgreen" alt="root not required">
   <img src="https://img.shields.io/badge/python-3.10%2B-3776ab" alt="python 3.10+">
+  <a href="https://pypi.org/project/debloat-kit/"><img src="https://img.shields.io/pypi/v/debloat-kit?label=PyPI" alt="PyPI version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="license: MIT"></a>
 </p>
 
 <p align="center">
   <a href="https://deba608.github.io/debloat-kit/download/"><b>Download for Android, Windows, macOS or Linux</b></a> &nbsp;·&nbsp;
+  <a href="#python-cli">PyPI</a> &nbsp;·&nbsp;
   <a href="#install-with-scoop">Scoop</a> &nbsp;·&nbsp;
   <a href="#get-started">Get started</a> &nbsp;·&nbsp;
   <a href="#block-ads">Block ads</a> &nbsp;·&nbsp;
@@ -80,8 +82,20 @@
 | **Windows via Scoop** | [Install from the project bucket](docs/download.md#install-with-scoop) | Scoop checks SHA-256 | Windows x64 with Scoop |
 | **macOS** | [DebloatKit-v2.2.1-macos-arm64](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.2.1-macos-arm64) | [.sha256](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.2.1-macos-arm64.sha256) | Apple silicon (M1 or newer) |
 | **Linux** | [DebloatKit-v2.2.1-linux-x86_64](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.2.1-linux-x86_64) | [.sha256](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.2.1-linux-x86_64.sha256) | 64-bit, glibc 2.39 or newer |
+| **Python CLI** | [Install from PyPI](#python-cli) | [Files and hashes](https://pypi.org/project/debloat-kit/#files) | Python 3.10+ and pipx |
 
-Each app is one file with Python included. On Android 11 or newer the phone app works on the phone itself. The Windows, macOS and Linux apps open a page in your browser: on Windows for this PC and connected Android phones, on macOS and Linux for connected Android phones. The Windows features need Windows. Check the file and open it with the steps for your system below.
+Each standalone app is one file with Python included. On Android 11 or newer the phone app works on the phone itself. The Windows, macOS and Linux apps open a page in your browser: on Windows for this PC and connected Android phones, on macOS and Linux for connected Android phones. The Windows features need Windows. Check the file and open it with the steps for your system below.
+
+#### Python CLI
+
+Install the [PyPI package](https://pypi.org/project/debloat-kit/) with [pipx](https://pipx.pypa.io/stable/installation/) and Python 3.10 or newer. Run these commands in your terminal (PowerShell on Windows).
+
+```bash
+pipx install debloat-kit
+debloat --version
+```
+
+Run `debloat ui` to open the browser interface. To upgrade, run `pipx upgrade debloat-kit`. If the command is missing, run `pipx ensurepath` and reopen your terminal.
 
 #### Install with Scoop
 
@@ -92,7 +106,7 @@ scoop bucket add debloat-kit https://github.com/deba608/scoop-bucket
 scoop install debloat-kit/debloat-kit
 ```
 
-Launch with `debloatkit`. Run `scoop update` and then `scoop update debloat-kit` to upgrade. For scripting, install the separate [Python CLI](#from-source).
+Launch with `debloatkit`. Run `scoop update` and then `scoop update debloat-kit` to upgrade. For scripting, install the separate [Python CLI](#python-cli).
 
 [WinGet submission](https://github.com/microsoft/winget-pkgs/pull/524240) is under review. Android users can [track APK updates with Obtainium](docs/android.md#phone-app).
 
@@ -126,7 +140,7 @@ To manage a phone from the Windows, macOS or Linux app, turn on **USB debugging*
 
 On a Mac, Debloat Kit works with Android phones. The Windows features need Windows.
 
-1. Download **DebloatKit-v2.2.1-macos-arm64** and its checksum from the [latest release](https://github.com/deba608/debloat-kit/releases/tag/v2.2.1). It is for Apple silicon (M1 or newer); on an Intel Mac, install from source below.
+1. Download **DebloatKit-v2.2.1-macos-arm64** and its checksum from the [latest release](https://github.com/deba608/debloat-kit/releases/tag/v2.2.1). It is for Apple silicon (M1 or newer); on an Intel Mac, use the [Python CLI](#python-cli).
 2. The app is not signed by Apple yet, so macOS blocks it the first time. In Terminal, in the download folder, check the file, clear the download mark and start it. `shasum` must print `OK` before you run the rest:
    ```bash
    shasum -a 256 -c DebloatKit-v2.2.1-macos-arm64.sha256
@@ -149,20 +163,18 @@ On Linux, Debloat Kit works with Android phones. The Windows features need Windo
    ```
 3. A page opens in your browser. Connect an Android phone; ADB setup is in step 3 below. Messages and errors appear in the terminal.
 
-On older Linux or an Intel Mac, install from source instead:
+On older Linux or an Intel Mac, install from [PyPI](https://pypi.org/project/debloat-kit/).
 
-1. Install Python 3.10 or newer, Git and pipx:
+1. Install Python 3.10 or newer and pipx:
    ```bash
-   sudo apt install python3 git pipx          # Debian, Ubuntu
-   sudo dnf install python3 git pipx          # Fedora
-   sudo pacman -S python git python-pipx      # Arch
-   brew install python git pipx               # macOS
+   sudo apt install python3 pipx          # Debian, Ubuntu
+   sudo dnf install python3 pipx          # Fedora
+   sudo pacman -S python python-pipx      # Arch
+   brew install python pipx               # macOS
    ```
 2. Install Debloat Kit and open the browser page:
    ```bash
-   git clone https://github.com/deba608/debloat-kit.git
-   cd debloat-kit
-   pipx install .
+   pipx install debloat-kit
    pipx ensurepath        # once, then open a new terminal
    debloat ui
    ```
@@ -187,11 +199,11 @@ pipx install .                # or: python -m pip install --user .
 debloat ui
 ```
 
-Not on PyPI yet. If `debloat` is not recognized after installing, run `python -m debloat` from the repo folder.
+If `debloat` is not recognized after installing, run `python -m debloat` from the repo folder.
 
 ### Requirements
 
-| | Android app | Windows app | macOS app | Linux app | From source |
+| | Android app | Windows app | macOS app | Linux app | PyPI or source |
 | --- | --- | --- | --- | --- | --- |
 | **System** | Android 11 or newer | Windows 10 or 11, x64 | Apple silicon (M1 or newer) | x64 Linux, glibc 2.39 or newer | Windows, macOS or Linux (Windows features need Windows) |
 | **Python** | Included | Included | Included | Included | 3.10 or newer |

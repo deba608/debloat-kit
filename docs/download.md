@@ -5,6 +5,24 @@ hide:
   - navigation
 ---
 
+<section class="dk-scoop dk-python" markdown="1" aria-labelledby="python-cli">
+
+## Python CLI
+
+Install [Debloat Kit from PyPI](https://pypi.org/project/debloat-kit/) on Windows, macOS or Linux. You need [Python 3.10+](https://www.python.org/downloads/) and [pipx](https://pipx.pypa.io/stable/installation/).
+
+```bash
+pipx install debloat-kit
+debloat --version
+debloat ui
+```
+
+Run `pipx upgrade debloat-kit` to update. In an activated virtual environment, you can use `python -m pip install debloat-kit` instead.
+
+[Package files and hashes](https://pypi.org/project/debloat-kit/#files) · [Version history](https://pypi.org/project/debloat-kit/#history) · [CLI guide](guide.md#install-and-run)
+
+</section>
+
 <section class="dk-scoop" markdown="1" aria-labelledby="install-with-scoop">
 
 ## Install with Scoop
@@ -60,7 +78,7 @@ Debloat Kit closes itself about two minutes after you close the page.
 
 ## Check and open on macOS
 
-On a Mac, Debloat Kit works with Android phones. Removing Windows apps and blocking Windows ads need Windows. The app is for Apple silicon (M1 or newer); on an Intel Mac, [install from source](#intel-macs-and-older-linux).
+On a Mac, Debloat Kit works with Android phones. Removing Windows apps and blocking Windows ads need Windows. The app is for Apple silicon (M1 or newer); on an Intel Mac, [install from PyPI](#python-cli).
 
 ### 1. Check and start it
 
@@ -121,18 +139,9 @@ To install it yourself instead, download Platform-Tools from Google, extract the
 
 By downloading, you agree to the [Android SDK license](https://developer.android.com/studio/terms). Package managers work too: `brew install android-platform-tools` on macOS, `sudo apt install adb` on Debian and Ubuntu.
 
-## Python CLI
-
-For scripts and terminal commands, install from the repository with Python 3.10 or newer and [pipx](https://pipx.pypa.io/). The Windows command `debloatkit` opens the graphical app. The Python command `debloat` runs the CLI.
-
-```bash
-pipx install git+https://github.com/deba608/debloat-kit.git
-debloat --version
-```
-
 ## Intel Macs and older Linux
 
-The macOS app is for Apple silicon, and the Linux app needs glibc 2.39 or newer. On other systems, run Debloat Kit from source with Python 3.10 or newer:
+The macOS app is for Apple silicon, and the Linux app needs glibc 2.39 or newer. Use the [Python CLI](#python-cli) on other systems. To run a source checkout instead, use Git and Python 3.10 or newer.
 
 ```bash
 git clone https://github.com/deba608/debloat-kit.git

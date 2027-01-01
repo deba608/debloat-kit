@@ -98,26 +98,14 @@ You do **not** need to change your PowerShell execution policy. Debloat Kit runs
 
 ## Step 2 - Install Debloat Kit
 
-In PowerShell:
+Install the [PyPI package](https://pypi.org/project/debloat-kit/) with [pipx](https://pipx.pypa.io/stable/installation/) and Python 3.10 or newer. Run these commands in your terminal (PowerShell on Windows).
 
 ```powershell
-git clone https://github.com/deba608/debloat-kit.git
-cd debloat-kit
-
-# Use without installing:
-python -m debloat --version
-
-# Or install the `debloat` command:
-pipx install .
-# or: python -m pip install --user .
+pipx install debloat-kit
 debloat --version
 ```
 
-You should see `debloat 0.1.0`.
-
-- If you used `pipx` and `debloat` is not recognized, run `pipx ensurepath`, close and reopen PowerShell.
-- If `pip` says scripts are not on `PATH`, close and reopen PowerShell, or just use `python -m debloat` from the `debloat-kit` folder.
-- Debloat Kit is not on PyPI yet; install it from the cloned repository.
+Run `debloat ui` to open the browser interface. To upgrade, run `pipx upgrade debloat-kit`. If the command is missing, run `pipx ensurepath` and reopen your terminal.
 
 ---
 
@@ -153,7 +141,7 @@ debloat windows doctor
 Example output on a healthy PC:
 
 ```text
-Debloat Kit 0.1.0 - Windows
+Debloat Kit 2.2.1 - Windows
 [ OK ] PowerShell: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.EXE (version 5.1.26100.10248)
 [ OK ] winget: C:\Users\you\AppData\Local\Microsoft\WindowsApps\winget.EXE (version v1.30.320)
 [ OK ] Computer: DESKTOP-ABC123 (Windows 11)

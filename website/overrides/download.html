@@ -61,10 +61,13 @@
   <nav class="dk-release" aria-label="Release and installation links">
     <a href="{{ config.extra.repo }}/releases/tag/v{{ v }}">Release notes · v{{ v }}</a>
     <a href="{{ config.extra.repo }}/releases">Past releases</a>
-    <a href="#python-cli">Python CLI</a>
     <a href="#adb-for-android-phones">Set up ADB</a>
     <a href="#intel-macs-and-older-linux">Other systems</a>
   </nav>
 
+  <nav class="dk-install-switch" aria-label="Package installation options">
+    <a href="#python-cli">{% include ".icons/fontawesome/brands/python.svg" %}<span>Python CLI<small>PyPI · Windows, macOS and Linux</small></span></a>
+    <a href="#install-with-scoop">{% include ".icons/material/console.svg" %}<span>Windows app<small>Scoop · PowerShell</small></span></a>
+  </nav>
   {{ page.content }}
 {% endblock %}

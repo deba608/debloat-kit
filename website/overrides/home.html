@@ -64,10 +64,10 @@
       {{ get(v, config.extra.repo, 'download/' | url) }}
       <nav class="dk-methods" aria-label="More ways to install">
         <a href="{{ 'download/#install-with-scoop' | url }}">{% include ".icons/material/console.svg" %} Install with Scoop</a>
-        <a href="{{ 'download/#python-cli' | url }}">{% include ".icons/fontawesome/brands/python.svg" %} Python CLI</a>
+        <a href="{{ 'download/#python-cli' | url }}">{% include ".icons/fontawesome/brands/python.svg" %} Install from PyPI</a>
         <a href="{{ 'download/' | url }}">{% include ".icons/material/shield-check-outline.svg" %} Verify downloads</a>
       </nav>
-      <p class="dk-meta">Version {{ v }} · Free and open source · No root required</p>
+      <p class="dk-meta"><a href="{{ config.extra.repo }}/releases/tag/v{{ v }}">Version {{ v }}</a> · Free and open source · No root required</p>
       <p class="dk-bloat" aria-label="Some of the preinstalled apps Debloat Kit can remove">
         {%- for name in config.extra.bloat %}<span style="--i: {{ loop.index0 }}">{{ name }}</span> {% endfor -%}
       </p>
@@ -178,6 +178,6 @@
     <h2>Start with the safe list</h2>
     <p>Download, choose your device, and review what Debloat Kit suggests. You can bring anything back later.</p>
     {{ get(v, config.extra.repo, 'download/' | url) }}
-    <p class="dk-meta"><a href="{{ config.extra.repo }}">View the source on GitHub</a></p>
+    <p class="dk-meta"><a href="{{ config.extra.repo }}">View the source on GitHub</a> · <a href="https://pypi.org/project/debloat-kit/">PyPI package</a> · <a href="https://github.com/deba608/scoop-bucket">Scoop bucket</a></p>
   </section>
 {% endblock %}

@@ -64,9 +64,9 @@ The release workflow signs with `apksigner`. Compare an independent unsigned reb
 
 The release workflow uses [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/). The GitHub environment `pypi` permits deployments from `main` and requires approval from `deba608`. No PyPI token is stored.
 
-1. Before the first upload, sign in to [PyPI account publishing](https://pypi.org/manage/account/publishing/) and choose GitHub under pending publishers. Enter project `debloat-kit`, owner `deba608`, repository `debloat-kit`, workflow `release.yml` and environment `pypi`. Click **Add**. This does not reserve the name.
+1. The [first PyPI release](https://pypi.org/project/debloat-kit/2.2.1/) came from [GitHub Actions](https://github.com/deba608/debloat-kit/actions/runs/53114677041). Keep the trusted publisher set to `deba608/debloat-kit`, workflow `release.yml`, environment `pypi`.
 2. With the GitHub repository variable `PYPI_PUBLISH` set to `true`, a successful non-preview release builds a wheel and source archive from the release tag. The build installs the wheel in a clean environment and checks the version. Only the subsequent upload job has PyPI publishing permissions.
-3. Open the Release run in GitHub Actions. Check the tag and `python-distributions` artifact, then select **Review deployments**, **pypi** and **Approve and deploy**. Approve only after the publisher is registered. The GitHub release is already public at this point.
+3. Open the Release run in GitHub Actions. Check the tag and `python-distributions` artifact, then select **Review deployments**, **pypi** and **Approve and deploy**. The GitHub release is already public at this point.
 4. Compare both files on [PyPI](https://pypi.org/project/debloat-kit/#files) with the SHA-256 values in the build summary. Install the published version in a clean environment and check `debloat --version` before advertising it.
 
 If the upload fails, inspect the error and the files already on PyPI before retrying. Do not rerun the entire release to retry an upload.

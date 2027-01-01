@@ -300,22 +300,14 @@ Once `adb devices` lists your phone as `device`, you are done with the setup.
 
 ## Step 4 - Install Debloat Kit
 
-In a terminal on the computer (PowerShell on Windows):
+Install the [PyPI package](https://pypi.org/project/debloat-kit/) with [pipx](https://pipx.pypa.io/stable/installation/) and Python 3.10 or newer. Run these commands in your terminal (PowerShell on Windows).
 
 ```bash
-git clone https://github.com/deba608/debloat-kit.git
-cd debloat-kit
-
-# Use without installing:
-python -m debloat --version
-
-# Or install the `debloat` command:
-pipx install .
-# or: python -m pip install --user .
+pipx install debloat-kit
 debloat --version
 ```
 
-You should see `debloat 0.1.0`. If `debloat` is not recognized, use `python -m debloat` from the `debloat-kit` folder instead.
+Run `debloat ui` to open the browser interface. To upgrade, run `pipx upgrade debloat-kit`. If the command is missing, run `pipx ensurepath` and reopen your terminal.
 
 ---
 
@@ -332,7 +324,7 @@ debloat android doctor
 Expected output:
 
 ```text
-Debloat Kit 0.1.0 - Android
+Debloat Kit 2.2.1 - Android
 [ OK ] ADB: C:\platform-tools\adb.exe
 [ OK ] ADB version: Android Debug Bridge version 1.0.41
 [ OK ] R58M123ABC: Samsung SM-G991B (Android 14)
