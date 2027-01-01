@@ -119,13 +119,15 @@ jobs:
           unsigned=android/app/build/outputs/apk/release/app-release-unsigned.apk
           sha256sum *.apk "$unsigned"
           apksigner verify --print-certs *.apk
-          apksigcopier compare --unsigned *.apk "$unsigned"
-      - if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: unsigned-comparison
-          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
-          retention-days: 2
+          # The Android signer changes ZIP alignment even when all file bytes
+          # match. Use a disposable key to reproduce its layout, then compare
+          # against the real release certificate without using the release key.
+          key="$RUNNER_TEMP/test.p12"
+          keytool -genkeypair -alias test -keystore "$key" -storepass disposable \
+            -keyalg RSA -keysize 2048 -validity 1 -dname CN=Verification
+          rebuilt="$RUNNER_TEMP/rebuilt.apk"
+          apksigner sign --ks "$key" --ks-pass pass:disposable --out "$rebuilt" "$unsigned"
+          apksigcopier compare *.apk "$rebuilt"
 
   upgrade:
     if: ${{ !inputs.rebuild_only }}
