@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Android builds can use a local, checksum-verified UAD-ng catalog. The release process stabilizes Python bytecode and asset ordering. A separate workflow verifies rebuilds and tests updates through Obtainium.
+
 ## [2.2.1] - 2027-01-01
 
 ### Added

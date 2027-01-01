@@ -2,12 +2,13 @@ name: Verify Android distribution
 on:
   workflow_dispatch:
     inputs:
-      upgrade_only:
-        type: boolean
-        default: false
-        description: Skip the independent rebuild
+      checks:
+        type: choice
+        options: [both, upgrade, rebuild]
+        default: both
+        description: Verification to perform
       tag:
-        description: Signed release to rebuild
+        description: Signed release (use latest stable for Obtainium)
         default: v2.2.1
         required: true
       previous:
@@ -19,8 +20,33 @@ permissions:
   contents: read
 
 jobs:
+  repeatable:
+    if: inputs.checks != 'upgrade'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SOURCE_DATE_EPOCH: "1704067200"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.11"
+      - name: Compare two clean APKs including an offline build
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          python -m tools.bundle_uad "$RUNNER_TEMP/catalog"
+          mkdir "$RUNNER_TEMP/second"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/second"
+          apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          (cd android && ./gradlew --no-daemon --no-build-cache assembleRelease)
+          (cd "$RUNNER_TEMP/second/android" && ./gradlew --no-daemon --no-build-cache --offline -PuadList="$RUNNER_TEMP/catalog/uad_lists.json" assembleRelease)
+          sha256sum "$apk" "$RUNNER_TEMP/second/$apk"
+          cmp "$apk" "$RUNNER_TEMP/second/$apk"
+
   rebuild:
-    if: ${{ !inputs.upgrade_only }}
+    if: inputs.checks != 'upgrade'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -45,19 +71,63 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_17_X64"
           export PATH="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1):$PATH"
           python -m pip install apksigcopier==1.1.1
-          (cd android && ./gradlew --no-daemon assembleRelease)
+          if [[ "$(git describe --tags --exact-match)" == v2.2.1 ]]; then
+            # This tag predates hash-based bytecode. Restore only the known
+            # build timestamp in the generated CPython timestamp headers.
+            cat > "$RUNNER_TEMP/epoch.gradle" <<'EOF'
+          allprojects {
+              // This release used Chaquopy's unsorted asset map. Recreate its
+              // key order using only entries produced by the fresh build.
+              tasks.matching { it.name == 'generateReleasePythonBuildAssets' }.configureEach {
+                  doLast {
+                      def metadata = outputs.files.asFileTree.matching { include '**/build.json' }.singleFile
+                      def lines = metadata.readLines('UTF-8')
+                      def order = [11,1,7,24,16,6,2,22,3,19,0,32,20,21,8,13,4,31,30,14,23,27,15,9,25,26,17,10,28,12,5,29,18]
+                      def entries = lines.findAll { it.startsWith('        "') }.collect { it.replaceFirst(',$', '') }.sort()
+                      assert entries.size() == order.size()
+                      def i = 0
+                      def result = lines.collect { line ->
+                          if (!line.startsWith('        "')) return line
+                          return entries[order[i++]] + (i < order.size() ? ',' : '')
+                      }
+                      metadata.setText(result.join('\n'), 'UTF-8')
+                  }
+              }
+              tasks.matching { it.name == 'mergeReleasePythonSources' }.configureEach {
+                  doLast {
+                      def files = outputs.files.asFileTree.matching { include '**/*.pyc' }
+                      assert files.files.size() == 47
+                      files.each { f ->
+                          new RandomAccessFile(f, 'rw').withCloseable { out ->
+                              out.seek(4)
+                              assert out.readInt() == 0
+                              out.writeInt(Integer.reverseBytes(1798793035))
+                          }
+                      }
+                  }
+              }
+          }
+          EOF
+            (cd android && ./gradlew --no-daemon --init-script "$RUNNER_TEMP/epoch.gradle" assembleRelease)
+          else
+            export SOURCE_DATE_EPOCH=1704067200
+            (cd android && ./gradlew --no-daemon assembleRelease)
+          fi
           unsigned=android/app/build/outputs/apk/release/app-release-unsigned.apk
           sha256sum *.apk "$unsigned"
           apksigner verify --print-certs *.apk
-          apksigcopier compare --unsigned *.apk "$unsigned"
-      - if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: unsigned-comparison
-          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
-          retention-days: 2
+          # The Android signer changes ZIP alignment even when all file bytes
+          # match. Use a disposable key to reproduce its layout, then compare
+          # against the real release certificate without using the release key.
+          key="$RUNNER_TEMP/test.p12"
+          keytool -genkeypair -alias test -keystore "$key" -storepass disposable \
+            -keyalg RSA -keysize 2048 -validity 1 -dname CN=Verification
+          rebuilt="$RUNNER_TEMP/rebuilt.apk"
+          apksigner sign --ks "$key" --ks-pass pass:disposable --out "$rebuilt" "$unsigned"
+          apksigcopier compare *.apk "$rebuilt"
 
   upgrade:
+    if: inputs.checks != 'rebuild'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

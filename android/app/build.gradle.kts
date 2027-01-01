@@ -1,3 +1,6 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
 plugins {
     id("com.android.application")
     id("com.chaquo.python")
@@ -31,6 +34,14 @@ val bundleCatalog = tasks.register<Exec>("bundleCatalog") {
     )
     outputs.dir(catalogDirectory)
     commandLine("python", "-m", "tools.bundle_uad", catalogDirectory.get().asFile.absolutePath)
+    val localList = providers.gradleProperty("uadList").orNull
+    if (localList != null) {
+        val input = rootProject.file(localList)
+        inputs.file(input)
+        args(input.absolutePath)
+    } else if (gradle.startParameter.isOffline) {
+        doFirst { error("Supply -PuadList=/path/to/uad_lists.json for offline builds") }
+    }
 }
 
 val pythonSources = tasks.register<Sync>("syncPythonSources") {
@@ -54,6 +65,19 @@ chaquopy {
 tasks.named("preBuild") { dependsOn(pythonSources) }
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("PythonSources") }
     .configureEach { dependsOn(pythonSources) }
+
+// Chaquopy writes an unordered map. Serialize the same keys and digests in
+// stable order before Android packages the assets.
+tasks.matching { it.name == "generateReleasePythonBuildAssets" }.configureEach {
+    doLast {
+        val metadata = outputs.files.asFileTree.matching { include("**/build.json") }.singleFile
+        val parsed = JsonSlurper().parseText(metadata.readText()) as Map<*, *>
+        val assets = parsed["assets"] as Map<*, *>
+        val ordered = parsed.entries.associate { it.key.toString() to it.value }.toSortedMap()
+        ordered["assets"] = assets.entries.associate { it.key.toString() to it.value }.toSortedMap()
+        metadata.writeText(JsonOutput.toJson(ordered))
+    }
+}
 
 dependencies {
     implementation("dev.rikka.shizuku:api:13.1.5")
