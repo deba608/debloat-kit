@@ -11,6 +11,18 @@ Choose the Android APK for an Android 11 or newer phone. Start Shizuku with Wire
 
 Shizuku will not pair, start or allow? On OPPO, realme and OnePlus, turn on **Disable permission monitoring**. On Xiaomi, Redmi and POCO, turn on **USB debugging (Security settings)**. Both are in Developer options. Then restart Shizuku. [All Shizuku fixes](android.md#if-shizuku-will-not-start-or-allow)
 
+## Install with Scoop
+
+If you already use [Scoop](https://scoop.sh/), add the [Debloat Kit bucket](https://github.com/deba608/scoop-bucket) once. Run these commands in PowerShell as your normal Windows user.
+
+```powershell
+scoop bucket add debloat-kit https://github.com/deba608/scoop-bucket
+scoop install debloat-kit/debloat-kit
+debloatkit
+```
+
+Scoop checks the same Windows executable against the SHA-256 in the bucket. To upgrade, run `scoop update` followed by `scoop update debloat-kit`. Keep your user profile and any custom `DEBLOAT_HOME` unchanged so the new version can find History.
+
 ## Check and open on Windows
 
 ### 1. Check the download

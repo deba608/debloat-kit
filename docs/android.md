@@ -19,6 +19,8 @@ On Android 11 or newer, Debloat Kit can run on the phone itself, with no compute
 
 To get updates automatically, you can use [Obtainium](https://obtainium.imranr.dev/) instead: add the app with the source URL `https://github.com/deba608/debloat-kit` and set the APK filter to `-android\.apk$`. Obtainium installs the same signed file from GitHub releases, so you can switch between it and manual downloads without losing History.
 
+Install updates over the existing app. Uninstalling or clearing storage erases local History. Debloat Kit is not listed on F-Droid. If Android reports a signing conflict, stop and check the source before uninstalling anything.
+
 ### First start
 
 Debloat Kit opens on a setup screen until Shizuku is ready. Nothing on the phone changes here. The screen shows one of three steps:

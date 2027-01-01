@@ -38,14 +38,27 @@ Real-device testing and code signing remain separate from these automated checks
 
 ## Other install channels
 
-None of these is live yet. The release workflow prepares what each needs; a maintainer submits it by hand.
+Scoop is live. [WinGet submission #524240](https://github.com/microsoft/winget-pkgs/pull/524240) is awaiting review. Keep WinGet installation commands out of the user download table until the package is available.
 
 ### winget and Scoop
 
 Each published release has a **Manifests-vX.Y.Z** artifact on its workflow run, made by `tools/channel_manifests.py`. To make it for an older release, run `python tools/channel_manifests.py vX.Y.Z --sha256 <hash from the .exe.sha256 file> --date YYYY-MM-DD`; files go to `dist/manifests`.
 
 - **winget:** check the folder with `winget validate --manifest <folder>`, test it with `winget install --manifest <folder>`, then open a pull request that adds `manifests/d/deba608/DebloatKit/<version>/` to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs). The package ID is `deba608.DebloatKit` (winget requires the publisher prefix); its moniker `debloatkit` lets people run `winget install debloatkit`. The installed command is also `debloatkit`.
-- **Scoop:** create a public repository named `scoop-bucket` and add `debloat-kit.json` at its root. `checkver` and `autoupdate` follow later GitHub releases, so `scoop` tools such as Excavator can update it. Users then run `scoop bucket add debloat-kit https://github.com/deba608/scoop-bucket` and `scoop install debloat-kit`.
+- **Scoop:** copy the generated `scoop/debloat-kit.json` into [bucket/debloat-kit.json](https://github.com/deba608/scoop-bucket/blob/main/bucket/debloat-kit.json). Compare the hash with the downloaded release before committing. The manifest has `checkver` and `autoupdate` rules for Scoop maintenance tools. A maintainer still needs to publish each change.
+
+### Android distribution review
+
+Use the [F-Droid submission checklist](https://f-droid.org/docs/Submitting_to_F-Droid_Quick_Start_Guide/) and target a [reproducible build](https://f-droid.org/docs/Reproducible_Builds/) with the upstream signature. This keeps the same application ID and signing identity as GitHub and Obtainium. Do not advertise F-Droid until an independent rebuild verifies against the published APK.
+
+| Input | Review and remaining evidence |
+| --- | --- |
+| Gradle | The Android project uses AGP 9.5.3, SDK 37, Google Maven, Maven Central and the plugin portal. Record a compatible JDK and Gradle build environment and resolve the transitive artifacts in a clean builder. |
+| Python | Chaquopy 17.2.0 embeds Python 3.11 for two ARM ABIs. No extra pip runtime dependencies are declared. Trace the plugin and native interpreter binaries to source and confirm their acceptability before submission. |
+| Shizuku | Both API and provider are pinned to 13.1.5. Verify their transitive dependencies and licenses. The separate Shizuku service is required on the device. |
+| Data | Gradle calls `tools/bundle_uad.py`, which downloads the pinned GPL-3.0 list, verifies SHA-256 and writes a notice. Supply that exact input before the offline build, retain the license and notice, and verify the packaged bytes. |
+
+The release workflow signs with `apksigner`. Compare an independent unsigned rebuild against the signed release using F-Droid's signature verification process. Test an in-place update with a sample History entry on a device before claiming compatibility. A different signing key would prevent a normal in-place update.
 
 ### PyPI
 

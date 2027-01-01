@@ -76,6 +76,7 @@
 | --- | --- | --- | --- |
 | **Android** | [DebloatKit-v2.2.0-android.apk](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.2.0-android.apk) | [.sha256](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.2.0-android.apk.sha256) | Android 11 or newer, [Shizuku](https://shizuku.rikka.app/) |
 | **Windows** | [DebloatKit-v2.2.0.exe](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.2.0.exe) | [.sha256](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.2.0.exe.sha256) | Windows 10 or 11, 64-bit |
+| **Windows via Scoop** | [Install from the project bucket](docs/download.md#install-with-scoop) | Scoop checks SHA-256 | Windows x64 with Scoop |
 | **macOS** | [DebloatKit-v2.2.0-macos-arm64](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.2.0-macos-arm64) | [.sha256](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.2.0-macos-arm64.sha256) | Apple silicon (M1 or newer) |
 | **Linux** | [DebloatKit-v2.2.0-linux-x86_64](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.2.0-linux-x86_64) | [.sha256](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.2.0-linux-x86_64.sha256) | 64-bit, glibc 2.39 or newer |
 

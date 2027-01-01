@@ -19,7 +19,7 @@ from pathlib import Path
 REPO = "https://github.com/deba608/debloat-kit"
 PACKAGE = "deba608.DebloatKit"
 COMMAND = "debloatkit"
-MANIFEST_VERSION = "1.9.0"
+MANIFEST_VERSION = "1.28.0"
 DESCRIPTION = "Safely remove preinstalled bloatware from Android phones and Windows PCs."
 
 
