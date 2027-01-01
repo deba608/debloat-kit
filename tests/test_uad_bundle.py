@@ -29,6 +29,16 @@ class UadBundleTests(unittest.TestCase):
         pin.start()
         self.addCleanup(pin.stop)
 
+    def test_offline_build_uses_only_pinned_input(self):
+        source = self.folder / "local.json"
+        with patch("tools.bundle_uad.urlopen", side_effect=AssertionError("network")):
+            source.write_bytes(GOOD)
+            self.assertEqual(bundle_uad.main([str(self.folder / "out"), str(source)]), 0)
+            self.assertEqual((self.folder / "out/uad_lists.json").read_bytes(), GOOD)
+            source.write_bytes(GOOD + b" ")
+            self.assertEqual(bundle_uad.main([str(self.folder / "bad"), str(source)]), 1)
+            self.assertFalse((self.folder / "bad").exists())
+
     def test_bundle_writes_pinned_list(self):
         with patch("tools.bundle_uad.urlopen", return_value=response(GOOD)):
             self.assertEqual(bundle_uad.main([str(self.folder / "out")]), 0)

@@ -168,6 +168,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
+      # Compile Python sources with hash-based headers instead of local timestamps.
+      SOURCE_DATE_EPOCH: "1704067200"
       TAG: ${{ needs.prepare.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

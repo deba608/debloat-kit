@@ -17,7 +17,12 @@ On Android 11 or newer, Debloat Kit can run on the phone itself, with no compute
 1. Install Shizuku from [Google Play](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api) or [GitHub](https://github.com/RikkaApps/Shizuku/releases).
 2. Open the [Debloat Kit release](https://github.com/deba608/debloat-kit/releases) on the phone and choose the file ending in `-android.apk`. If Android asks, allow your browser or file manager to install unknown apps. You can turn that permission off again afterwards.
 
-To get updates automatically, you can use [Obtainium](https://obtainium.imranr.dev/) instead: add the app with the source URL `https://github.com/deba608/debloat-kit` and set the APK filter to `-android\.apk$`. Obtainium installs the same signed file from GitHub releases, so you can switch between it and manual downloads without losing History.
+### Update with Obtainium
+
+1. In [Obtainium](https://obtainium.imranr.dev/), choose **Add app** and paste `https://github.com/deba608/debloat-kit`. Use the stable release channel.
+2. Select **Add**. Check that the app ID is `io.github.deba608.debloatkit`. If several files appear, filter APKs with `-android\.apk$`.
+3. When a newer version appears, choose **Update** and confirm Android's update prompt. If prompted, allow Obtainium to install apps.
+4. Reopen Debloat Kit and compare **History** with the entries you had before updating. See the [Android 14 upgrade test](validation-android-workflow.md#obtainium-upgrade).
 
 Install updates over the existing app. Uninstalling or clearing storage erases local History. Debloat Kit is not listed on F-Droid. If Android reports a signing conflict, stop and check the source before uninstalling anything.
 
