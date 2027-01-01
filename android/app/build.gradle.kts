@@ -31,6 +31,14 @@ val bundleCatalog = tasks.register<Exec>("bundleCatalog") {
     )
     outputs.dir(catalogDirectory)
     commandLine("python", "-m", "tools.bundle_uad", catalogDirectory.get().asFile.absolutePath)
+    val localList = providers.gradleProperty("uadList").orNull
+    if (localList != null) {
+        val input = rootProject.file(localList)
+        inputs.file(input)
+        args(input.absolutePath)
+    } else if (gradle.startParameter.isOffline) {
+        doFirst { error("Supply -PuadList=/path/to/uad_lists.json for offline builds") }
+    }
 }
 
 val pythonSources = tasks.register<Sync>("syncPythonSources") {

@@ -23,6 +23,31 @@ permissions:
   contents: read
 
 jobs:
+  repeatable:
+    if: ${{ !inputs.upgrade_only }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SOURCE_DATE_EPOCH: "1704067200"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.11"
+      - name: Compare two clean APKs including an offline build
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          python -m tools.bundle_uad "$RUNNER_TEMP/catalog"
+          mkdir "$RUNNER_TEMP/second"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/second"
+          apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          (cd android && ./gradlew --no-daemon --no-build-cache assembleRelease)
+          (cd "$RUNNER_TEMP/second/android" && ./gradlew --no-daemon --no-build-cache --offline -PuadList="$RUNNER_TEMP/catalog/uad_lists.json" assembleRelease)
+          sha256sum "$apk" "$RUNNER_TEMP/second/$apk"
+          cmp "$apk" "$RUNNER_TEMP/second/$apk"
+
   rebuild:
     if: ${{ !inputs.upgrade_only }}
     runs-on: ubuntu-24.04
@@ -71,6 +96,7 @@ jobs:
           EOF
             (cd android && ./gradlew --no-daemon --init-script "$RUNNER_TEMP/epoch.gradle" assembleRelease)
           else
+            export SOURCE_DATE_EPOCH=1704067200
             (cd android && ./gradlew --no-daemon assembleRelease)
           fi
           unsigned=android/app/build/outputs/apk/release/app-release-unsigned.apk
