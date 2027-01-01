@@ -19,7 +19,8 @@ def main():
     link = "obtainium://add/https://github.com/deba608/debloat-kit"
     shell("am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", link, manager)
     last = None
-    for _ in range(32):
+    unchanged = 0
+    for _ in range(38):
         time.sleep(2)
         if f"installer={manager}" in shell("pm", "list", "packages", "-i", pkg):
             print("Installer verified:", manager)
@@ -38,7 +39,13 @@ def main():
         if labels != last:
             print(list(labels)[:22], flush=True)
             last = labels
-        for text in ("Update", "Install", "Add", "Continue", "OK", "Allow", "Confirm"):
+            unchanged = 0
+        unchanged += 1
+        if unchanged == 5 and "Add app" in labels and "Add" not in labels:
+            shell("am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", link, manager)
+        if unchanged > 12:
+            break
+        for text in ("Okay", "Update", "Install", "Add", "Continue", "OK", "Allow", "Confirm"):
             bounds = next((rect for label, rect in labels.items() if label.lower() == text.lower()), None)
             if bounds:
                 x, y, right, bottom = map(int, re.findall(r"\d+", bounds))
