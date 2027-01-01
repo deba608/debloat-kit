@@ -23,6 +23,7 @@ class ChannelManifestTests(unittest.TestCase):
         self.assertIn('InstallerType: "portable"', installer)
         # winget reads the schema header, so its manifest type must keep its case.
         self.assertIn("winget-manifest.defaultLocale.1.9.0.schema.json", files[folder + "deba608.DebloatKit.locale.en-US.yaml"])
+        self.assertIn('Moniker: "debloatkit"', files[folder + "deba608.DebloatKit.locale.en-US.yaml"])
         for text in files.values():
             self.assertIn('PackageVersion: "2.1.4"', text)
 

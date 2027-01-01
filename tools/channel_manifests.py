@@ -78,6 +78,7 @@ def winget(tag: str, sha256: str, day: str) -> dict[str, str]:
             "Publisher": "deba608",
             "PublisherUrl": "https://github.com/deba608",
             "PackageName": "Debloat Kit",
+            "Moniker": COMMAND,  # lets people run: winget install debloatkit
             "PackageUrl": REPO,
             "License": "MIT",
             "LicenseUrl": f"{REPO}/blob/{tag}/LICENSE",

@@ -44,7 +44,7 @@ None of these is live yet. The release workflow prepares what each needs; a main
 
 Each published release has a **Manifests-vX.Y.Z** artifact on its workflow run, made by `tools/channel_manifests.py`. To make it for an older release, run `python tools/channel_manifests.py vX.Y.Z --sha256 <hash from the .exe.sha256 file> --date YYYY-MM-DD`; files go to `dist/manifests`.
 
-- **winget:** check the folder with `winget validate --manifest <folder>`, test it with `winget install --manifest <folder>`, then open a pull request that adds `manifests/d/deba608/DebloatKit/<version>/` to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs). The package ID is `deba608.DebloatKit` and the command is `debloatkit`.
+- **winget:** check the folder with `winget validate --manifest <folder>`, test it with `winget install --manifest <folder>`, then open a pull request that adds `manifests/d/deba608/DebloatKit/<version>/` to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs). The package ID is `deba608.DebloatKit` (winget requires the publisher prefix); its moniker `debloatkit` lets people run `winget install debloatkit`. The installed command is also `debloatkit`.
 - **Scoop:** create a public repository named `scoop-bucket` and add `debloat-kit.json` at its root. `checkver` and `autoupdate` follow later GitHub releases, so `scoop` tools such as Excavator can update it. Users then run `scoop bucket add debloat-kit https://github.com/deba608/scoop-bucket` and `scoop install debloat-kit`.
 
 ### PyPI
