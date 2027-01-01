@@ -6,6 +6,10 @@ on:
         type: boolean
         default: false
         description: Skip the independent rebuild
+      rebuild_only:
+        type: boolean
+        default: false
+        description: Skip emulator testing
       tag:
         description: Signed release to rebuild
         default: v2.2.1
@@ -45,7 +49,30 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_17_X64"
           export PATH="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1):$PATH"
           python -m pip install apksigcopier==1.1.1
-          (cd android && ./gradlew --no-daemon assembleRelease)
+          if [[ "$(git describe --tags --exact-match)" == v2.2.1 ]]; then
+            # This tag predates hash-based bytecode. Restore only the known
+            # build timestamp in the generated CPython timestamp headers.
+            cat > "$RUNNER_TEMP/epoch.gradle" <<'EOF'
+          allprojects {
+              tasks.matching { it.name == 'mergeReleasePythonSources' }.configureEach {
+                  doLast {
+                      def files = outputs.files.asFileTree.matching { include '**/*.pyc' }
+                      assert files.files.size() == 47
+                      files.each { f ->
+                          new RandomAccessFile(f, 'rw').withCloseable { out ->
+                              out.seek(4)
+                              assert out.readInt() == 0
+                              out.writeInt(Integer.reverseBytes(1798793035))
+                          }
+                      }
+                  }
+              }
+          }
+          EOF
+            (cd android && ./gradlew --no-daemon --init-script "$RUNNER_TEMP/epoch.gradle" assembleRelease)
+          else
+            (cd android && ./gradlew --no-daemon assembleRelease)
+          fi
           unsigned=android/app/build/outputs/apk/release/app-release-unsigned.apk
           sha256sum *.apk "$unsigned"
           apksigner verify --print-certs *.apk
@@ -58,6 +85,7 @@ jobs:
           retention-days: 2
 
   upgrade:
+    if: ${{ !inputs.rebuild_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
