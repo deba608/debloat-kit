@@ -62,13 +62,14 @@ The release workflow signs with `apksigner`. Compare an independent unsigned reb
 
 ### PyPI
 
-The `pypi` job in the release workflow is off. To turn it on:
+The release workflow uses [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/). The GitHub environment `pypi` permits deployments from `main` and requires approval from `deba608`. No PyPI token is stored.
 
-1. On PyPI, add a pending trusted publisher for the project `debloat-kit`: owner `deba608`, repository `debloat-kit`, workflow `release.yml`, environment `pypi`. The name was free on 2026-12-29.
-2. In the repository settings, create the environment `pypi` (add yourself as a required reviewer if you want to approve each upload).
-3. Set the repository variable `PYPI_PUBLISH` to `true`.
+1. Before the first upload, sign in to [PyPI account publishing](https://pypi.org/manage/account/publishing/) and choose GitHub under pending publishers. Enter project `debloat-kit`, owner `deba608`, repository `debloat-kit`, workflow `release.yml` and environment `pypi`. Click **Add**. This does not reserve the name.
+2. With the GitHub repository variable `PYPI_PUBLISH` set to `true`, a successful non-preview release builds a wheel and source archive from the release tag. The build installs the wheel in a clean environment and checks the version. Only the subsequent upload job has PyPI publishing permissions.
+3. Open the Release run in GitHub Actions. Check the tag and `python-distributions` artifact, then select **Review deployments**, **pypi** and **Approve and deploy**. Approve only after the publisher is registered. The GitHub release is already public at this point.
+4. Compare both files on [PyPI](https://pypi.org/project/debloat-kit/#files) with the SHA-256 values in the build summary. Install the published version in a clean environment and check `debloat --version` before advertising it.
 
-The next release then builds the package from its tag and uploads it with a short-lived token; no PyPI token is stored. Afterwards change "Not on PyPI yet" in `README.md` and `PRODUCT.md`.
+If the upload fails, inspect the error and the files already on PyPI before retrying. Do not rerun the entire release to retry an upload.
 
 ## Build from source
 

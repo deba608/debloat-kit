@@ -101,9 +101,18 @@ class ReleaseTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         workflow = (root / ".github/workflows/release.yml").read_text(encoding="utf-8")
         job = workflow[workflow.index("  pypi:"):]
-        self.assertIn("needs: [prepare, publish]", job)
-        self.assertIn("if: vars.PYPI_PUBLISH == 'true'", job)
-        self.assertIn("ref: ${{ needs.prepare.outputs.tag }}", job)
+        build = workflow[workflow.index("  pypi_build:"):workflow.index("  pypi:")]
+        self.assertIn("needs: [prepare, publish]", build)
+        self.assertIn("if: vars.PYPI_PUBLISH == 'true'", build)
+        self.assertIn("ref: ${{ needs.prepare.outputs.tag }}", build)
+        self.assertNotIn("id-token:", build)
+        self.assertIn("needs: pypi_build", job)
+        self.assertIn("environment: pypi", job)
+        self.assertIn("id-token: write", job)
+        self.assertNotIn("actions/checkout", job)
+        self.assertIn("actions/download-artifact@", job)
+        for stage in (build, job):
+            self.assertIn("name: python-distributions", stage)
         self.assertRegex(job, r"pypa/gh-action-pypi-publish@[0-9a-f]{40} ")
         self.assertNotIn("secrets.", job)
         self.assertIn("tools/channel_manifests.py", workflow[workflow.index("  publish:"):workflow.index("  pypi:")])

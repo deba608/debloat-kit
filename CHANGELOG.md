@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Python releases now build and test the wheel before a separate, approval-gated PyPI upload.
+
 - Windows users can install Debloat Kit from the [project Scoop bucket](https://github.com/deba608/scoop-bucket). Scoop verifies the release executable against the manifest checksum.
 
 - **Undo** in History for Android apps that were turned off, hidden, muted or limited, in the browser page and the phone app. It works after the restart check is finished and returns the app to its original state.
