@@ -58,7 +58,25 @@ Use the [F-Droid submission checklist](https://f-droid.org/docs/Submitting_to_F-
 | Shizuku | Both API and provider are pinned to 13.1.5. Verify their transitive dependencies and licenses. The separate Shizuku service is required on the device. |
 | Data | Gradle calls `tools/bundle_uad.py`, which downloads the pinned GPL-3.0 list, verifies SHA-256 and writes a notice. Supply that exact input before the offline build, retain the license and notice, and verify the packaged bytes. |
 
-The release workflow signs with `apksigner`. Compare an independent unsigned rebuild against the signed release using F-Droid's signature verification process. Test an in-place update with a sample History entry on a device before claiming compatibility. A different signing key would prevent a normal in-place update.
+The release workflow signs with `apksigner`. The app ID is `io.github.deba608.debloatkit`. The signing certificate SHA-256 digest for both 2.2.0 and 2.2.1 is `b5de4f1611ebe4762eeb34eb73d8dfffd5985cad9ed3373ad28f56cf1d0a2e59`. A different signing key would prevent a normal in-place update.
+
+### Reproduce and verify an Android release
+
+Open [Verify Android distribution](https://github.com/deba608/debloat-kit/actions/workflows/android-verify.yml), choose **Run workflow** on `main`, and set the current and previous stable tags. Choose **both** for a current release. Choose **rebuild** for a historical tag because Obtainium tracks the latest stable version.
+
+- **repeatable** builds the workflow revision in two clean directories. The second build uses the first build's dependency cache, Gradle offline mode and a local UAD-ng file. Both unsigned APKs must match byte for byte.
+- **rebuild** checks out the specified tag and verifies the release download and provenance. A disposable signing key reproduces Android's ZIP alignment. `apksigcopier compare` tests the upstream signature against the rebuilt contents. No production signing secret is available to the job.
+- **upgrade** checks the APK identities and performs an [Obtainium update on an emulator](validation-android-workflow.md#obtainium-upgrade).
+
+For the offline build, prefetch the pinned catalog with `python -m tools.bundle_uad /tmp/catalog`. With JDK 17, Python 3.11, Android SDK 37 and Gradle dependencies already cached, run from `android/` on Linux.
+
+```bash
+SOURCE_DATE_EPOCH=1704067200 ./gradlew --offline --no-daemon --no-build-cache -PuadList=/tmp/catalog/uad_lists.json assembleRelease
+```
+
+The local input must pass the same SHA-256 check as a download. Future releases use hash-based Python bytecode and a sorted Chaquopy asset map. Version 2.2.1 predates those fixes. Its verification recipe restores the original timestamp and JSON key order before packaging. It takes no code or resource contents from the release APK.
+
+F-Droid has not reviewed or published Debloat Kit. A successful GitHub rebuild does not establish acceptance by the F-Droid build server. Before submission, check the transitive dependencies and native runtime against the [inclusion policy](https://f-droid.org/docs/Inclusion_Policy/) and run the metadata recipe in an F-Droid build environment.
 
 ### PyPI
 

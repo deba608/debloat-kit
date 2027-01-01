@@ -47,7 +47,7 @@ Choose the Android APK for an Android 11 or newer phone. Start Shizuku with Wire
 
 ### Android updates
 
-To follow new APK releases with [Obtainium](https://obtainium.imranr.dev/), add `https://github.com/deba608/debloat-kit` and filter APKs with `-android\.apk$`. Install over your existing app to keep History. For connection problems, see [Shizuku troubleshooting](android.md#if-shizuku-will-not-start-or-allow).
+Follow [Update with Obtainium](android.md#update-with-obtainium) to get the signed APK from GitHub. Install over your existing app to keep History. For connection problems, see [Shizuku troubleshooting](android.md#if-shizuku-will-not-start-or-allow).
 
 ## Check and open on Windows
 

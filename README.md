@@ -108,7 +108,7 @@ scoop install debloat-kit/debloat-kit
 
 Launch with `debloatkit`. Run `scoop update` and then `scoop update debloat-kit` to upgrade. For scripting, install the separate [Python CLI](#python-cli).
 
-[WinGet submission](https://github.com/microsoft/winget-pkgs/pull/524240) is under review. Android users can [track APK updates with Obtainium](docs/android.md#phone-app).
+[WinGet submission](https://github.com/microsoft/winget-pkgs/pull/524240) is under review. Android users can [track APK updates with Obtainium](docs/android.md#update-with-obtainium).
 
 ### Android: install the phone app
 

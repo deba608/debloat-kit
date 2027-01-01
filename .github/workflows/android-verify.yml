@@ -2,16 +2,13 @@ name: Verify Android distribution
 on:
   workflow_dispatch:
     inputs:
-      upgrade_only:
-        type: boolean
-        default: false
-        description: Skip the independent rebuild
-      rebuild_only:
-        type: boolean
-        default: false
-        description: Skip emulator testing
+      checks:
+        type: choice
+        options: [both, upgrade, rebuild]
+        default: both
+        description: Verification to perform
       tag:
-        description: Signed release to rebuild
+        description: Signed release (use latest stable for Obtainium)
         default: v2.2.1
         required: true
       previous:
@@ -24,7 +21,7 @@ permissions:
 
 jobs:
   repeatable:
-    if: ${{ !inputs.upgrade_only }}
+    if: inputs.checks != 'upgrade'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -49,7 +46,7 @@ jobs:
           cmp "$apk" "$RUNNER_TEMP/second/$apk"
 
   rebuild:
-    if: ${{ !inputs.upgrade_only }}
+    if: inputs.checks != 'upgrade'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -130,7 +127,7 @@ jobs:
           apksigcopier compare *.apk "$rebuilt"
 
   upgrade:
-    if: ${{ !inputs.rebuild_only }}
+    if: inputs.checks != 'rebuild'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
