@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.3.0] - 2027-01-01
+
 ### Changed
 
 - The phone app has a new layout. Tabs are in a bar at the bottom of the screen, titles are larger, and touch targets are at least 44 px. The tab bar and the action buttons float on translucent bars. They are solid when the phone's reduce transparency setting is on.
@@ -366,7 +368,8 @@ First public release. One command-line tool and one workflow for **Android phone
 - Matching is by package/app ID, so a catalog app installed by the user (for example Spotify or Netflix) can appear in a plan; review plans and use `--exclude`.
 - Debloat Kit is not on PyPI; install it from the repository.
 
-[Unreleased]: https://github.com/deba608/debloat-kit/compare/v2.2.1...HEAD
+[Unreleased]: https://github.com/deba608/debloat-kit/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/deba608/debloat-kit/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/deba608/debloat-kit/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/deba608/debloat-kit/compare/v2.1.4...v2.2.0
 [2.1.4]: https://github.com/deba608/debloat-kit/compare/v2.1.3...v2.1.4
