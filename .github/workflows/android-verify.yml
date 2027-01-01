@@ -79,6 +79,23 @@ jobs:
             # build timestamp in the generated CPython timestamp headers.
             cat > "$RUNNER_TEMP/epoch.gradle" <<'EOF'
           allprojects {
+              // This release used Chaquopy's unsorted asset map. Recreate its
+              // key order using only entries produced by the fresh build.
+              tasks.matching { it.name == 'generateReleasePythonBuildAssets' }.configureEach {
+                  doLast {
+                      def metadata = outputs.files.asFileTree.matching { include '**/build.json' }.singleFile
+                      def lines = metadata.readLines('UTF-8')
+                      def order = [11,1,7,24,16,6,2,22,3,19,0,32,20,21,8,13,4,31,30,14,23,27,15,9,25,26,17,10,28,12,5,29,18]
+                      def entries = lines.findAll { it.startsWith('        "') }.collect { it.replaceFirst(',$', '') }.sort()
+                      assert entries.size() == order.size()
+                      def i = 0
+                      def result = lines.collect { line ->
+                          if (!line.startsWith('        "')) return line
+                          return entries[order[i++]] + (i < order.size() ? ',' : '')
+                      }
+                      metadata.setText(result.join('\n'), 'UTF-8')
+                  }
+              }
               tasks.matching { it.name == 'mergeReleasePythonSources' }.configureEach {
                   doLast {
                       def files = outputs.files.asFileTree.matching { include '**/*.pyc' }

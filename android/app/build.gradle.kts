@@ -1,3 +1,6 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
 plugins {
     id("com.android.application")
     id("com.chaquo.python")
@@ -62,6 +65,19 @@ chaquopy {
 tasks.named("preBuild") { dependsOn(pythonSources) }
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("PythonSources") }
     .configureEach { dependsOn(pythonSources) }
+
+// Chaquopy writes an unordered map. Serialize the same keys and digests in
+// stable order before Android packages the assets.
+tasks.matching { it.name == "generateReleasePythonBuildAssets" }.configureEach {
+    doLast {
+        val metadata = outputs.files.asFileTree.matching { include("**/build.json") }.singleFile
+        val parsed = JsonSlurper().parseText(metadata.readText()) as Map<*, *>
+        val assets = parsed["assets"] as Map<*, *>
+        val ordered = parsed.entries.associate { it.key.toString() to it.value }.toSortedMap()
+        ordered["assets"] = assets.entries.associate { it.key.toString() to it.value }.toSortedMap()
+        metadata.writeText(JsonOutput.toJson(ordered))
+    }
+}
 
 dependencies {
     implementation("dev.rikka.shizuku:api:13.1.5")
