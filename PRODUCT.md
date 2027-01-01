@@ -31,8 +31,8 @@ The Windows, macOS and Linux apps open a local browser page (Devices, Apps, Hist
 - Android: user 0 removal keeps data by default. Deleting data requires explicit consent each round. System apps can use `install-existing` while the package remains available; ad blocking through Private DNS (Android 9+).
 - Windows: Store apps through `Remove-AppxPackage`, classic apps through winget; 15 per-user ad and suggestion settings under HKCU.
 - Never: root, system partition changes, services, Defender, Windows Update, machine-wide registry or policy changes.
-- The apps are not code-signed: SmartScreen may warn on Windows, and macOS blocks the app until its download mark is cleared.
-- Not on PyPI yet.
+- The Android APK is signed. The Windows and macOS downloads are unsigned. Windows may show SmartScreen warnings.
+- Distribution includes GitHub Releases, the Windows [Scoop bucket](https://github.com/deba608/scoop-bucket) and Android updates via Obtainium. WinGet is under review. The Python CLI installs from source while PyPI publication is pending.
 
 ## Brand Commitments
 

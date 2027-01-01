@@ -21,9 +21,9 @@ ASSETS = ("logo.svg", "logo-dark.svg", "logo-mark.svg", "social-preview.png",
           "screenshot-phone-restart.png")
 SITE_FILES = ("site.css", "site.js")
 DESCRIPTIONS = {
-    "download.md": "Download Debloat Kit free for Android 11+, Windows 10/11, macOS and Linux. One file, no install, open source. Check the SHA-256 checksum first.",
-    "android.md": "Debloat an Android phone without root: use the phone app with Shizuku or ADB from a PC, remove preinstalled apps per user, block ads and restore anything.",
-    "windows.md": "Remove Windows 10 and 11 bloatware and turn off built-in ads and suggestions, with a preview, backup and undo. No admin rights needed.",
+    "download.md": "Get Debloat Kit for Windows, Android, macOS or Linux. Install with Scoop, set up Android updates with Obtainium or use the Python CLI.",
+    "android.md": "Review and remove preinstalled Android apps without root using Shizuku or ADB. See what you can restore and how to keep History when updating.",
+    "windows.md": "Download Debloat Kit or install with Scoop. Review Windows 10 and 11 apps, disable suggestions and check recovery options before making changes.",
     "guide.md": "How Debloat Kit works: app ratings, previews, backups and undo. See the safety rules that keep Android phones and Windows PCs recoverable.",
     "packaging.md": "Build the Debloat Kit Windows, macOS and Linux apps from source, run the tests and verify release checksums.",
     "changelog.md": "Debloat Kit release notes: new features, Android phone app updates, app catalog changes, bug fixes and version history.",

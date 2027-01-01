@@ -22,7 +22,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/deba608/debloat-kit/releases/tag/v2.2.0"><b>Download for Android, Windows, macOS or Linux</b></a> &nbsp;·&nbsp;
+  <a href="https://deba608.github.io/debloat-kit/download/"><b>Download for Android, Windows, macOS or Linux</b></a> &nbsp;·&nbsp;
+  <a href="#install-with-scoop">Scoop</a> &nbsp;·&nbsp;
   <a href="#get-started">Get started</a> &nbsp;·&nbsp;
   <a href="#block-ads">Block ads</a> &nbsp;·&nbsp;
   <a href="#command-line">Command line</a> &nbsp;·&nbsp;
@@ -81,6 +82,19 @@
 | **Linux** | [DebloatKit-v2.2.0-linux-x86_64](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.2.0-linux-x86_64) | [.sha256](https://github.com/deba608/debloat-kit/releases/latest/download/DebloatKit-v2.2.0-linux-x86_64.sha256) | 64-bit, glibc 2.39 or newer |
 
 Each app is one file with Python included. On Android 11 or newer the phone app works on the phone itself. The Windows, macOS and Linux apps open a page in your browser: on Windows for this PC and connected Android phones, on macOS and Linux for connected Android phones. The Windows features need Windows. Check the file and open it with the steps for your system below.
+
+#### Install with Scoop
+
+Already using [Scoop](https://scoop.sh/)? In PowerShell, add the bucket once and install the Windows app.
+
+```powershell
+scoop bucket add debloat-kit https://github.com/deba608/scoop-bucket
+scoop install debloat-kit/debloat-kit
+```
+
+Launch with `debloatkit`. Run `scoop update` and then `scoop update debloat-kit` to upgrade. For scripting, install the separate [Python CLI](#from-source).
+
+[WinGet submission](https://github.com/microsoft/winget-pkgs/pull/524240) is under review. Android users can [track APK updates with Obtainium](docs/android.md#phone-app).
 
 ### Android: install the phone app
 

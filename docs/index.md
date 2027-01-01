@@ -1,6 +1,6 @@
 ---
 title: "Debloat Kit: Remove Android & Windows Bloatware and Ads"
-description: Free bloatware remover for Android phones and Windows PCs. Remove preinstalled apps, turn off built-in ads, preview changes and check recovery options. No root needed.
+description: Review preinstalled apps and ad settings on Windows and Android before making changes. Download Debloat Kit, install with Scoop or use the Android app with Shizuku.
 template: home.html
 hide:
   - navigation

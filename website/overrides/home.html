@@ -60,9 +60,14 @@
   <section class="dk-hero">
     <div class="dk-wrap">
       <h1>Remove bloatware and built-in ads from Android and Windows</h1>
-      <p class="dk-lead">Debloat Kit removes preinstalled bloatware and turns off the ads built into Windows and Android. Review each change and its recovery options before you confirm. No root needed.</p>
+      <p class="dk-lead">Choose which apps to remove, turn off Windows suggestions or set up ad blocking on Android. Review the risks and recovery options before you confirm.</p>
       {{ get(v, config.extra.repo, 'download/' | url) }}
-      <p class="dk-meta">Version {{ v }}, free and open source. <a href="{{ 'download/' | url }}">Check the download</a> before opening it, or <a href="{{ 'android/' | url }}">set up an Android phone</a> first. Phones also need <a href="{{ 'download/#adb-for-android-phones' | url }}">ADB</a>, which the app can install for you.</p>
+      <nav class="dk-methods" aria-label="More ways to install">
+        <a href="{{ 'download/#install-with-scoop' | url }}">{% include ".icons/material/console.svg" %} Install with Scoop</a>
+        <a href="{{ 'download/#python-cli' | url }}">{% include ".icons/fontawesome/brands/python.svg" %} Python CLI</a>
+        <a href="{{ 'download/' | url }}">{% include ".icons/material/shield-check-outline.svg" %} Verify downloads</a>
+      </nav>
+      <p class="dk-meta">Version {{ v }} · Free and open source · No root required</p>
       <p class="dk-bloat" aria-label="Some of the preinstalled apps Debloat Kit can remove">
         {%- for name in config.extra.bloat %}<span style="--i: {{ loop.index0 }}">{{ name }}</span> {% endfor -%}
       </p>

@@ -4,7 +4,7 @@ title: "How Debloat Kit Works: Ratings, Previews and Undo"
 
 # How Debloat Kit works
 
-This is the starting point for all Debloat Kit documentation. Pick your platform guide, or read on for the concepts that both platforms share.
+Start with [downloads and setup](download.md) for the graphical app. Windows users can also [install with Scoop](download.md#install-with-scoop). For commands such as `debloat windows plan`, [install the Python CLI](download.md#python-cli).
 
 | Platform | Guide | What it covers |
 | --- | --- | --- |

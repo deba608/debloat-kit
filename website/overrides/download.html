@@ -39,14 +39,16 @@
       <a class="dk-button dk-get__option{% if primary %} dk-button--primary dk-get__option--primary{% endif %}" data-os="{{ os }}" href="{{ base }}{{ file }}">Download for {{ name }}</a>
       <p class="dk-platform__links">
         <a href="{{ base }}{{ file }}.sha256">Checksum file</a>
-        <a href="#{{ steps }}">How to check and open it</a>
+        <a href="#{{ steps }}">Setup guide</a>
+        {% if os == 'windows' %}<a href="#install-with-scoop">Use Scoop</a>{% endif %}
+        {% if os == 'android' %}<a href="#android-updates">Use Obtainium</a>{% endif %}
       </p>
     </section>
 {% endmacro %}
 
 {% block content %}
   <h1>Download Debloat Kit</h1>
-  <p class="dk-download-lead">Choose the app for your device. On a computer, Debloat Kit opens in your browser. On Android, the APK works with Shizuku.</p>
+  <p class="dk-download-lead">Choose where to run Debloat Kit. Use Windows to manage your PC or a connected phone. Mac and Linux work with Android phones.</p>
 
   <div class="dk-get dk-platforms" data-dk-get>
     {{ card("windows", "Windows", "windows", "Windows 10 or 11, 64-bit", ".exe", "check-and-open-on-windows") }}
@@ -56,7 +58,13 @@
     <p class="dk-get__note" data-dk-for="phone" hidden>Choose a Windows, Mac or Linux computer to manage a connected Android phone.</p>
   </div>
 
-  <p class="dk-download-release">Version {{ v }}. <a href="{{ config.extra.repo }}/releases/tag/v{{ v }}">Release notes</a> and <a href="{{ config.extra.repo }}/releases">earlier versions</a> are on GitHub. On an Intel Mac or older Linux, <a href="#intel-macs-and-older-linux">install from source</a>. To clean a phone from a computer you also need <a href="#adb-for-android-phones">ADB</a>; the app can install it for you.</p>
+  <nav class="dk-release" aria-label="Release and installation links">
+    <a href="{{ config.extra.repo }}/releases/tag/v{{ v }}">Release notes · v{{ v }}</a>
+    <a href="{{ config.extra.repo }}/releases">Past releases</a>
+    <a href="#python-cli">Python CLI</a>
+    <a href="#adb-for-android-phones">Set up ADB</a>
+    <a href="#intel-macs-and-older-linux">Other systems</a>
+  </nav>
 
   {{ page.content }}
 {% endblock %}

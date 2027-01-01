@@ -6,6 +6,8 @@ title: "Remove Windows 10 & 11 Bloatware and Built-in Ads"
 
 This guide takes you from a stock Windows 10 or 11 PC to a cleaner PC with fewer preinstalled apps - using **Debloat Kit** for catalog apps, and showing you the manual options for everything else. Reversible current-user ad settings, no "optimizer" scripts, no disabled services, no broken updates.
 
+For the browser interface, [download the Windows executable](download.md#check-and-open-on-windows) or [install with Scoop](download.md#install-with-scoop). The `debloatkit` command opens that interface. The `debloat` commands below use the [Python CLI](download.md#python-cli).
+
 If you only read one section, read [Safety rules](#safety-rules) and [The five commands in order](#the-five-commands-in-order).
 
 **Contents**

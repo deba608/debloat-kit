@@ -5,15 +5,11 @@ hide:
   - navigation
 ---
 
-## Install on Android
-
-Choose the Android APK for an Android 11 or newer phone. Start Shizuku with Wireless debugging, install the APK and grant Debloat Kit permission. [Phone setup instructions](android.md#phone-app)
-
-Shizuku will not pair, start or allow? On OPPO, realme and OnePlus, turn on **Disable permission monitoring**. On Xiaomi, Redmi and POCO, turn on **USB debugging (Security settings)**. Both are in Developer options. Then restart Shizuku. [All Shizuku fixes](android.md#if-shizuku-will-not-start-or-allow)
+<section class="dk-scoop" markdown="1" aria-labelledby="install-with-scoop">
 
 ## Install with Scoop
 
-If you already use [Scoop](https://scoop.sh/), add the [Debloat Kit bucket](https://github.com/deba608/scoop-bucket) once. Run these commands in PowerShell as your normal Windows user.
+Already use [Scoop](https://scoop.sh/)? Add the [project bucket](https://github.com/deba608/scoop-bucket) once, then install and open the Windows app in PowerShell.
 
 ```powershell
 scoop bucket add debloat-kit https://github.com/deba608/scoop-bucket
@@ -21,7 +17,19 @@ scoop install debloat-kit/debloat-kit
 debloatkit
 ```
 
-Scoop checks the same Windows executable against the SHA-256 in the bucket. To upgrade, run `scoop update` followed by `scoop update debloat-kit`. Keep your user profile and any custom `DEBLOAT_HOME` unchanged so the new version can find History.
+Scoop checks the executable’s SHA-256. To upgrade, run `scoop update` followed by `scoop update debloat-kit`. Keep the same user profile and `DEBLOAT_HOME` to retain History.
+
+</section>
+
+**Prefer WinGet?** [Track the package review](https://github.com/microsoft/winget-pkgs/pull/524240). While approval is pending, use Scoop or the direct Windows download.
+
+## Install on Android
+
+Choose the Android APK for an Android 11 or newer phone. Start Shizuku with Wireless debugging, install the APK and grant Debloat Kit permission. [Phone setup instructions](android.md#phone-app)
+
+### Android updates
+
+To follow new APK releases with [Obtainium](https://obtainium.imranr.dev/), add `https://github.com/deba608/debloat-kit` and filter APKs with `-android\.apk$`. Install over your existing app to keep History. For connection problems, see [Shizuku troubleshooting](android.md#if-shizuku-will-not-start-or-allow).
 
 ## Check and open on Windows
 
@@ -112,6 +120,15 @@ To install it yourself instead, download Platform-Tools from Google, extract the
 [Platform-Tools for Linux](https://dl.google.com/android/repository/platform-tools-latest-linux.zip){ .md-button }
 
 By downloading, you agree to the [Android SDK license](https://developer.android.com/studio/terms). Package managers work too: `brew install android-platform-tools` on macOS, `sudo apt install adb` on Debian and Ubuntu.
+
+## Python CLI
+
+For scripts and terminal commands, install from the repository with Python 3.10 or newer and [pipx](https://pipx.pypa.io/). The Windows command `debloatkit` opens the graphical app. The Python command `debloat` runs the CLI.
+
+```bash
+pipx install git+https://github.com/deba608/debloat-kit.git
+debloat --version
+```
 
 ## Intel Macs and older Linux
 

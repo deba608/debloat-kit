@@ -38,7 +38,7 @@ Real-device testing and code signing remain separate from these automated checks
 
 ## Other install channels
 
-Scoop is live. [WinGet submission #524240](https://github.com/microsoft/winget-pkgs/pull/524240) is awaiting review. Keep WinGet installation commands out of the user download table until the package is available.
+Scoop is live. [WinGet submission #524240](https://github.com/microsoft/winget-pkgs/pull/524240) passed the contributor agreement check and is awaiting package approval. Keep WinGet installation commands out of the user download table until the package is available.
 
 ### winget and Scoop
 
