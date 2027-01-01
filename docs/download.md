@@ -35,7 +35,7 @@ scoop install debloat-kit/debloat-kit
 debloatkit
 ```
 
-Scoop checks the executable’s SHA-256. To upgrade, run `scoop update` followed by `scoop update debloat-kit`. Keep the same user profile and `DEBLOAT_HOME` to retain History.
+The [bucket checks for releases hourly](https://github.com/deba608/scoop-bucket/actions/workflows/update.yml). Scoop verifies the executable’s SHA-256 when you install. To upgrade your PC’s copy, run `scoop update` followed by `scoop update debloat-kit`. Keep the same user profile and `DEBLOAT_HOME` to retain History.
 
 </section>
 
