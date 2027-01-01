@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The phone app has a new layout. Tabs are in a bar at the bottom of the screen, titles are larger, and touch targets are at least 44 px. The tab bar and the action buttons float on translucent bars. They are solid when the phone's reduce transparency setting is on.
+- Grey text, links and button colors in the browser page and the phone app now meet WCAG AA contrast in light and dark themes.
+
 - Android builds can use a local, checksum-verified UAD-ng catalog. The release process stabilizes Python bytecode and asset ordering. A separate workflow verifies rebuilds and tests updates through Obtainium.
 
 ## [2.2.1] - 2027-01-01

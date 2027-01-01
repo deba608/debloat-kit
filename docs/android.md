@@ -34,7 +34,7 @@ Debloat Kit opens on a setup screen until Shizuku is ready. Nothing on the phone
 - **Start Shizuku**: connect to Wi-Fi, turn on Developer options and **Wireless debugging**, then in Shizuku tap **Pair** and **Start**. [Shizuku setup guide](https://shizuku.rikka.app/guide/setup/)
 - **Allow Debloat Kit**: Shizuku asks whether Debloat Kit may use it.
 
-Then the app opens the same four areas as the computer app: **This phone**, **Apps**, **History** and **Block ads**.
+Then the app opens the same four areas as the computer app: **This phone**, **Apps**, **History** and **Block ads**. Switch between them with the tab bar at the bottom of the screen. The tab bar hides while a removal or restart check is running. The moon button at the top switches between light and dark.
 
 ### If Shizuku will not start or allow
 
@@ -79,7 +79,7 @@ Shizuku stops when the phone restarts. Open Shizuku and tap **Start**, with no n
 ### Remove apps
 
 <figure class="dk-shot dk-shot--phone" markdown>
-![The Apps review in the Android app: tips, a search box, filters and a Continue with 1 app button](assets/screenshot-phone-apps.png){ width="390" loading="lazy" decoding="async" }
+![The Apps review in the Android app: tips, a search box, filters, a Continue with 1 app button and the tab bar](assets/screenshot-phone-apps.png){ width="390" loading="lazy" decoding="async" }
 </figure>
 
 1. Choose **Review apps**. Only lock-screen feeds, ads and stores start selected. Every app shows a rating and a reason, and core system apps, Debloat Kit and Shizuku are never offered.
